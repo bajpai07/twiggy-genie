@@ -1,0 +1,44 @@
+export const ALLERGENS = ["dairy", "gluten", "soy", "peanut", "tree_nut", "egg", "shellfish"] as const;
+export type Allergen = (typeof ALLERGENS)[number];
+
+/** One alias can expand to several allergens ("nuts" is ambiguous, so be safe and cover both). */
+const ALIASES: Record<string, Allergen[]> = {
+  dairy: ["dairy"], milk: ["dairy"], lactose: ["dairy"], cheese: ["dairy"], paneer: ["dairy"],
+  gluten: ["gluten"], wheat: ["gluten"],
+  soy: ["soy"], soya: ["soy"], soybean: ["soy"],
+  peanut: ["peanut"], peanuts: ["peanut"], groundnut: ["peanut"], groundnuts: ["peanut"],
+  tree_nut: ["tree_nut"], "tree nut": ["tree_nut"], "tree nuts": ["tree_nut"], treenut: ["tree_nut"],
+  cashew: ["tree_nut"], almond: ["tree_nut"], walnut: ["tree_nut"], pistachio: ["tree_nut"],
+  nuts: ["peanut", "tree_nut"], nut: ["peanut", "tree_nut"],
+  egg: ["egg"], eggs: ["egg"],
+  shellfish: ["shellfish"], prawn: ["shellfish"], prawns: ["shellfish"], shrimp: ["shellfish"],
+  crab: ["shellfish"], lobster: ["shellfish"],
+};
+
+export type AllergenNormalisation = {
+  allergens: Allergen[];
+  /** Words we could not map. Never silently dropped. */
+  unknown: string[];
+  /** True when unknown is non-empty: the agent must ask the user what they meant. */
+  needsClarification: boolean;
+};
+
+export function normaliseAllergens(inputs: readonly string[]): AllergenNormalisation {
+  const found = new Set<Allergen>();
+  const unknown: string[] = [];
+  for (const raw of inputs) {
+    const key = raw.trim().toLowerCase();
+    const mapped = ALIASES[key] ?? ALIASES[key.replace(/\s+/g, "_")];
+    if (mapped) mapped.forEach((a) => found.add(a));
+    else if (key) unknown.push(key);
+  }
+  return { allergens: [...found], unknown, needsClarification: unknown.length > 0 };
+}
+
+/** Returns the user allergens present in the dish (empty array = safe). */
+export function dishViolatesAllergens(
+  dish: { allergens: readonly string[] },
+  userAllergens: readonly Allergen[],
+): Allergen[] {
+  return userAllergens.filter((a) => dish.allergens.includes(a));
+}
