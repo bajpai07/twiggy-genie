@@ -20,20 +20,15 @@ export function isDishAllowedForDiet(userDiet: Diet, dish: DishDietInfo): boolea
   return rank(dishDietLevel(dish)) <= rank(userDiet);
 }
 
+// Keys are compact: lower-case with spaces, hyphens and underscores removed.
 const DIET_ALIASES: Record<string, Diet> = {
   jain: "jain",
-  veg: "veg",
-  vegetarian: "veg",
-  eggetarian: "eggetarian",
-  egg: "eggetarian",
-  nonveg: "nonveg",
-  "non-veg": "nonveg",
-  "non veg": "nonveg",
-  "non-vegetarian": "nonveg",
-  "non vegetarian": "nonveg",
+  veg: "veg", vegetarian: "veg", pureveg: "veg",
+  eggetarian: "eggetarian", egg: "eggetarian", eggs: "eggetarian",
+  nonveg: "nonveg", nonvegetarian: "nonveg",
 };
 
 /** Returns null for unknown words so callers must ask the user, not guess. */
 export function normaliseDiet(input: string): Diet | null {
-  return DIET_ALIASES[input.trim().toLowerCase()] ?? null;
+  return DIET_ALIASES[input.toLowerCase().replace(/[\s_-]+/g, "")] ?? null;
 }

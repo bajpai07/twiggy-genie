@@ -27,6 +27,11 @@ describe("allergens", () => {
     expect(normaliseAllergens(["cashew"]).allergens).toEqual(["tree_nut"]);
   });
 
+  it("treats hyphens and underscores like spaces", () => {
+    expect(normaliseAllergens(["Tree-Nut"]).allergens).toEqual(["tree_nut"]);
+    expect(normaliseAllergens(["tree_nuts"]).allergens).toEqual(["tree_nut"]);
+  });
+
   it("maps the ambiguous alias 'nuts' to BOTH peanut and tree_nut", () => {
     const r = normaliseAllergens(["nuts"]);
     expect(r.allergens.sort()).toEqual(["peanut", "tree_nut"]);

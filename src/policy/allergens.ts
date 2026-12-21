@@ -27,8 +27,9 @@ export function normaliseAllergens(inputs: readonly string[]): AllergenNormalisa
   const found = new Set<Allergen>();
   const unknown: string[] = [];
   for (const raw of inputs) {
-    const key = raw.trim().toLowerCase();
-    const mapped = ALIASES[key] ?? ALIASES[key.replace(/\s+/g, "_")];
+    const key = raw.trim().toLowerCase().replace(/[\s_-]+/g, " ");
+    // try "tree nut", "tree_nut" and "treenut" spellings
+    const mapped = ALIASES[key] ?? ALIASES[key.replace(/ /g, "_")] ?? ALIASES[key.replace(/ /g, "")];
     if (mapped) mapped.forEach((a) => found.add(a));
     else if (key) unknown.push(key);
   }

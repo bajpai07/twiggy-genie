@@ -18,9 +18,11 @@ Status values: Accepted, Proposed (to be confirmed when implemented).
 Fresh `McpServer` + `WebStandardStreamableHTTPServerTransport` per request, `sessionIdGenerator: undefined`,
 JSON responses. Fits serverless (no sticky sessions); all state lives in Postgres. Verified against SDK 1.32.3.
 
-### ADR-002 Derived order-status simulator (Proposed)
-Order status is computed from `placed_at` and elapsed time versus ETA (placed, preparing, out for delivery,
-delivered), not advanced by a background worker. No cron, deterministic, easy to test.
+### ADR-002 Derived order-status simulator (Accepted)
+Status is a pure function of `placed_at`, `cancelled_at` and `now` (`src/policy/order-status.ts`):
+PLACED -> ACCEPTED -> PREPARING -> OUT_FOR_DELIVERY -> DELIVERED, or CANCELLED. No worker or cron.
+Step lengths default to 20/20/30/30 seconds so a demo finishes in ~100 s; override with `STATUS_STEPS`
+(JSON seconds) or divide all by `SIM_SPEED`. Cancel is allowed only while PLACED or ACCEPTED.
 
 ### ADR-003 Confirmation-id design (Proposed)
 `place_order` requires an explicit user confirmation and returns a server-generated, non-guessable id
@@ -32,12 +34,24 @@ inside services, so a jailbroken or confused model cannot bypass them. Prompts o
 Unknown allergen words return an explicit "ask the user" result instead of being ignored; "nuts" maps to
 both peanut and tree_nut.
 
-### ADR-005 ETA formula (Proposed)
-`ETA = max(prep_minutes of items) + travel_minutes`, where travel is haversine distance from the restaurant
-`lat/lng` to the user's address divided by an assumed average speed. Constants to be fixed and documented
-when the service is written.
+### ADR-005 ETA formula (Accepted)
+`ETA = prep + travel`, always reported as `{prep, travel, total}` minutes.
+- `travel = ceil(haversine_km * 3)` (about 20 km/h average).
+- Destination: the user's profile address coordinates if present, else the centroid of that city's restaurants.
+- Cart ETA uses the MAX `prep_minutes` of its items; search filters on ETA per dish (dish prep + travel).
+- Delivery address always comes from the user profile, never from tool arguments or restaurant text.
 
 ### ADR-006 neon-serverless Pool (WebSocket), not neon-http (Accepted)
 `place_order` needs interactive transactions (check stock/policy, write order and items atomically).
 neon-http only supports non-interactive batches, so we use the `Pool` driver with `ws` on Node
 (`runtime = 'nodejs'`).
+
+### ADR-007 Bearer tokens for web UI and MCP (Accepted, upgrade planned)
+One credential type: an opaque `tg_...` token, stored only as a SHA-256 hash, sent as `Authorization: Bearer`.
+The web UI keeps it client-side for now. Later upgrade: httpOnly, SameSite cookie sessions for the browser
+(removes token exposure to XSS); MCP clients keep using bearer tokens.
+
+### ADR-008 Lenient eval-token endpoint (Accepted)
+`POST /api/eval/token` never returns 400: input is normalised (`normaliseProfileInput`), unknown diet
+defaults to veg, unknown allergen words are kept in `unknown_allergens` and returned as warnings.
+Only `/api/auth/signup` validates strictly.
