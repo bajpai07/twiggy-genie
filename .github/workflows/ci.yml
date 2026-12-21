@@ -5,6 +5,9 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    env:
+      # Optional secret: a Neon test branch. When empty, DB tests run on in-memory Postgres (PGlite).
+      TEST_DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -14,5 +17,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
-      - run: pnpm test
       - run: pnpm seed --dry-run
+      - name: Prepare Neon test branch (migrate + seed, both idempotent)
+        if: env.TEST_DATABASE_URL != ''
+        env:
+          DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
+        run: |
+          pnpm db:migrate
+          pnpm seed
+      - run: pnpm test
