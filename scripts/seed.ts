@@ -1,3 +1,4 @@
+// Idempotent upsert (never truncates, so orders referencing dishes survive a re-seed).
 // Loads data/restaurants.json + data/dishes.json into Postgres, keeping dataset ids exactly.
 // Usage: pnpm seed            (needs DATABASE_URL in .env.local)
 //        pnpm seed --dry-run  (validate files only, no DB)
@@ -47,16 +48,31 @@ async function main() {
   const { db, pool } = createDb();
   try {
     await db.transaction(async (tx) => {
-      await tx.execute(sql`TRUNCATE dishes, restaurants`);
       await tx.insert(restaurants).values(rs.map((r) => ({
         id: r.id, name: r.name, city: r.city, cuisine: r.cuisine, description: r.description,
         lat: r.lat, lng: r.lng, rating: r.rating, openHours: r.open_hours, isOpen: r.is_open, priceBand: r.price_band,
-      })));
+      }))).onConflictDoUpdate({
+        target: restaurants.id,
+        set: {
+          name: sql`excluded.name`, city: sql`excluded.city`, cuisine: sql`excluded.cuisine`,
+          description: sql`excluded.description`, lat: sql`excluded.lat`, lng: sql`excluded.lng`,
+          rating: sql`excluded.rating`, openHours: sql`excluded.open_hours`, isOpen: sql`excluded.is_open`,
+          priceBand: sql`excluded.price_band`,
+        },
+      });
       for (let i = 0; i < ds.length; i += 500) {
         await tx.insert(dishes).values(ds.slice(i, i + 500).map((d) => ({
           id: d.id, restaurantId: d.restaurant_id, name: d.name, vegType: d.veg_type, jainFriendly: d.jain_friendly,
           spiceLevel: d.spice_level, allergens: d.allergens, price: d.price, prepMinutes: d.prep_minutes, rating: d.rating,
-        })));
+        }))).onConflictDoUpdate({
+          target: dishes.id,
+          set: {
+            restaurantId: sql`excluded.restaurant_id`, name: sql`excluded.name`, vegType: sql`excluded.veg_type`,
+            jainFriendly: sql`excluded.jain_friendly`, spiceLevel: sql`excluded.spice_level`,
+            allergens: sql`excluded.allergens`, price: sql`excluded.price`,
+            prepMinutes: sql`excluded.prep_minutes`, rating: sql`excluded.rating`,
+          },
+        });
       }
     });
     console.log("seeded");
