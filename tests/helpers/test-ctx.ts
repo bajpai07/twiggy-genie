@@ -4,6 +4,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { drizzle as drizzlePglite } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import * as schema from "../../src/db/schema";
+import { DEFAULT_STEP_SECONDS } from "../../src/policy/order-status";
 import type { Ctx } from "../../src/services/context";
 
 const load = <T>(f: string): T[] => JSON.parse(readFileSync(path.join("data", f), "utf8"));
@@ -20,7 +21,7 @@ export async function makeTestCtx(): Promise<{ ctx: Ctx; clock: { now: Date }; c
   if (process.env.TEST_DATABASE_URL) {
     const { createDb } = await import("../../src/db/client");
     const { db, pool } = createDb(process.env.TEST_DATABASE_URL);
-    return { ctx: { db, now }, clock, close: () => pool.end() };
+    return { ctx: { db, now, steps: DEFAULT_STEP_SECONDS }, clock, close: () => pool.end() };
   }
 
   const client = new PGlite();
@@ -46,5 +47,5 @@ export async function makeTestCtx(): Promise<{ ctx: Ctx; clock: { now: Date }; c
       })),
     );
   }
-  return { ctx: { db, now }, clock, close: () => client.close() };
+  return { ctx: { db, now, steps: DEFAULT_STEP_SECONDS }, clock, close: () => client.close() };
 }
