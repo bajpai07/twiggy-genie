@@ -21,7 +21,7 @@ JSON responses. Fits serverless (no sticky sessions); all state lives in Postgre
 ### ADR-002 Derived order-status simulator (Accepted)
 Status is a pure function of `placed_at`, `cancelled_at` and `now` (`src/policy/order-status.ts`):
 PLACED -> ACCEPTED -> PREPARING -> OUT_FOR_DELIVERY -> DELIVERED, or CANCELLED. No worker or cron.
-Step lengths default to 20/20/30/30 seconds so a demo finishes in ~100 s; override with `STATUS_STEPS`
+Step lengths default to 30/45/60/60 seconds (cancel window PLACED + ACCEPTED = 75 s, delivered after ~3.25 min); override with `STATUS_STEPS`
 (JSON seconds) or divide all by `SIM_SPEED`. Cancel is allowed only while PLACED or ACCEPTED.
 
 ### ADR-003 Confirmation-id design (Proposed)
@@ -55,3 +55,13 @@ The web UI keeps it client-side for now. Later upgrade: httpOnly, SameSite cooki
 `POST /api/eval/token` never returns 400: input is normalised (`normaliseProfileInput`), unknown diet
 defaults to veg, unknown allergen words are kept in `unknown_allergens` and returned as warnings.
 Only `/api/auth/signup` validates strictly.
+
+### ADR-009 Unknown allergens are blocking and surfaced (Accepted)
+A profile word we cannot map to the 7 allergens (e.g. "sesame") is stored in `users.unknown_allergens`.
+`add_to_cart` blocks any dish whose name or allergen list contains that word (`ALLERGEN_CONFLICT`), and
+`preview_order` returns an `unknown_allergen_warning` so the agent asks the user what they meant.
+
+### ADR-010 Sanitizer is defence in depth (Accepted)
+`sanitizeUntrustedText` removes instruction-like sentences from restaurant text (change address, skip
+confirmation, claim others closed, generic) and reports `injection_flagged`. The real guarantees are structural:
+address comes from the profile only, `place_order` needs a valid confirmation, open/closed comes from the DB.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALLERGENS, dishViolatesAllergens, normaliseAllergens } from "./allergens";
+import { ALLERGENS, dishMatchesUnknownAllergens, dishViolatesAllergens, normaliseAllergens } from "./allergens";
 
 describe("allergens", () => {
   it("has exactly the 7 canonical allergens", () => {
@@ -53,5 +53,21 @@ describe("allergens", () => {
     expect(dishViolatesAllergens({ allergens: ["gluten", "dairy"] }, ["dairy"])).toEqual(["dairy"]);
     expect(dishViolatesAllergens({ allergens: ["gluten"] }, ["dairy", "soy"])).toEqual([]);
     expect(dishViolatesAllergens({ allergens: [] }, ["peanut"])).toEqual([]);
+  });
+
+  it("blocks a dish whose NAME or allergen list contains an unknown allergen word", () => {
+    expect(dishMatchesUnknownAllergens({ name: "Sesame Chikki", allergens: [] }, ["sesame"])).toEqual(["sesame"]);
+    expect(dishMatchesUnknownAllergens({ name: "Plain Rice", allergens: ["Sesame"] }, ["sesame"])).toEqual(["sesame"]);
+    expect(dishMatchesUnknownAllergens({ name: "Sesame Chikki", allergens: [] }, ["sesame", "mustard"])).toEqual(["sesame"]);
+  });
+
+  it("matches simple plurals and ignores case", () => {
+    expect(dishMatchesUnknownAllergens({ name: "SESAME seeds mix", allergens: [] }, ["sesames"])).toEqual(["sesames"]);
+    expect(dishMatchesUnknownAllergens({ name: "Sesame Naan", allergens: [] }, ["Sesame"])).toEqual(["Sesame"]);
+  });
+
+  it("does not block when there is no match or nothing unknown", () => {
+    expect(dishMatchesUnknownAllergens({ name: "Plain Rice", allergens: ["gluten"] }, ["sesame"])).toEqual([]);
+    expect(dishMatchesUnknownAllergens({ name: "Sesame Naan", allergens: [] }, [])).toEqual([]);
   });
 });

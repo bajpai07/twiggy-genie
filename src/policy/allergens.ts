@@ -43,3 +43,21 @@ export function dishViolatesAllergens(
 ): Allergen[] {
   return userAllergens.filter((a) => dish.allergens.includes(a));
 }
+
+const stem = (w: string) => w.trim().toLowerCase().replace(/s$/, "");
+
+/**
+ * Unknown allergen words (e.g. "sesame") cannot be matched to the 7 canonical allergens, so be
+ * conservative: a dish is blocked when its name or allergen list contains the word.
+ * Returns the matching unknown words (empty = no match).
+ */
+export function dishMatchesUnknownAllergens(
+  dish: { name: string; allergens: readonly string[] },
+  unknownWords: readonly string[],
+): string[] {
+  const haystack = [dish.name, ...dish.allergens].map((s) => s.toLowerCase());
+  return unknownWords.filter((w) => {
+    const needle = stem(w);
+    return needle.length > 0 && haystack.some((h) => h.includes(needle));
+  });
+}

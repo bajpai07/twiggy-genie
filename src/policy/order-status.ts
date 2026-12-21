@@ -5,8 +5,8 @@ export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
 export type StepSeconds = { placed: number; accepted: number; preparing: number; out_for_delivery: number };
 
-/** Fast by default so a demo/eval can watch an order finish in about 100 seconds. */
-export const DEFAULT_STEP_SECONDS: StepSeconds = { placed: 20, accepted: 20, preparing: 30, out_for_delivery: 30 };
+/** Fast by default: ~3.25 min total; the cancel window (PLACED + ACCEPTED) is 75 s. */
+export const DEFAULT_STEP_SECONDS: StepSeconds = { placed: 30, accepted: 45, preparing: 60, out_for_delivery: 60 };
 
 const FLOW = [
   ["PLACED", "placed"],

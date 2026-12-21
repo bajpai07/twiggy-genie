@@ -37,11 +37,12 @@ describe("order status (derived, no worker)", () => {
     expect(canCancel("CANCELLED")).toBe(false);
   });
 
-  it("fast by default: each step is 20-30 seconds", () => {
-    for (const v of Object.values(DEFAULT_STEP_SECONDS)) {
-      expect(v).toBeGreaterThanOrEqual(20);
-      expect(v).toBeLessThanOrEqual(30);
-    }
+  it("defaults are 30/45/60/60 s, so the cancel window (PLACED + ACCEPTED) is 75 s", () => {
+    expect(DEFAULT_STEP_SECONDS).toEqual({ placed: 30, accepted: 45, preparing: 60, out_for_delivery: 60 });
+    const s = (sec: number) =>
+      deriveStatus({ placedAt: t0, cancelledAt: null, now: at(sec), steps: DEFAULT_STEP_SECONDS }).status;
+    expect(canCancel(s(74))).toBe(true);
+    expect(canCancel(s(75))).toBe(false);
   });
 
   it("SIM_SPEED divides step durations; STATUS_STEPS overrides them", () => {
