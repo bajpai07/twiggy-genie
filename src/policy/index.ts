@@ -10,3 +10,4 @@ export * from "./order-status";
 export * from "./cities";
 export * from "./profile";
 export * from "./dish-safety";
+export * from "./fuzzy";

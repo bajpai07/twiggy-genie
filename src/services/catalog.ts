@@ -7,6 +7,7 @@ import type { Allergen } from "../policy/allergens";
 import type { Diet } from "../policy/diet";
 import { type SafetyProfile, evaluateDishSafety } from "../policy/dish-safety";
 import { ServiceError } from "../policy/errors";
+import { matchRestaurantName } from "../policy/fuzzy";
 import { sanitizeUntrustedText } from "../policy/sanitizer";
 import type { Ctx, User } from "./context";
 
@@ -131,10 +132,15 @@ export async function searchRestaurants(ctx: Ctx, user: User, input: SearchInput
   const { city, rs, loc } = await loadCity(ctx, user, input.city);
   const warning = unknownAllergenWarning(user);
   const excluded = { dishes_allergen: 0, dishes_diet: 0, restaurants_closed: 0, restaurants_no_safe_match: 0 };
-  if (!loc) return { city, user_location: null, restaurants: [], excluded, unknown_allergen_warning: warning };
+  if (!loc) return { city, user_location: null, restaurants: [], excluded, unknown_allergen_warning: warning, name_match: undefined };
 
   const cuisine = input.cuisine?.trim().toLowerCase();
   const q = input.query?.trim().toLowerCase();
+  // A name needs real text: a bare number like "7" must never select a restaurant.
+  const qHasText = q ? /[a-z]{2,}/.test(q) : false;
+  const nameMatch = input.query && qHasText
+    ? matchRestaurantName(input.query, await ctx.db.select({ id: restaurants.id, name: restaurants.name, city: restaurants.city }).from(restaurants))
+    : input.query ? { status: "none" as const, candidates: [], total_candidates: 0 } : undefined;
 
   let pool = rs;
   if (cuisine) pool = pool.filter((r) => r.cuisine.toLowerCase().includes(cuisine));
@@ -153,12 +159,12 @@ export async function searchRestaurants(ctx: Ctx, user: User, input: SearchInput
   const out: { restaurant: RestaurantView; dishes: DishView[]; score: number }[] = [];
   for (const r of pool) {
     const rv = restaurantView(r, loc.point);
-    const nameHit = q ? r.name.toLowerCase().includes(q) : false;
+    const nameHit = q && qHasText ? r.name.toLowerCase().includes(q) : false;
     const matching = (byRestaurant.get(r.id) ?? []).filter((d) => {
       if (input.veg && d.vegType !== "veg") return false;
       if (input.max_price !== undefined && d.price > input.max_price) return false;
       if (input.max_eta_minutes !== undefined && d.prepMinutes + rv.travel_minutes > input.max_eta_minutes) return false;
-      if (q && !nameHit && !d.name.toLowerCase().includes(q)) return false;
+      if (q && !nameHit && !(qHasText && d.name.toLowerCase().includes(q))) return false;
       return true;
     });
     const views = matching.map((d) => dishView(user, d, rv.travel_minutes));
@@ -183,6 +189,8 @@ export async function searchRestaurants(ctx: Ctx, user: User, input: SearchInput
     restaurants: out.slice(0, input.limit).map((o) => ({ ...o.restaurant, dishes: o.dishes })),
     total_matching_restaurants: out.length,
     excluded,
+    /** Present when a text query was given: exact, did-you-mean candidates (any city), or none. */
+    name_match: nameMatch,
     unknown_allergen_warning: warning,
   };
 }

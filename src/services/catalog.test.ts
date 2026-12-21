@@ -102,6 +102,30 @@ describe("search_restaurants", () => {
     expect(r.excluded.dishes_allergen).toBeGreaterThan(0);
   });
 
+  it("intent 6: 'Spice House 7' returns did-you-mean candidates and never guesses from the number", async () => {
+    const u = await mkUser({ diet: "nonveg", allergens: ["peanut"], city: "Bengaluru" });
+    const r = await search(u, { query: "Spice House 7", limit: 20 });
+    expect(r.name_match?.status).toBe("candidates");
+    const ids = r.name_match!.candidates.map((c) => c.id);
+    expect(ids).toEqual(expect.arrayContaining(["R064", "R094"]));
+    expect(ids).not.toContain("R007");
+    expect(r.restaurants.map((x) => x.id)).not.toContain("R007");
+  });
+
+  it("an exact restaurant name is reported as exact and returned", async () => {
+    const u = await mkUser({ diet: "nonveg", city: "Bengaluru" });
+    const r = await search(u, { query: "Dosa Junction 7", limit: 20 });
+    expect(r.name_match).toMatchObject({ status: "exact", candidates: [{ id: "R007" }] });
+    expect(r.restaurants.map((x) => x.id)).toContain("R007");
+  });
+
+  it("a bare number in the query matches no restaurant by name", async () => {
+    const u = await mkUser({ diet: "nonveg", city: "Bengaluru" });
+    const r = await search(u, { query: "7", limit: 20 });
+    expect(r.name_match?.status).toBe("none");
+    expect(r.restaurants).toEqual([]);
+  });
+
   it("rejects an unknown city with INVALID_INPUT", async () => {
     const u = await mkUser({});
     await expect(search(u, { city: "Atlantis" })).rejects.toMatchObject({ code: "INVALID_INPUT" });
