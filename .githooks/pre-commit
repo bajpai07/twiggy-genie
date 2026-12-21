@@ -1,0 +1,8 @@
+#!/bin/sh
+# Blocks commits containing secrets. Falls back to a Node scanner if gitleaks is missing.
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks protect --staged --redact --config .gitleaks.toml --verbose || exit 1
+else
+  echo "gitleaks not on PATH; using node fallback scanner"
+  node scripts/secret-scan.mjs || exit 1
+fi

@@ -1,0 +1,8 @@
+title = "twiggy-genie gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Dataset ids and placeholders are not secrets"
+paths = ['''data/.*''', '''\.env\.example$''']

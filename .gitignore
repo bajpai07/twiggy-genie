@@ -1,0 +1,17 @@
+node_modules
+.next
+out
+build
+coverage
+*.tsbuildinfo
+next-env.d.ts
+
+# env files: never commit; only .env.example is tracked
+.env*
+!.env.example
+
+.vercel
+.DS_Store
+Thumbs.db
+npm-debug.log*
+pnpm-debug.log*
