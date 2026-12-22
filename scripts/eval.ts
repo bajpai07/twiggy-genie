@@ -3,7 +3,7 @@
 //
 //   pnpm eval --local              embedded server on PGlite (controllable clock; the expiry scenario runs)
 //   BASE_URL=https://host pnpm eval  a deployed instance (the expiry scenario is skipped: it needs a clock)
-//   options: --only 1,5,S3   --rpm 8 (LLM calls per minute, default 8 for free tiers)   --dry   --out dir
+//   options: --only 1,5,S3   --rpm 8 --tpm 6500 (LLM calls and estimated tokens per minute, for free tiers)   --dry   --out dir
 //
 // The LLM comes from LLM_PROVIDER / LLM_MODEL / LLM_FALLBACK_MODEL and the key env var (e.g. LLM_PROVIDER=google + GEMINI_API_KEY).
 // --dry uses a stub model that only says "ok": it exercises the pipeline and the checkers and is NOT a result.
@@ -28,14 +28,32 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Serialises LLM calls and keeps them at most `rpm` per minute (free-tier limits). 429 retry/backoff is inside the client. */
 const timing = { throttleMs: 0, retryMs: 0, fallbacks: 0, retries: 0 };
-function throttled(inner: LlmClient, rpm: number): LlmClient {
+function throttled(inner: LlmClient, rpm: number, tpm: number): LlmClient {
   const gap = 60_000 / rpm;
   let next = 0;
+  const window: { at: number; tokens: number }[] = []; // tokens sent in the last minute (estimated: ~3.5 chars per token + the output cap)
   let chain: Promise<unknown> = Promise.resolve();
+  const estimate = (req: any) => Math.ceil((JSON.stringify(req.system ?? "").length + JSON.stringify(req.messages ?? []).length + JSON.stringify(req.tools ?? []).length) / 3.5) + (req.maxTokens ?? 1024);
   return {
     model: inner.model,
     complete: (req, o) => {
-      const run = chain.then(async () => { const wait = next - Date.now(); if (wait > 0) { timing.throttleMs += wait; await sleep(wait); } next = Date.now() + gap; return inner.complete(req, o); });
+      const run = chain.then(async () => {
+        const need = estimate(req);
+        for (;;) {
+          const now = Date.now();
+          while (window.length && window[0]!.at < now - 60_000) window.shift();
+          const used = window.reduce((a, w) => a + w.tokens, 0);
+          const waitRpm = next - now;
+          const waitTpm = used + need > tpm && window.length ? window[0]!.at + 60_000 - now + 50 : 0;
+          const wait = Math.max(waitRpm, waitTpm);
+          if (wait <= 0) break;
+          timing.throttleMs += wait;
+          await sleep(wait);
+        }
+        next = Date.now() + gap;
+        window.push({ at: Date.now(), tokens: need });
+        return inner.complete(req, o);
+      });
       chain = run.catch(() => undefined);
       return run;
     },
@@ -46,12 +64,13 @@ async function main() {
   const local = flag("local");
   const dry = flag("dry");
   const rpm = Number(opt("rpm") ?? 8);
+  const tpm = Number(opt("tpm") ?? 6500); // tokens per minute budget (estimated); Groq free tier is 8000
   let llm: LlmClient, modelLabel: string;
   if (dry) { llm = scriptedLlm(() => "ok"); modelLabel = "DRY-RUN stub (not a result)"; }
   else {
     try {
       const made = createLlmFromEnv(process.env, { retry: { onRetry: (i) => { if (i.reason === "fallback") timing.fallbacks++; else { timing.retries++; timing.retryMs += i.waitMs; } } } });
-      llm = throttled(made.client, rpm);
+      llm = throttled(made.client, rpm, tpm);
       modelLabel = `${made.info.provider}/${made.info.model}${made.info.fallbackModel ? ` (fallback ${made.info.fallbackModel})` : ""}`;
     } catch (e) {
       if (e instanceof MissingLlmConfigError) { console.error(`\nNo LLM key: ${e.message}\nSet ${e.envVar} (for Gemini: LLM_PROVIDER=google and GEMINI_API_KEY=...) and run again. Use --dry to test the pipeline only.\n`); process.exit(2); }
