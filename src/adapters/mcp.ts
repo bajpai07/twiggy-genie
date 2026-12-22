@@ -59,7 +59,9 @@ const TOOLS: Tool[] = [
     title: "Add a dish to the cart",
     description:
       "Add a dish (dish_id like D0001) to the user's cart. Blocked with ALLERGEN_CONFLICT, DIET_CONFLICT or RESTAURANT_CLOSED when unsafe, " +
-      "and with CART_RESTAURANT_MISMATCH if the cart already holds another restaurant's dishes. Price and address cannot be set here.",
+      "and with CART_RESTAURANT_MISMATCH if the cart already holds another restaurant's dishes. Price and address cannot be set here. " +
+      "Edits: mode 'add' (default) increases the quantity; mode 'set' makes it exactly `quantity` (e.g. 'make it two'), and mode 'set' with quantity 0 removes the dish. " +
+      "To switch restaurant, first ask the user to confirm the cart will be cleared, then call again with replace_cart: true.",
     input: addToCartInput,
     output: cartOutput,
     readOnly: false,

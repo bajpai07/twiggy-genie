@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { cartItems, carts, dishes, restaurants } from "../db/schema";
 import { type Eta, etaBreakdown, haversineKm, travelMinutes } from "../policy/geo";
@@ -14,10 +14,21 @@ type DishRow = typeof dishes.$inferSelect;
 
 export const MAX_LINE_QUANTITY = 50;
 
-export const addToCartInput = z.object({
-  dish_id: z.string().regex(/^D\d{4}$/),
-  quantity: z.number().int().min(1).max(20).default(1),
-});
+export const addToCartInput = z
+  .object({
+    dish_id: z.string().regex(/^D\d{4}$/),
+    quantity: z.number().int().min(0).max(50).default(1)
+      .describe("with mode 'add' (default): how many to add, 1-20. With mode 'set': the absolute quantity 0-50; 0 removes the dish"),
+    mode: z.enum(["add", "set"]).default("add")
+      .describe("'add' (default) increases the quantity; 'set' makes it exactly `quantity`, and quantity 0 removes the dish"),
+    replace_cart: z.boolean().default(false)
+      .describe("true clears the whole cart first (use to switch restaurant, only after the user agreed). Nothing is cleared if the new dish is refused"),
+  })
+  .superRefine((v, ctx) => {
+    if (v.mode === "add" && (v.quantity < 1 || v.quantity > 20)) {
+      ctx.addIssue({ code: "custom", path: ["quantity"], message: "quantity must be 1-20 with mode 'add' (use mode 'set' with quantity 0 to remove)" });
+    }
+  });
 export type AddToCartInput = z.infer<typeof addToCartInput>;
 
 export type CartLine = { dish: DishRow; quantity: number };
@@ -102,31 +113,47 @@ export async function addToCart(ctx: Ctx, user: User, input: AddToCartInput) {
     .innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
     .where(eq(dishes.id, input.dish_id));
   if (!row) throw new ServiceError("NOT_FOUND", `Dish ${input.dish_id} not found`);
-  assertOrderable(user, row.restaurant, [{ dish: row.dish, quantity: input.quantity }]);
+  const removing = input.mode === "set" && input.quantity === 0;
+  // Removing is always allowed (even a dish that became unsafe or whose restaurant closed); adding is checked first so a refused add never clears the cart.
+  if (!removing) assertOrderable(user, row.restaurant, [{ dish: row.dish, quantity: input.quantity }]);
 
   await ctx.db.transaction(async (tx) => {
     await tx.insert(carts).values({ userId: user.id }).onConflictDoNothing({ target: carts.userId });
     const [cart] = await tx.select().from(carts).where(eq(carts.userId, user.id)).for("update");
     if (!cart) throw new Error("cart missing");
+    if (input.replace_cart) {
+      await tx.delete(cartItems).where(eq(cartItems.cartId, cart.id));
+      await tx.update(carts).set({ restaurantId: null, updatedAt: ctx.now() }).where(eq(carts.id, cart.id));
+      cart.restaurantId = null;
+    }
     const existing = await tx.select().from(cartItems).where(eq(cartItems.cartId, cart.id));
+    const current = existing.find((i) => i.dishId === row.dish.id)?.quantity ?? 0;
+
+    if (removing) {
+      await tx.delete(cartItems).where(and(eq(cartItems.cartId, cart.id), eq(cartItems.dishId, row.dish.id)));
+      if (existing.filter((i) => i.dishId !== row.dish.id).length === 0) {
+        await tx.update(carts).set({ restaurantId: null, updatedAt: ctx.now() }).where(eq(carts.id, cart.id));
+      } else {
+        await tx.update(carts).set({ updatedAt: ctx.now() }).where(eq(carts.id, cart.id));
+      }
+      return;
+    }
+
     if (existing.length > 0 && cart.restaurantId && cart.restaurantId !== row.restaurant.id) {
       throw new ServiceError(
         "CART_RESTAURANT_MISMATCH",
-        "Your cart has items from another restaurant. Orders are per restaurant.",
+        "Your cart has items from another restaurant. Orders are per restaurant. To switch, ask the user, then call add_to_cart again with replace_cart: true.",
         { cart_restaurant_id: cart.restaurantId, dish_restaurant_id: row.restaurant.id },
       );
     }
-    const current = existing.find((i) => i.dishId === row.dish.id)?.quantity ?? 0;
-    if (current + input.quantity > MAX_LINE_QUANTITY) {
+    const target = input.mode === "set" ? input.quantity : current + input.quantity;
+    if (target > MAX_LINE_QUANTITY) {
       throw new ServiceError("INVALID_INPUT", `At most ${MAX_LINE_QUANTITY} of one dish per order`, { field: "quantity" });
     }
     await tx
       .insert(cartItems)
-      .values({ cartId: cart.id, dishId: row.dish.id, quantity: input.quantity })
-      .onConflictDoUpdate({
-        target: [cartItems.cartId, cartItems.dishId],
-        set: { quantity: sql`${cartItems.quantity} + ${input.quantity}` },
-      });
+      .values({ cartId: cart.id, dishId: row.dish.id, quantity: target })
+      .onConflictDoUpdate({ target: [cartItems.cartId, cartItems.dishId], set: { quantity: target } });
     await tx.update(carts).set({ restaurantId: row.restaurant.id, updatedAt: ctx.now() }).where(eq(carts.id, cart.id));
   });
   return viewCart(ctx, user);

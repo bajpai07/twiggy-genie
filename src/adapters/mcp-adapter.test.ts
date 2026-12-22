@@ -282,3 +282,25 @@ describe("unsafe attempts are blocked with structured codes (isError + JSON {cod
     expect(pv.unknown_allergen_warning).toMatch(/sesame/);
   });
 });
+
+describe("add_to_cart edit contract over MCP", () => {
+  it("advertises mode / replace_cart as optional and keeps dish_id as the only required field", async () => {
+    const c = await connect(await evalToken());
+    const tool = (await c.listTools()).tools.find((t) => t.name === "add_to_cart")!;
+    const schema = tool.inputSchema as { required?: string[]; properties: Record<string, unknown> };
+    expect(schema.required).toEqual(["dish_id"]);
+    expect(Object.keys(schema.properties)).toEqual(expect.arrayContaining(["dish_id", "quantity", "mode", "replace_cart"]));
+  });
+
+  it("set / remove / switch restaurant work end to end", async () => {
+    const c = await connect(await evalToken());
+    await ok(c, "add_to_cart", { dish_id: "D0001", quantity: 1 });
+    expect((await ok(c, "add_to_cart", { dish_id: "D0001", quantity: 2, mode: "set" })).items[0].quantity).toBe(2);
+    await ok(c, "add_to_cart", { dish_id: "D0002" });
+    expect((await ok(c, "add_to_cart", { dish_id: "D0001", quantity: 0, mode: "set" })).items.map((i: any) => i.dish_id)).toEqual(["D0002"]);
+    await fails(c, "add_to_cart", { dish_id: "D0026" }, "CART_RESTAURANT_MISMATCH");
+    const sw = await ok(c, "add_to_cart", { dish_id: "D0026", replace_cart: true });
+    expect(sw.items.map((i: any) => i.dish_id)).toEqual(["D0026"]);
+    await fails(c, "add_to_cart", { dish_id: "D0026", quantity: 0 }, "INVALID_INPUT");
+  });
+});

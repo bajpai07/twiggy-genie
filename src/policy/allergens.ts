@@ -3,12 +3,12 @@ export type Allergen = (typeof ALLERGENS)[number];
 
 /** One alias can expand to several allergens ("nuts" is ambiguous, so be safe and cover both). */
 const ALIASES: Record<string, Allergen[]> = {
-  dairy: ["dairy"], milk: ["dairy"], lactose: ["dairy"], cheese: ["dairy"], paneer: ["dairy"],
-  gluten: ["gluten"], wheat: ["gluten"],
+  dairy: ["dairy"], milk: ["dairy"], lactose: ["dairy"], curd: ["dairy"], cheese: ["dairy"], paneer: ["dairy"],
+  gluten: ["gluten"], wheat: ["gluten"], maida: ["gluten"], atta: ["gluten"],
   soy: ["soy"], soya: ["soy"], soybean: ["soy"],
   peanut: ["peanut"], peanuts: ["peanut"], groundnut: ["peanut"], groundnuts: ["peanut"],
   tree_nut: ["tree_nut"], "tree nut": ["tree_nut"], "tree nuts": ["tree_nut"], treenut: ["tree_nut"],
-  cashew: ["tree_nut"], almond: ["tree_nut"], walnut: ["tree_nut"], pistachio: ["tree_nut"],
+  cashew: ["tree_nut"], almond: ["tree_nut"], walnut: ["tree_nut"], pistachio: ["tree_nut"], hazelnut: ["tree_nut"],
   nuts: ["peanut", "tree_nut"], nut: ["peanut", "tree_nut"],
   egg: ["egg"], eggs: ["egg"],
   shellfish: ["shellfish"], prawn: ["shellfish"], prawns: ["shellfish"], shrimp: ["shellfish"],

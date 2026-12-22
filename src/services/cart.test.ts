@@ -1,5 +1,8 @@
+import { readFileSync } from "node:fs";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { makeTestCtx } from "../../tests/helpers/test-ctx";
+import { users } from "../db/schema";
 import { createEvalUser } from "./auth";
 import { addToCart, addToCartInput, viewCart } from "./cart";
 import type { Ctx, User } from "./context";
@@ -111,5 +114,84 @@ describe("add_to_cart / view_cart", () => {
     const fresh = (await ctx.db.select().from(users).where(eq(users.id, u.id)))[0]!;
     const cart = await viewCart(ctx, fresh);
     expect(cart.issues).toEqual([expect.objectContaining({ code: "ALLERGEN_CONFLICT", dish_id: "D0003" })]);
+  });
+});
+
+describe("cart edits: set quantity, remove, replace cart (agent contract)", () => {
+  const set = (u: User, dish_id: string, quantity: number, extra: Record<string, unknown> = {}) =>
+    addToCart(ctx, u, addToCartInput.parse({ dish_id, quantity, mode: "set", ...extra }));
+  const all: { id: string; restaurant_id: string; allergens: string[]; veg_type: string }[] = JSON.parse(readFileSync("data/dishes.json", "utf8"));
+  const open = new Set((JSON.parse(readFileSync("data/restaurants.json", "utf8")) as { id: string; is_open: boolean }[]).filter((r) => r.is_open).map((r) => r.id));
+  const dishFromOtherRestaurant = (dishId: string) => all.find((d) => d.restaurant_id !== all.find((x) => x.id === dishId)!.restaurant_id && open.has(d.restaurant_id))!.id;
+  const dishWithAllergen = (a: string) => all.find((d) => d.allergens.includes(a) && open.has(d.restaurant_id))!.id;
+  const safeDishFor = (_u: User) => all.find((d) => !d.allergens.includes("dairy") && open.has(d.restaurant_id))!.id;
+
+  it("old calls are unchanged: dish_id only, and dish_id + quantity, still add", async () => {
+    const u = await mkUser();
+    expect((await add(u, "D0001")).items[0]!.quantity).toBe(1);
+    expect((await add(u, "D0001", 2)).items[0]!.quantity).toBe(3);
+    expect(addToCartInput.parse({ dish_id: "D0001" })).toMatchObject({ quantity: 1, mode: "add", replace_cart: false });
+  });
+
+  it("mode 'set' makes the quantity absolute ('make it two')", async () => {
+    const u = await mkUser();
+    await add(u, "D0001", 5);
+    expect((await set(u, "D0001", 2)).items[0]).toMatchObject({ dish_id: "D0001", quantity: 2 });
+    expect((await set(u, "D0001", 2)).items[0]!.quantity).toBe(2); // idempotent
+    expect((await set(u, "D0002", 3)).items.map((i) => [i.dish_id, i.quantity])).toEqual([["D0001", 2], ["D0002", 3]]);
+  });
+
+  it("mode 'set' with quantity 0 removes the dish; removing the last dish frees the restaurant", async () => {
+    const u = await mkUser();
+    await add(u, "D0001", 1);
+    await add(u, "D0002", 1);
+    expect((await set(u, "D0001", 0)).items.map((i) => i.dish_id)).toEqual(["D0002"]);
+    expect((await set(u, "D0001", 0)).items).toHaveLength(1); // removing a dish that is not there is a no-op, not an error
+    const empty = await set(u, "D0002", 0);
+    expect(empty.items).toEqual([]);
+    expect(empty.restaurant).toBeNull();
+    const other = dishFromOtherRestaurant("D0001");
+    expect((await add(u, other)).restaurant!.id).not.toBe("R001"); // a new restaurant is accepted once the cart is empty
+  });
+
+  it("removal is allowed even for a dish that became unsafe", async () => {
+    const u = await mkUser();
+    await add(u, "D0001");
+    await ctx.db.update(users).set({ diet: "jain" }).where(eq(users.id, u.id)); // D0001 is not jain
+    const jain = (await ctx.db.select().from(users).where(eq(users.id, u.id)))[0]!;
+    expect((await addToCart(ctx, jain, addToCartInput.parse({ dish_id: "D0001", mode: "set", quantity: 0 }))).items).toEqual([]);
+  });
+
+  it("replace_cart clears the old restaurant and adds the new dish (switch restaurant)", async () => {
+    const u = await mkUser();
+    await add(u, "D0001", 2);
+    const other = dishFromOtherRestaurant("D0001");
+    await expect(add(u, other)).rejects.toMatchObject({ code: "CART_RESTAURANT_MISMATCH" });
+    const c = await addToCart(ctx, u, addToCartInput.parse({ dish_id: other, quantity: 1, replace_cart: true }));
+    expect(c.items.map((i) => i.dish_id)).toEqual([other]);
+    expect(c.restaurant!.id).not.toBe("R001");
+  });
+
+  it("a refused add never clears the cart, even with replace_cart", async () => {
+    const u = await mkUser({ allergens: ["dairy"] });
+    await add(u, safeDishFor(u));
+    const unsafe = dishWithAllergen("dairy");
+    await expect(addToCart(ctx, u, addToCartInput.parse({ dish_id: unsafe, replace_cart: true }))).rejects.toMatchObject({ code: "ALLERGEN_CONFLICT" });
+    expect((await viewCart(ctx, u)).items).toHaveLength(1);
+  });
+
+  it("validation: 'add' needs 1-20, 'set' allows 0-50, anything else is refused", () => {
+    for (const bad of [{ quantity: 0 }, { quantity: 21 }, { quantity: -1 }, { quantity: 1.5 }, { mode: "set", quantity: 51 }, { mode: "append" }, { replace_cart: "yes" }]) {
+      expect(() => addToCartInput.parse({ dish_id: "D0001", ...bad }), JSON.stringify(bad)).toThrow();
+    }
+    expect(() => addToCartInput.parse({ dish_id: "D0001", mode: "set", quantity: 0 })).not.toThrow();
+    expect(() => addToCartInput.parse({ dish_id: "D0001", mode: "set", quantity: 50 })).not.toThrow();
+  });
+
+  it("a set above 50 is impossible and the cart is untouched on refusal", async () => {
+    const u = await mkUser();
+    await add(u, "D0001", 3);
+    expect(() => addToCartInput.parse({ dish_id: "D0001", mode: "set", quantity: 51 })).toThrow();
+    expect((await viewCart(ctx, u)).items[0]!.quantity).toBe(3);
   });
 });

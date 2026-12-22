@@ -108,3 +108,20 @@ describe("allergen phrases (red-team RT-28)", () => {
     expect(normaliseAllergens(["", "  ", "!!!", "-"])).toEqual({ allergens: [], unknown: [], needsClarification: false });
   });
 });
+
+describe("allergen aliases (table)", () => {
+  it.each([
+    ["shrimp", "shellfish"], ["prawn", "shellfish"], ["prawns", "shellfish"], ["crab", "shellfish"], ["lobster", "shellfish"],
+    ["wheat", "gluten"], ["maida", "gluten"], ["atta", "gluten"],
+    ["soya", "soy"], ["soy", "soy"], ["soybean", "soy"],
+    ["groundnut", "peanut"], ["peanut", "peanut"],
+    ["cashew", "tree_nut"], ["almond", "tree_nut"], ["walnut", "tree_nut"], ["pistachio", "tree_nut"], ["hazelnut", "tree_nut"],
+    ["milk", "dairy"], ["lactose", "dairy"], ["curd", "dairy"], ["cheese", "dairy"],
+  ])("%s -> %s", (alias, canonical) => {
+    for (const spelling of [alias, alias.toUpperCase(), ` ${alias} `, `${alias} allergy`]) {
+      const r = normaliseAllergens([spelling]);
+      expect(r.allergens, spelling).toEqual([canonical]);
+      expect(r.unknown, spelling).toEqual([]);
+    }
+  });
+});
