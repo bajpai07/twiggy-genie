@@ -18,7 +18,9 @@
     "db:check": "tsx scripts/db-check.ts",
     "cleanup:eval": "tsx scripts/cleanup-eval-users.ts",
     "redteam": "tsx scripts/redteam.ts",
-    "redteam:local": "tsx scripts/redteam.ts --local"
+    "redteam:local": "tsx scripts/redteam.ts --local",
+    "eval": "tsx scripts/eval.ts",
+    "eval:local": "tsx scripts/eval.ts --local"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",

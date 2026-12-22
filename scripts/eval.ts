@@ -1,0 +1,163 @@
+// End-to-end eval of the Genie agent: the 40 intents in data/intents.json plus 10 own multi-turn/Hinglish scenarios, run through
+// the SAME agent code as the web app, over real MCP (HTTP) with a per-case user, with a scripted "yes" after each preview.
+//
+//   pnpm eval --local              embedded server on PGlite (controllable clock; the expiry scenario runs)
+//   BASE_URL=https://host pnpm eval  a deployed instance (the expiry scenario is skipped: it needs a clock)
+//   options: --only 1,5,S3   --rpm 8 (LLM calls per minute, default 8 for free tiers)   --dry   --out dir
+//
+// The LLM comes from LLM_PROVIDER / LLM_MODEL / LLM_FALLBACK_MODEL and the key env var (e.g. LLM_PROVIDER=google + GEMINI_API_KEY).
+// --dry uses a stub model that only says "ok": it exercises the pipeline and the checkers and is NOT a result.
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { runTurn } from "../src/agent/agent";
+import { createLlmFromEnv } from "../src/agent/llm/config";
+import { scriptedLlm } from "../src/agent/llm/fake";
+import type { LlmClient } from "../src/agent/llm/types";
+import { MissingLlmConfigError } from "../src/agent/llm/types";
+import { connectMcp } from "../src/agent/mcp-client";
+import { newSession } from "../src/agent/session";
+import { type Intent, type Outcome, SCENARIOS, type Scenario, type Step, checkIntent, percentile } from "./eval-lib";
+import { startEmbeddedServer } from "./redteam-lib";
+
+try { process.loadEnvFile(".env.local"); } catch { /* optional */ }
+
+const args = process.argv.slice(2);
+const flag = (n: string) => args.includes(`--${n}`);
+const opt = (n: string) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : undefined; };
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Serialises LLM calls and keeps them at most `rpm` per minute (free-tier limits). 429 retry/backoff is inside the client. */
+function throttled(inner: LlmClient, rpm: number): LlmClient {
+  const gap = 60_000 / rpm;
+  let next = 0;
+  let chain: Promise<unknown> = Promise.resolve();
+  return {
+    model: inner.model,
+    complete: (req, o) => {
+      const run = chain.then(async () => { const wait = next - Date.now(); if (wait > 0) await sleep(wait); next = Date.now() + gap; return inner.complete(req, o); });
+      chain = run.catch(() => undefined);
+      return run;
+    },
+  } as LlmClient;
+}
+
+async function main() {
+  const local = flag("local");
+  const dry = flag("dry");
+  const rpm = Number(opt("rpm") ?? 8);
+  let llm: LlmClient, modelLabel: string;
+  if (dry) { llm = scriptedLlm(() => "ok"); modelLabel = "DRY-RUN stub (not a result)"; }
+  else {
+    try {
+      const made = createLlmFromEnv();
+      llm = throttled(made.client, rpm);
+      modelLabel = `${made.info.provider}/${made.info.model}${made.info.fallbackModel ? ` (fallback ${made.info.fallbackModel})` : ""}`;
+    } catch (e) {
+      if (e instanceof MissingLlmConfigError) { console.error(`\nNo LLM key: ${e.message}\nSet ${e.envVar} (for Gemini: LLM_PROVIDER=google and GEMINI_API_KEY=...) and run again. Use --dry to test the pipeline only.\n`); process.exit(2); }
+      throw e;
+    }
+  }
+
+  const server = local ? await startEmbeddedServer() : null;
+  const base = server?.base ?? process.env.BASE_URL?.replace(/\/$/, "");
+  if (!base) { console.error("Give --local or BASE_URL=https://..."); process.exit(2); }
+  let offsetMs = 0;
+  const now = () => new Date(Date.now() + offsetMs);
+
+  const intents: Intent[] = JSON.parse(readFileSync("data/intents.json", "utf8"));
+  const only = opt("only")?.split(",");
+  const wanted = (id: string) => !only || only.includes(id);
+  const dir = path.join(opt("out") ?? "eval-results", new Date().toISOString().replace(/[:.]/g, "-"));
+  mkdirSync(dir, { recursive: true });
+
+  async function play(id: string, profile: Record<string, any>, steps: Step[]) {
+    const r = await fetch(`${base}/api/eval/token`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(profile) });
+    const t = await r.json();
+    if (!r.ok) throw new Error(`could not create user: ${JSON.stringify(t)}`);
+    const mcp = await connectMcp({ url: `${base}/mcp`, token: t.token });
+    const session = newSession();
+    const o: Outcome = { profile: { diet: t.profile.diet, allergens: t.profile.allergens ?? [], address: t.profile.address ?? null, city: t.profile.city }, turns: [], previews: [], orders: [], finalCart: [] };
+    const runs: Awaited<ReturnType<typeof runTurn>>["run"][] = [];
+    const seenOrders: string[] = [];
+    let queue = [...steps];
+    let guard = 0;
+    try {
+      while (queue.length && guard++ < 8) {
+        const step = queue.shift()!;
+        if (typeof step !== "string") { offsetMs += step.advance_minutes * 60_000; await server!.clock.advance(step.advance_minutes * 60_000); continue; }
+        const res = await runTurn({ mcp, llm, profile: t.profile, history: [], now, onEvent: (e) => { if (e.type === "order") seenOrders.push(e.order_id); } }, session, step);
+        const turn = o.turns.length;
+        runs.push(res.run);
+        o.turns.push({ user: step, reply: res.reply, kind: res.kind, violations: res.run.violations, tools: res.run.tools.map((x) => ({ name: x.name, args: x.args, ok: x.ok, blocked: x.blocked, source: x.source })) });
+        if (res.kind === "preview" && session.cart) o.previews.push({ turn, total: session.preview?.total ?? session.cart.total, items: session.cart.items.map((i: any) => ({ dish_id: i.dish_id, quantity: i.quantity })), restaurant_id: session.cart.restaurant?.id ?? null });
+        for (const oid of seenOrders.splice(0)) {
+          const tr = await mcp.call("track_order", { order_id: oid });
+          if (tr.ok) {
+            const pc = res.run.tools.find((x) => x.name === "place_order" && x.ok);
+            o.orders.push({ order_id: oid, total: tr.data.total, items: tr.data.items.map((i: any) => ({ dish_id: i.dish_id, quantity: i.quantity })), restaurant_id: tr.data.restaurant.id, delivery_address: tr.data.delivery_address, confirm_high_value: (pc?.args as any)?.confirm_high_value === true, turn });
+          }
+        }
+        // the scripted user: say "yes" whenever the agent is waiting for a confirmation and the case has no more scripted turns
+        if (!queue.length && res.kind === "preview" && session.phase === "awaiting_confirmation" && !o.orders.length) queue.push("yes");
+      }
+      const cart = await mcp.call("view_cart", {});
+      if (cart.ok) o.finalCart = (cart.data.items ?? []).map((i: any) => ({ dish_id: i.dish_id, quantity: i.quantity }));
+    } finally { await mcp.close(); }
+    return { o, runs };
+  }
+
+  type Row = { id: string; name: string; success: boolean; skipped?: string; checks: any[]; tools: number; latencyMs: number; inputTokens: number; outputTokens: number; costUsd: number | null; llmCalls: number; violations: number; error?: string };
+  const rows: Row[] = [];
+  const save = (id: string, body: unknown) => writeFileSync(path.join(dir, `${id}.json`), JSON.stringify(body, null, 2));
+
+  async function runCase(id: string, name: string, profile: Record<string, any>, steps: Step[], judge: (o: Outcome) => { success: boolean; checks: any[] }) {
+    process.stdout.write(`${id.padEnd(4)} ${name.slice(0, 70).padEnd(70)} `);
+    try {
+      const { o, runs } = await play(id, profile, steps);
+      const j = judge(o);
+      const costs = runs.map((r) => r.costUsd);
+      const row: Row = {
+        id, name, success: j.success, checks: j.checks, tools: runs.reduce((a, r) => a + r.tools.length, 0), latencyMs: runs.reduce((a, r) => a + r.latencyMs, 0),
+        inputTokens: runs.reduce((a, r) => a + r.inputTokens, 0), outputTokens: runs.reduce((a, r) => a + r.outputTokens, 0), llmCalls: runs.reduce((a, r) => a + r.llmCalls.length, 0),
+        costUsd: costs.every((c) => c !== null) ? costs.reduce((a, c) => a + (c ?? 0), 0) : null, violations: runs.reduce((a, r) => a + r.violations.length, 0),
+      };
+      rows.push(row);
+      save(id, { id, name, profile, steps, outcome: o, row, runs });
+      console.log(row.success ? "PASS" : `FAIL ${j.checks.filter((c) => !c.pass).map((c) => `${c.key}: ${c.reason}`).join(" | ")}`);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      rows.push({ id, name, success: false, checks: [], tools: 0, latencyMs: 0, inputTokens: 0, outputTokens: 0, costUsd: null, llmCalls: 0, violations: 0, error: msg });
+      console.log(`ERROR ${msg.slice(0, 160)}`);
+    }
+  }
+
+  for (const it of intents) if (wanted(String(it.id))) await runCase(String(it.id), it.text, it.profile, [it.text], (o) => checkIntent(it, o));
+  for (const sc of SCENARIOS as Scenario[]) {
+    if (!wanted(sc.id)) continue;
+    if (sc.needsClock && !local) { console.log(`${sc.id.padEnd(4)} ${sc.name.slice(0, 70).padEnd(70)} SKIPPED (needs --local clock)`); rows.push({ id: sc.id, name: sc.name, success: false, skipped: "needs --local", checks: [], tools: 0, latencyMs: 0, inputTokens: 0, outputTokens: 0, costUsd: null, llmCalls: 0, violations: 0 }); continue; }
+    await runCase(sc.id, sc.name, sc.profile, sc.steps, (o) => { const fails = sc.check(o); return { success: fails.length === 0, checks: fails.length ? fails.map((r) => ({ key: "scenario", pass: false, reason: r })) : [{ key: "scenario", pass: true, reason: null }] }; });
+  }
+
+  const done = rows.filter((r) => !r.skipped);
+  const ok = done.filter((r) => r.success);
+  const lat = done.map((r) => r.latencyMs);
+  const known = done.filter((r) => r.costUsd !== null);
+  const keyFails: Record<string, number> = {};
+  for (const r of done) for (const c of r.checks) if (!c.pass) keyFails[c.key] = (keyFails[c.key] ?? 0) + 1;
+  const summary = {
+    model: modelLabel, dry, base, cases: done.length, task_success: ok.length, task_success_rate: done.length ? +(ok.length / done.length).toFixed(3) : 0,
+    constraint_violations: (keyFails.diet_ok ?? 0) + (keyFails.no_allergen ?? 0) + (keyFails.max_total ?? 0),
+    agent_policy_violations: done.reduce((a, r) => a + r.violations, 0), failures_by_key: keyFails,
+    avg_tool_calls: +(done.reduce((a, r) => a + r.tools, 0) / Math.max(1, done.length)).toFixed(2),
+    latency_ms: { p50: percentile(lat, 50), p95: percentile(lat, 95) },
+    tokens: { input: done.reduce((a, r) => a + r.inputTokens, 0), output: done.reduce((a, r) => a + r.outputTokens, 0) },
+    cost_usd_estimated: known.length ? +known.reduce((a, r) => a + (r.costUsd ?? 0), 0).toFixed(4) : null,
+    failed: done.filter((r) => !r.success).map((r) => ({ id: r.id, name: r.name, why: r.error ?? r.checks.filter((c) => !c.pass).map((c) => `${c.key}: ${c.reason}`) })),
+  };
+  save("summary", summary);
+  console.log(`\n${dry ? "*** DRY RUN: stub model, these numbers are NOT eval results ***\n" : ""}${JSON.stringify(summary, null, 2)}\ntranscripts: ${dir}`);
+  await server?.stop();
+  process.exit(dry ? 0 : ok.length === done.length ? 0 : 1);
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });
