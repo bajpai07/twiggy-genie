@@ -15,8 +15,16 @@ Business rules live in `src/policy` and `src/services`, never in prompts or rout
 Status values: Accepted, Proposed (to be confirmed when implemented).
 
 ### ADR-001 Stateless MCP over Streamable HTTP (Accepted)
-Fresh `McpServer` + `WebStandardStreamableHTTPServerTransport` per request, `sessionIdGenerator: undefined`,
-JSON responses. Fits serverless (no sticky sessions); all state lives in Postgres. Verified against SDK 1.32.3.
+Each HTTP request builds a fresh low-level `Server` + `WebStandardStreamableHTTPServerTransport`
+(`sessionIdGenerator: undefined`, JSON responses), authenticated by its `Authorization: Bearer` token (401 +
+`WWW-Authenticate` otherwise). No session ids, so it fits serverless; all state lives in Postgres. Verified against SDK 1.32.3.
+The 8 tools (`search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`,
+`track_order`, `cancel_order`) are thin wrappers over services with zod input and output schemas. We register
+`tools/list` and `tools/call` ourselves instead of using `McpServer.registerTool` so that invalid input also yields a structured
+error. Successes return `structuredContent` (validated against the output schema) plus a JSON text copy. Failures return
+`isError: true` with the JSON `{code, message, details}` as text and NO `structuredContent`, because MCP clients validate any
+`structuredContent` against the success `outputSchema`. The user id comes from the token; unknown arguments such as
+`address`, `total` or `price` are stripped by zod before reaching a service.
 
 ### ADR-002 Derived order-status simulator (Accepted)
 Status is a pure function of `placed_at`, `cancelled_at` and `now` (`src/policy/order-status.ts`):

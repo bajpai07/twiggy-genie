@@ -30,10 +30,10 @@ Scripts: `pnpm typecheck`, `pnpm test`, `pnpm seed`, `pnpm secrets:scan`.
 | Policy module (diet, allergens, budget, closed restaurant, sanitizer) | Skeleton, unit tested |
 | DB schema + seed | Done, needs a Neon URL to run |
 | `/api/health` | Done |
-| `/mcp` | Placeholder (initialize works, no tools yet) |
+| `/mcp` | Live handler (stateless, bearer token) |
 | Services: auth, search/menu (fuzzy names), cart, preview/place/track/cancel | Done, tested (lock proof needs Neon test branch) |
 | REST routes (/api/auth/*, /api/eval/token, search, menu, cart, orders) | Done, adapter-tested |
-| MCP tools | Not started |
+| MCP: 8 tools at /mcp (bearer auth, structured errors) | Done, tested with the official MCP client |
 | Genie UI + agent | Not started |
 | Order status simulator, confirmation ids | Done in services |
 | Eval script (25+ intents) | Not started |
