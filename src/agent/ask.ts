@@ -16,7 +16,9 @@ export type Question = { kind: AskKind; text: string; options: string[] };
 
 // ---------------------------------------------------------------- when to ask (deterministic pre-checks)
 
-const VAGUE = /\b(something|anything|kuch|koi bhi|surprise me|whatever|hungry|bhookh|bhuk|order food|food)\b/i;
+const VAGUE = /\b(something|anything|kuch|koi bhi|surprise me|whatever|hungry|bhookh|bhuk|order food|get (?:me )?food|food chahiye|khana chahiye)\b/i;
+/** Questions about an order that already exists are not requests for a new dish. */
+const ABOUT_ORDER = /\b(where|status|track|kahan|kab|when|how long|eta|cancel|my order)\b/i;
 const TARGET_WORDS = [
   // dishes and dish families
   "biryani", "dosa", "idli", "vada", "upma", "paneer", "pizza", "burger", "pasta", "noodles", "rice", "thali", "paratha", "roll", "sandwich", "salad", "soup", "curry",
@@ -32,7 +34,7 @@ const TARGET = new RegExp(`\\b(${TARGET_WORDS.join("|").replace(/ /g, "\\s")})\\
 export function isTargetless(text: string): boolean {
   const t = text.trim();
   if (!t) return false;
-  return VAGUE.test(t) && !TARGET.test(t);
+  return VAGUE.test(t) && !TARGET.test(t) && !ABOUT_ORDER.test(t);
 }
 
 const REFERENCE = /^\s*(?:(?:please\s+)?(?:make\s+(?:it|that|this)|change\s+(?:it|that)\s+to|set\s+(?:it|that)\s+to|add\s+(?:one\s+|1\s+)?more|one\s+more|another(?:\s+one)?|same(?:\s+again)?|the\s+same|that\s+one|this\s+one|remove\s+(?:it|that|this)|delete\s+(?:it|that)|cancel\s+that|swap\s+(?:it|that)|make\s+that|double\s+(?:it|that)|twice|thrice)|(?:isko|ise|usko|use)\s+\w+|(?:do|teen|ek|2|3|two|three)\s*(?:kar\s*do|karo|kardo)?)\b/i;

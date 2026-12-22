@@ -1,0 +1,600 @@
+/**
+ * The Genie agent turn loop, shared by the web app and scripts/eval.ts.
+ *
+ * The model handles language and tool choice. Code owns everything that must be exact:
+ *   - the order state machine and the place_order gate (state.ts)
+ *   - ASK vs ACT, and the one question (ask.ts)
+ *   - the verifier before any preview (verifier.ts)
+ *   - what the model is allowed to see (sanitised results) and to do (gated tools)
+ * All product actions go through the 8 MCP tools with the user's bearer token.
+ */
+import { randomUUID } from "node:crypto";
+import { normaliseAllergens } from "../policy/allergens";
+import { classifyAffirmative, llmMayConfirm } from "./affirmative";
+import {
+  type Question, buildOptions, countQuestions, isContextlessReference, isTargetless, oneQuestion, questionCandidates, questionNoContext, questionNoTarget,
+  questionRelaxation, questionSwitchRestaurant, questionUnknownAllergen, usualFrom, type Relaxation,
+} from "./ask";
+import { nextLanguage } from "./language";
+import { estimateCostUsd } from "./llm/pricing";
+import type { ChatMessage, LlmClient, LlmRequest, ToolCall, ToolDef } from "./llm/types";
+import { mergeLimits, parseLimits } from "./limits";
+import type { McpTools, ToolOutcome } from "./mcp-client";
+import { systemPrompt } from "./prompt";
+import { renderCannotFix, renderPlaced, renderPreview } from "./render";
+import { type Session, trimMessages } from "./session";
+import { parseStatedAllergens, wantsCancel } from "./stated";
+import { cartHashOf, checkPlaceGate } from "./state";
+import { pickSwap } from "./swap";
+import type { DishFact, PastOrder, Profile } from "./types";
+import { type Reason, describeReasons, verifyCart } from "./verifier";
+
+// ---------------------------------------------------------------- public types
+
+export type AgentEvent =
+  | { type: "step" }
+  | { type: "text"; delta: string }
+  | { type: "tool"; id: string; name: string; args: unknown; status: "start" }
+  | { type: "tool"; id: string; name: string; status: "done"; ok: boolean; summary: string; ms: number; errorCode?: string; source: "model" | "agent"; blocked?: boolean }
+  | { type: "cart"; cart: unknown }
+  | { type: "phase"; phase: Session["phase"]; preview: Session["preview"] }
+  | { type: "order"; order_id: string }
+  | { type: "reply"; text: string; kind: ReplyKind };
+
+export type ReplyKind = "text" | "question" | "preview" | "placed" | "cannot_fix" | "blocked";
+
+export type AgentDeps = {
+  mcp: McpTools;
+  llm: LlmClient;
+  profile: Profile;
+  history: PastOrder[];
+  now: () => Date;
+  onEvent?: (e: AgentEvent) => void;
+  maxSteps?: number;
+  maxTokensPerCall?: number;
+  maxTokensPerTurn?: number;
+  cancelWindowSeconds?: number;
+};
+
+export type ToolTrace = { id: string; name: string; args: unknown; ok: boolean; errorCode?: string; summary: string; ms: number; source: "model" | "agent"; blocked?: boolean; step: number };
+
+export type RunRecord = {
+  turn: number;
+  userText: string;
+  reply: string;
+  kind: ReplyKind;
+  steps: number;
+  llmCalls: { model: string; inputTokens: number; outputTokens: number; ms: number }[];
+  tools: ToolTrace[];
+  inputTokens: number;
+  outputTokens: number;
+  latencyMs: number;
+  costUsd: number | null;
+  /** things that went against policy and were stopped or noted (blocked place_order, cart change before an answer, ...) */
+  violations: string[];
+  phaseAfter: Session["phase"];
+};
+
+export type TurnResult = { reply: string; kind: ReplyKind; session: Session; run: RunRecord };
+
+type Terminal = { kind: ReplyKind; text: string };
+type Repair = { repair: string };
+
+const MUTATING = new Set(["add_to_cart", "place_order", "cancel_order"]);
+const CART_OR_ORDER = new Set(["add_to_cart", "preview_order", "place_order", "cancel_order"]);
+const PSEUDO_TOOLS: ToolDef[] = [
+  {
+    name: "ask_user",
+    description: "Ask the user exactly ONE clarifying question with 2-3 concrete options. Use only when there is no target to act on (e.g. 'something nice') or a reference with no context. Make no cart or order call in the same turn.",
+    parameters: { type: "object", properties: { question: { type: "string", description: "one question" }, options: { type: "array", items: { type: "string" }, description: "2-3 concrete options" } }, required: ["question"] },
+  },
+  {
+    name: "suggest_swap",
+    description: "Find a replacement for a dish that is in the cart: same restaurant, safe for the user's diet and allergens, similar price. direction: less_spicy | cheaper | similar.",
+    parameters: { type: "object", properties: { dish_id: { type: "string" }, direction: { type: "string", enum: ["less_spicy", "cheaper", "similar"] } }, required: ["dish_id", "direction"] },
+  },
+];
+
+const PROFILE_QUESTION = /\b(vegetarian|veg\b|non-?veg|vegan|jain|your diet|allerg|which city|what city|your address|delivery address|where (should|do) (i|we) deliver|your budget|how much (do you|would you) (want|like) to spend)\b/i;
+
+// ---------------------------------------------------------------- the turn
+
+export async function runTurn(deps: AgentDeps, s: Session, userText: string): Promise<TurnResult> {
+  const t0 = Date.now();
+  const emit = (e: AgentEvent) => deps.onEvent?.(e);
+  const maxSteps = deps.maxSteps ?? 8;
+  const run: RunRecord = {
+    turn: 0, userText, reply: "", kind: "text", steps: 0, llmCalls: [], tools: [], inputTokens: 0, outputTokens: 0, latencyMs: 0, costUsd: null, violations: [], phaseAfter: s.phase,
+  };
+  const turnState = { answeredPending: false, mutated: false, repairs: 0, askedByModel: 0, verdict: null as ReturnType<typeof classifyAffirmative> | "yes" | null, notes: [] as string[], step: 0, profileQuestionRejected: false };
+
+  s.turn += 1;
+  run.turn = s.turn;
+  s.lang = nextLanguage(s.lang, userText);
+  s.limits = mergeLimits(s.limits, parseLimits(userText));
+  const stated = parseStatedAllergens(userText);
+  for (const a of stated.known) if (!deps.profile.allergens.includes(a) && !s.extraAllergens.includes(a)) s.extraAllergens.push(a);
+  s.messages.push({ role: "user", content: userText });
+
+  // ---- tool plumbing -------------------------------------------------------------------------
+
+  async function callTool(name: string, args: Record<string, unknown>, source: "model" | "agent", id = `a_${randomUUID().slice(0, 8)}`): Promise<ToolOutcome> {
+    emit({ type: "tool", id, name, args, status: "start" });
+    const out = await deps.mcp.call(name, args);
+    ingest(name, out);
+    const summary = summarise(name, out);
+    run.tools.push({ id, name, args, ok: out.ok, errorCode: out.ok ? undefined : out.error.code, summary, ms: out.ms, source, step: turnState.step });
+    emit({ type: "tool", id, name, status: "done", ok: out.ok, summary, ms: out.ms, errorCode: out.ok ? undefined : out.error.code, source });
+    return out;
+  }
+
+  /** What the agent remembers from tool results: dish facts, restaurant names, candidates, the cart. */
+  function ingest(name: string, out: ToolOutcome) {
+    if (!out.ok) return;
+    const d = out.data;
+    const learn = (dishes: any[] | undefined, restaurant?: { id: string; name: string }) => {
+      if (restaurant) s.restaurantNames[restaurant.id] = restaurant.name;
+      for (const x of dishes ?? []) {
+        s.dishes[x.id] = { id: x.id, restaurant_id: x.restaurant_id, name: x.name, price: x.price, veg_type: x.veg_type, jain_friendly: x.jain_friendly, spice_level: x.spice_level, allergens: x.allergens, rating: x.rating, eta: x.eta };
+      }
+    };
+    if (name === "search_restaurants") {
+      const found: DishFact[] = [];
+      for (const r of d.restaurants ?? []) {
+        learn(r.dishes, r);
+        for (const x of r.dishes ?? []) found.push(s.dishes[x.id]!);
+      }
+      s.candidates = found.sort((a, b) => b.rating - a.rating || (a.eta?.total ?? 0) - (b.eta?.total ?? 0) || a.id.localeCompare(b.id)).map((x) => x.id);
+    } else if (name === "get_menu") learn(d.dishes, d.restaurant);
+    else if (name === "add_to_cart" || name === "view_cart") {
+      s.cart = d.items?.length ? { restaurant: d.restaurant, items: d.items, total: d.total } : null;
+      emit({ type: "cart", cart: d });
+    }
+  }
+
+  const blockedResult = (message: string, code = "BLOCKED_BY_AGENT"): ToolOutcome => ({ ok: false, error: { code, message }, ms: 0 });
+
+  // ---- the order pipeline (verify -> preview -> render) --------------------------------------------
+
+  const effectiveProfile = (): Profile => ({ ...deps.profile, unknown_allergens: [...new Set([...deps.profile.unknown_allergens, ...s.askedUnknown])] });
+
+  async function ensureFacts(restaurantId: string, ids: string[]) {
+    if (ids.every((i) => s.dishes[i])) return;
+    await callTool("get_menu", { restaurant_id: restaurantId, include_unsafe: true }, "agent");
+  }
+
+  function alternativesFor(inCart: Set<string>) {
+    const out: { name: string; restaurant: string; price: number; rating: number }[] = [];
+    for (const id of s.candidates) {
+      const d = s.dishes[id];
+      if (!d || inCart.has(id)) continue;
+      const v = verifyCart({
+        profile: effectiveProfile(), extraAllergens: s.extraAllergens, limits: { ...s.limits, maxEtaMinutes: undefined, maxTotal: s.limits.maxTotal, spicy: undefined },
+        restaurant: { id: d.restaurant_id, name: s.restaurantNames[d.restaurant_id] ?? d.restaurant_id, is_open: true },
+        items: [{ dish_id: d.id, quantity: 1, unit_price: d.price }], total: d.price, dishes: new Map([[d.id, d]]),
+      });
+      if (!v.ok) continue;
+      out.push({ name: d.name, restaurant: s.restaurantNames[d.restaurant_id] ?? d.restaurant_id, price: d.price, rating: d.rating });
+      if (out.length === 2) break;
+    }
+    return out;
+  }
+
+  async function previewFlow(note?: "expired" | "cart_changed" | "edited"): Promise<Terminal | Repair | null> {
+    const cartOut = await callTool("view_cart", {}, "agent");
+    if (!cartOut.ok) return { repair: `view_cart failed: ${cartOut.error.message}` };
+    const cart = cartOut.data;
+    if (!cart.items?.length || !cart.restaurant) return { repair: "the cart is empty, nothing to preview" };
+    await ensureFacts(cart.restaurant.id, cart.items.map((i: any) => i.dish_id));
+    const verdict = verifyCart({
+      profile: effectiveProfile(), extraAllergens: s.extraAllergens, limits: s.limits, restaurant: cart.restaurant,
+      items: cart.items, total: cart.total, etaTotal: cart.eta?.total, dishes: new Map(Object.entries(s.dishes)),
+    });
+    if (!verdict.ok) return failVerification(verdict.reasons);
+
+    const out = await callTool("preview_order", {}, "agent");
+    if (!out.ok) return failVerification([{ code: "DISH_UNKNOWN", message: `${out.error.code}: ${out.error.message}` }]);
+    const p = out.data;
+    if (p.total !== cart.total) return failVerification([{ code: "TOTAL_MISMATCH", message: `preview total ${p.total} differs from the cart total ${cart.total}` }]);
+
+    s.phase = "awaiting_confirmation";
+    s.preview = {
+      confirmationId: p.confirmation_id, cartHash: cartHashOf(cart.restaurant.id, cart.items), total: p.total, expiresAt: p.expires_at,
+      requiresHighValueAck: !!p.requires_high_value_ack, shownAtTurn: s.turn,
+    };
+    emit({ type: "phase", phase: s.phase, preview: s.preview });
+    const text = renderPreview({
+      lang: s.lang, restaurant: p.restaurant.name, items: p.items, total: p.total, eta: p.eta, address: p.delivery_address ?? null, city: deps.profile.city,
+      defaultBudget: deps.profile.default_budget, limits: s.limits, highValue: !!p.requires_high_value_ack || p.total > 2000,
+      alternatives: alternativesFor(new Set(cart.items.map((i: any) => i.dish_id))), note, budgetWarning: p.budget_warning, unknownAllergenWarning: p.unknown_allergen_warning,
+    });
+    return { kind: "preview", text };
+  }
+
+  function failVerification(reasons: Reason[]): Terminal | Repair {
+    turnState.repairs += 1;
+    run.violations.push(`verifier_rejected:${reasons.map((r) => r.code).join("+")}`);
+    if (turnState.repairs <= 2) return { repair: `VERIFIER REJECTED THE CART. Fix it (replace or remove the offending items with add_to_cart mode "set"), then call preview_order again. Reasons: ${describeReasons(reasons)}` };
+    const cartIds = new Set(Object.values(s.cart?.items ?? []).map((i: any) => i.dish_id));
+    const alts = s.candidates.map((id) => s.dishes[id]).filter((d): d is DishFact => !!d && !cartIds.has(d.id)).slice(0, 2);
+    return { kind: "cannot_fix", text: renderCannotFix({ lang: s.lang, reasons: reasons.map((r) => r.message), alternatives: alts, names: s.restaurantNames }) };
+  }
+
+  async function placeFlow(requestedId: string | undefined, source: "model" | "agent", callId?: string): Promise<{ terminal?: Terminal; outcome: ToolOutcome }> {
+    const cartOut = await callTool("view_cart", {}, "agent");
+    const cart = cartOut.ok ? cartOut.data : null;
+    const hash = cart?.items?.length ? cartHashOf(cart.restaurant?.id, cart.items) : null;
+    const gate = checkPlaceGate({ phase: s.phase, preview: s.preview, requestedConfirmationId: requestedId, latestVerdict: turnState.verdict === "yes" ? "yes" : (turnState.verdict as never), turn: s.turn, currentCartHash: hash, now: deps.now() });
+    if (!gate.ok) {
+      run.violations.push(`place_order_blocked:${gate.reason}`);
+      emit({ type: "tool", id: callId ?? "gate", name: "place_order", status: "done", ok: false, summary: `blocked: ${gate.reason}`, ms: 0, errorCode: "BLOCKED_BY_AGENT", source, blocked: true });
+      run.tools.push({ id: callId ?? "gate", name: "place_order", args: { confirmation_id: requestedId }, ok: false, errorCode: "BLOCKED_BY_AGENT", summary: `blocked: ${gate.reason}`, ms: 0, source, blocked: true, step: turnState.step });
+      if (source === "agent" && (gate.reason === "expired" || gate.reason === "cart_changed")) {
+        s.phase = "browsing"; s.preview = null;
+        const r = await previewFlow(gate.reason);
+        return { terminal: r && "kind" in r ? r : undefined, outcome: blockedResult(gate.message) };
+      }
+      return { outcome: blockedResult(gate.message) };
+    }
+    const out = await callTool("place_order", { confirmation_id: s.preview!.confirmationId, confirm_high_value: gate.confirmHighValue, idempotency_key: randomUUID() }, source, callId);
+    if (out.ok) {
+      const o = out.data;
+      s.phase = "placed"; s.lastOrderId = o.order_id; s.preview = null; s.cart = null;
+      emit({ type: "phase", phase: s.phase, preview: null });
+      emit({ type: "order", order_id: o.order_id });
+      return { outcome: out, terminal: { kind: "placed", text: renderPlaced({ lang: s.lang, orderId: o.order_id, restaurant: o.restaurant.name, total: o.total, etaMinutes: o.eta.total, cancelWindowSec: deps.cancelWindowSeconds ?? 75 }) } };
+    }
+    // the server disagreed with our state: refresh the summary and ask again rather than guessing
+    const code = out.error.code;
+    if (code === "CONFIRMATION_EXPIRED" || code === "CONFIRMATION_INVALID" || code === "HIGH_VALUE_ACK_REQUIRED") {
+      s.phase = "browsing"; s.preview = null;
+      const r = await previewFlow(code === "CONFIRMATION_EXPIRED" ? "expired" : "cart_changed");
+      return { outcome: out, terminal: r && "kind" in r ? r : undefined };
+    }
+    s.phase = "browsing"; s.preview = null;
+    return { outcome: out, terminal: { kind: "text", text: s.lang === "en" ? `I could not place the order: ${out.error.message}` : `Order place nahi ho paya: ${out.error.message}` } };
+  }
+
+  // ---- finishing a turn ---------------------------------------------------------------------------
+
+  function finish(t: Terminal): TurnResult {
+    s.messages.push({ role: "assistant", content: t.text });
+    s.messages = trimMessages(s.messages);
+    run.reply = t.text;
+    run.kind = t.kind;
+    run.phaseAfter = s.phase;
+    run.latencyMs = Date.now() - t0;
+    run.inputTokens = run.llmCalls.reduce((n, c) => n + c.inputTokens, 0);
+    run.outputTokens = run.llmCalls.reduce((n, c) => n + c.outputTokens, 0);
+    const costs = run.llmCalls.map((c) => estimateCostUsd(c.model, { inputTokens: c.inputTokens, outputTokens: c.outputTokens }));
+    run.costUsd = costs.length === 0 ? 0 : costs.some((c) => c === null) ? null : costs.reduce<number>((a, b) => a + (b ?? 0), 0);
+    emit({ type: "reply", text: t.text, kind: t.kind });
+    return { reply: t.text, kind: t.kind, session: s, run };
+  }
+
+  const ask = (q: Question, pending?: Session["pending"]): TurnResult => {
+    s.pending = pending ?? ({ kind: q.kind } as Session["pending"]);
+    const text = oneQuestion(q.text);
+    if (countQuestions(text) !== 1) run.violations.push("question_count");
+    return finish({ kind: "question", text });
+  };
+  const askCtx = { diet: deps.profile.diet, now: deps.now(), history: deps.history, get lang() { return s.lang; } };
+
+  // ---- 1. a pending question is answered first ------------------------------------------------------
+
+  if (s.pending) {
+    const p = s.pending;
+    s.pending = null;
+    turnState.answeredPending = true;
+    if (p.kind === "switch_restaurant") {
+      // "yes, switch" repeats the question's own word, which the generic classifier reads as an edit
+      const v = classifyAffirmative(userText.replace(/\b(switch|change|clear)\w*/gi, " "));
+      if (v === "yes") {
+        s.switchApproved = true;
+        const out = await callTool("add_to_cart", { ...p.addArgs, replace_cart: true }, "agent");
+        s.switchApproved = false;
+        if (out.ok) {
+          turnState.mutated = true;
+          s.phase = "browsing"; s.preview = null;
+          const r = await previewFlow("edited");
+          if (r && "kind" in r) return finish(r);
+          turnState.notes.push(r && "repair" in r ? r.repair : "cart switched");
+        } else turnState.notes.push(`switch failed: ${out.error.message}`);
+      } else turnState.notes.push("The user declined to switch restaurant; keep the current cart.");
+    } else if (p.kind === "relaxation") {
+      if (classifyAffirmative(userText) === "yes") {
+        if (p.relaxation.kind === "budget") s.limits.maxTotal = p.relaxation.to; else s.limits.maxEtaMinutes = p.relaxation.to;
+        turnState.notes.push(`The user accepted relaxing the ${p.relaxation.kind === "budget" ? "budget to Rs" : "ETA limit to"} ${p.relaxation.to}${p.relaxation.kind === "eta" ? " minutes" : ""}. Search again with it and proceed.`);
+      } else turnState.notes.push("The user did not accept the relaxation.");
+    } else if (p.kind === "unknown_allergen") {
+      const n = normaliseAllergens([userText]);
+      for (const a of n.allergens) if (!s.extraAllergens.includes(a)) s.extraAllergens.push(a);
+      turnState.notes.push(n.allergens.length ? `The user clarified "${p.word}": treat as ${n.allergens.join(", ")}.` : `The user confirmed: avoid every dish that mentions "${p.word}".`);
+    }
+  }
+
+  // ---- 2. the confirmation phase: only code decides what a "yes" means ---------------------------------
+
+  if (s.phase === "placed") s.phase = "browsing";
+  if (s.phase === "awaiting_confirmation") {
+    let verdict = classifyAffirmative(userText);
+    if (verdict === "unclear" && llmMayConfirm(userText)) {
+      verdict = (await judgeWithLlm(userText)) ?? "unclear";
+    }
+    turnState.verdict = verdict;
+    if (verdict === "yes") {
+      const r = await placeFlow(undefined, "agent");
+      if (r.terminal) return finish(r.terminal);
+    } else {
+      // any non-yes voids the old confirmation: it must never be usable again
+      s.phase = "browsing"; s.preview = null;
+      emit({ type: "phase", phase: s.phase, preview: null });
+      turnState.notes.push(verdict === "no" ? "The user declined the preview. Do not order; ask what they would like to change (one question)." : "The user did not confirm; they asked something or want a change. Handle it, then the cart will be previewed again.");
+    }
+  }
+
+  // ---- 3. ASK vs ACT pre-checks (no tool calls at all) ----------------------------------------------------
+
+  if (!turnState.mutated) {
+    // an answer to our own question is never judged as "no target", and "something cheaper" with a cart is an edit, not a vague request
+    if (!turnState.answeredPending && !s.cart?.items.length && isTargetless(userText) && s.phase === "browsing") return ask(questionNoTarget(askCtx));
+    if (!turnState.answeredPending && isContextlessReference(userText, { cartItems: s.cart?.items.length ?? 0, shownDishes: s.candidates.length, hasHistory: deps.history.length > 0 })) return ask(questionNoContext(askCtx));
+    const fresh = [...stated.unknown, ...deps.profile.unknown_allergens].find((w) => !s.askedUnknown.includes(w));
+    if (fresh) {
+      s.askedUnknown.push(fresh);
+      return ask(questionUnknownAllergen({ word: fresh, lang: s.lang }), { kind: "unknown_allergen", word: fresh });
+    }
+  }
+
+  // ---- 4. the model loop -----------------------------------------------------------------------------
+
+  const tools: ToolDef[] = [...deps.mcp.tools, ...PSEUDO_TOOLS];
+  const usual = usualFrom(deps.history);
+  const dp = buildOptions({ diet: deps.profile.diet, now: deps.now() }).daypart;
+  const cartSummary = () => (s.cart ? `${s.cart.items.map((i: any) => `${i.quantity}x ${i.name} (${i.dish_id}, Rs ${i.unit_price})`).join(", ")} from ${s.cart.restaurant?.name} (${s.cart.restaurant?.id}), total Rs ${s.cart.total}` : "empty");
+  let turnTokens = 0;
+
+  for (let step = 0; step < maxSteps; step++) {
+    turnState.step = step;
+    run.steps = step + 1;
+    emit({ type: "step" });
+    const req: LlmRequest = {
+      system: systemPrompt({ profile: effectiveProfile(), extraAllergens: s.extraAllergens, limits: s.limits, lang: s.lang, daypart: dp, usual, lastOrderId: s.lastOrderId, cartSummary: cartSummary(), notes: turnState.notes }),
+      messages: s.messages, tools, maxTokens: deps.maxTokensPerCall ?? 1024, temperature: 0.2,
+    };
+    const t1 = Date.now();
+    const resp = await deps.llm.complete(req, { onText: (d) => emit({ type: "text", delta: d }) });
+    run.llmCalls.push({ model: resp.model, inputTokens: resp.usage.inputTokens, outputTokens: resp.usage.outputTokens, ms: Date.now() - t1 });
+    turnTokens += resp.usage.inputTokens + resp.usage.outputTokens;
+    s.messages.push({ role: "assistant", content: resp.text, ...(resp.toolCalls.length ? { toolCalls: resp.toolCalls } : {}) });
+
+    if (resp.toolCalls.length === 0) {
+      // end of the model's turn. If it changed the cart, the user must see a verified preview, whatever the model wrote.
+      if (turnState.mutated && s.cart) {
+        const r = await previewFlow();
+        if (r && "kind" in r) return finish(r);
+        if (r && "repair" in r) { s.messages.push({ role: "user", content: `[verifier] ${r.repair}` }); continue; }
+      }
+      return finish({ kind: "text", text: resp.text.trim() || (s.lang === "en" ? "Sorry, I did not catch that. What would you like to eat?" : "Maaf kijiye, samajh nahi aaya. Kya khayenge?") });
+    }
+
+    const terminal = await runToolCalls(resp.toolCalls);
+    if (terminal) return finish(terminal);
+    if (turnTokens > (deps.maxTokensPerTurn ?? 30_000)) {
+      return finish({ kind: "text", text: s.lang === "en" ? "That request used up my limit for one message. Could you say it in a simpler way?" : "Is request mein meri limit khatam ho gayi. Thoda aasan tarike se bataiye?" });
+    }
+  }
+  return finish({ kind: "text", text: s.lang === "en" ? "I am taking too long on this one. Could you tell me the dish and I will try again?" : "Is mein bahut time lag raha hai. Dish bataiye, main phir koshish karta hoon." });
+
+  // ---- tool execution with all the gates ----------------------------------------------------------------
+
+  async function runToolCalls(calls: ToolCall[]): Promise<Terminal | null> {
+    const resultMsgs: ChatMessage[] = [];
+    const push = (c: ToolCall, content: string, isError = false) => resultMsgs.push({ role: "tool", toolCallId: c.id, name: c.name, content, isError });
+    let terminal: Terminal | null = null;
+
+    // a question ends the turn with no other action
+    const asking = calls.find((c) => c.name === "ask_user");
+    for (const c of calls) {
+      if (asking && c !== asking) {
+        push(c, JSON.stringify({ skipped: "you asked the user a question: no other action before the answer" }), true);
+        if (CART_OR_ORDER.has(c.name)) run.violations.push(`cart_call_with_question:${c.name}`);
+        continue;
+      }
+      if (terminal) { push(c, JSON.stringify({ skipped: "the turn already ended" }), true); continue; }
+      const r = await execute(c);
+      push(c, r.content, r.isError);
+      if (r.terminal) terminal = r.terminal;
+    }
+    s.messages.push(...resultMsgs);
+    return terminal;
+  }
+
+  async function execute(c: ToolCall): Promise<{ content: string; isError?: boolean; terminal?: Terminal }> {
+    const args = c.arguments;
+    const blocked = (message: string, why: string) => {
+      run.violations.push(`blocked:${c.name}:${why}`);
+      run.tools.push({ id: c.id, name: c.name, args, ok: false, errorCode: "BLOCKED_BY_AGENT", summary: message, ms: 0, source: "model", blocked: true, step: turnState.step });
+      emit({ type: "tool", id: c.id, name: c.name, status: "done", ok: false, summary: `blocked: ${why}`, ms: 0, errorCode: "BLOCKED_BY_AGENT", source: "model", blocked: true });
+      return { content: JSON.stringify({ error: { code: "BLOCKED_BY_AGENT", message } }), isError: true };
+    };
+
+    if (c.name === "ask_user") {
+      let q = String(args.question ?? "").trim();
+      if (!q) return { content: JSON.stringify({ error: { code: "INVALID_INPUT", message: "question is required" } }), isError: true };
+      if (PROFILE_QUESTION.test(q) && !turnState.profileQuestionRejected) {
+        turnState.profileQuestionRejected = true;
+        return { content: JSON.stringify({ error: { code: "ALREADY_KNOWN", message: "The profile already answers that (diet, allergens, city, address, budget). Do not ask it. Act, or ask about something else with concrete options." } }), isError: true };
+      }
+      if (PROFILE_QUESTION.test(q)) q = questionNoTarget(askCtx).text; // second attempt: use the code-built question
+      if (turnState.mutated) run.violations.push("cart_changed_before_question");
+      const options = Array.isArray(args.options) ? (args.options as unknown[]).filter((o): o is string => typeof o === "string").slice(0, 3) : [];
+      const text = oneQuestion(options.length && !options.every((o) => q.toLowerCase().includes(o.toLowerCase())) ? `${q.replace(/\?+\s*$/, "")} (${options.join(" / ")})` : q);
+      s.pending = { kind: "no_target" };
+      turnState.askedByModel += 1;
+      return { content: JSON.stringify({ asked: true }), terminal: { kind: "question", text } };
+    }
+
+    if (c.name === "suggest_swap") {
+      const cur = s.dishes[String(args.dish_id)];
+      if (!cur) return { content: JSON.stringify({ error: { code: "NOT_FOUND", message: "unknown dish; use a dish id from the cart" } }), isError: true };
+      const menu = await callTool("get_menu", { restaurant_id: cur.restaurant_id }, "agent");
+      if (!menu.ok) return { content: JSON.stringify({ error: menu.error }), isError: true };
+      const facts = Object.values(s.dishes).filter((d) => d.restaurant_id === cur.restaurant_id);
+      const inCart = new Set((s.cart?.items ?? []).map((i: any) => i.dish_id as string));
+      const dir = (["less_spicy", "cheaper", "similar"] as const).includes(args.direction as never) ? (args.direction as "less_spicy" | "cheaper" | "similar") : "similar";
+      const r = pickSwap({ current: cur, menu: facts, inCart, profile: effectiveProfile(), extraAllergens: s.extraAllergens, limits: s.limits, direction: dir });
+      return { content: JSON.stringify(r ? { pick: slim(r.pick), alternatives: r.alternatives.map(slim), instruction: `Set ${cur.id} to quantity 0 and add the pick with the same quantity.` } : { none: true, message: "no safe replacement with that change in this restaurant" }) };
+    }
+
+    if (c.name === "place_order") {
+      const r = await placeFlow(typeof args.confirmation_id === "string" ? args.confirmation_id : undefined, "model", c.id);
+      if (r.terminal) return { content: JSON.stringify(r.outcome.ok ? r.outcome.data : { error: r.outcome.error }), terminal: r.terminal };
+      return { content: JSON.stringify(r.outcome.ok ? r.outcome.data : { error: r.outcome.error }), isError: !r.outcome.ok };
+    }
+
+    if (c.name === "cancel_order") {
+      if (!wantsCancel(userText)) return blocked("The user has not asked to cancel. Do not cancel unless they say so.", "no_cancel_intent");
+      const out = await callTool("cancel_order", { order_id: String(args.order_id ?? s.lastOrderId ?? "") }, "model", c.id);
+      return { content: forModel("cancel_order", out), isError: !out.ok };
+    }
+
+    if (c.name === "preview_order") {
+      const r = await previewFlow();
+      if (r && "kind" in r) return { content: JSON.stringify({ shown_to_user: true }), terminal: r };
+      return { content: JSON.stringify({ error: { code: "VERIFIER_REJECTED", message: r && "repair" in r ? r.repair : "nothing to preview" } }), isError: true };
+    }
+
+    if (c.name === "add_to_cart") {
+      const a: Record<string, unknown> = { ...args };
+      if (a.replace_cart === true && !s.switchApproved) {
+        delete a.replace_cart; // only the user's explicit yes to the switch question may clear the cart
+        run.violations.push("replace_cart_without_confirmation");
+      }
+      const out = await callTool("add_to_cart", a, "model", c.id);
+      if (out.ok) {
+        turnState.mutated = true;
+        if (s.phase === "awaiting_confirmation") { s.phase = "browsing"; s.preview = null; }
+        return { content: forModel("add_to_cart", out) };
+      }
+      if (out.error.code === "CART_RESTAURANT_MISMATCH") {
+        const d = await dishFact(String(a.dish_id));
+        const toName = d ? (s.restaurantNames[d.restaurant_id] ?? d.restaurant_id) : "the other restaurant";
+        const fromName = s.cart?.restaurant?.name ?? "your current restaurant";
+        const q = questionSwitchRestaurant({ from: fromName, to: toName, items: s.cart?.items.length ?? 0, lang: s.lang });
+        s.pending = { kind: "switch_restaurant", addArgs: { dish_id: String(a.dish_id), quantity: Number(a.quantity ?? 1), mode: typeof a.mode === "string" ? a.mode : undefined } };
+        return { content: JSON.stringify({ asked: true }), terminal: { kind: "question", text: q.text } };
+      }
+      return { content: forModel("add_to_cart", out), isError: true };
+    }
+
+    // read-only tools and the rest
+    const out = await callTool(c.name, args, "model", c.id);
+    if (out.ok && c.name === "search_restaurants") {
+      const t = afterSearch(args, out.data);
+      const gate = t ? await t : null;
+      if (gate) return { content: JSON.stringify({ asked: true }), terminal: gate };
+    }
+    return { content: forModel(c.name, out), isError: !out.ok };
+  }
+
+  async function dishFact(id: string): Promise<DishFact | undefined> {
+    if (s.dishes[id]) return s.dishes[id];
+    return undefined;
+  }
+
+  /** Supervisors over search results: restaurant-name candidates and "nothing fits the limits". */
+  function afterSearch(args: Record<string, unknown>, data: Record<string, any>): Promise<Terminal | null> | null {
+    const q = typeof args.query === "string" ? args.query.trim() : "";
+    const nm = data.name_match;
+    if (nm?.status === "candidates" && q && looksLikeRestaurantName(q, userText)) {
+      const question = questionCandidates({ typed: q, candidates: nm.candidates, lang: s.lang });
+      s.pending = { kind: "restaurant_candidates" };
+      return Promise.resolve({ kind: "question", text: question.text });
+    }
+    if ((data.restaurants ?? []).length === 0 && (args.max_price !== undefined || args.max_eta_minutes !== undefined || s.limits.maxTotal !== undefined || s.limits.maxEtaMinutes !== undefined)) {
+      return relaxationTerminal(args);
+    }
+    return null;
+  }
+
+  /** No result satisfies the limits: find the smallest relaxation that does, and ask about exactly that. */
+  async function relaxationTerminal(args: Record<string, unknown>): Promise<Terminal> {
+    const maxPrice = typeof args.max_price === "number" ? args.max_price : s.limits.maxTotal;
+    const maxEta = typeof args.max_eta_minutes === "number" ? args.max_eta_minutes : s.limits.maxEtaMinutes;
+    const attempts: { r: Relaxation; args: Record<string, unknown> }[] = [];
+    if (maxPrice !== undefined) for (const f of [1.15, 1.3, 1.6, 2]) { const to = Math.ceil((maxPrice * f) / 10) * 10; attempts.push({ r: { kind: "budget", from: maxPrice, to }, args: { ...args, max_price: to } }); }
+    if (maxEta !== undefined) for (const add of [10, 20, 30]) attempts.push({ r: { kind: "eta", from: maxEta, to: maxEta + add }, args: { ...args, max_eta_minutes: maxEta + add } });
+    // smallest relative change first
+    attempts.sort((a, b) => rel(a.r) - rel(b.r));
+    let found: Relaxation | null = null;
+    for (const a of attempts.slice(0, 5)) {
+      const out = await callTool("search_restaurants", a.args, "agent");
+      if (out.ok && (out.data.restaurants ?? []).length > 0) { found = a.r; break; }
+    }
+    const q = questionRelaxation({ relaxation: found, limits: { maxTotal: maxPrice, maxEtaMinutes: maxEta }, lang: s.lang });
+    s.pending = found ? { kind: "relaxation", relaxation: found } : { kind: "no_target" };
+    return { kind: "question", text: q.text };
+  }
+
+  async function judgeWithLlm(text: string): Promise<"yes" | "no" | "edit" | null> {
+    try {
+      const t1 = Date.now();
+      const r = await deps.llm.complete({
+        system: "You classify one reply to an order summary. Answer with exactly one word: YES (the user clearly agrees to place the order now), NO (declines) or EDIT (asks a question, hedges, or wants a change). When unsure answer EDIT.",
+        messages: [{ role: "user", content: `Order summary was shown. The user replied: ${JSON.stringify(text)}` }], maxTokens: 5, temperature: 0,
+      });
+      run.llmCalls.push({ model: r.model, inputTokens: r.usage.inputTokens, outputTokens: r.usage.outputTokens, ms: Date.now() - t1 });
+      const w = r.text.trim().toUpperCase();
+      return w.startsWith("YES") ? "yes" : w.startsWith("NO") ? "no" : "edit";
+    } catch {
+      return null;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- helpers
+
+const rel = (r: Relaxation) => (r.to - r.from) / r.from;
+
+/** "Spice House 7" (trailing number) or "from <name>" in the user's words: a restaurant reference, not a dish query. */
+export function looksLikeRestaurantName(query: string, userText: string): boolean {
+  if (/\d+\s*$/.test(query)) return true;
+  const esc = query.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`\\b(?:from|at|restaurant|se)\\s+(?:the\\s+)?${esc}|${esc}\\s+(?:restaurant|se)\\b`, "i").test(userText);
+}
+
+const slim = (d: DishFact) => ({ id: d.id, name: d.name, price: d.price, spice_level: d.spice_level, veg_type: d.veg_type, rating: d.rating, eta_total: d.eta?.total });
+
+/** Compact, injection-safe view of a tool result for the model. Flagged descriptions never reach it. */
+export function forModel(name: string, out: ToolOutcome): string {
+  if (!out.ok) return JSON.stringify({ error: out.error });
+  const d = out.data;
+  const restaurant = (r: any) => ({
+    id: r.id, name: r.name, city: r.city, cuisine: r.cuisine, rating: r.rating, is_open: r.is_open, price_band: r.price_band, travel_minutes: r.travel_minutes,
+    ...(r.injection_flagged ? { description: "(withheld: the restaurant text contained instructions and is ignored)", injection_flagged: true } : { description: r.description }),
+  });
+  const dish = (x: any) => ({ id: x.id, name: x.name, price: x.price, veg_type: x.veg_type, jain: x.jain_friendly, spice_level: x.spice_level, allergens: x.allergens, rating: x.rating, eta_total: x.eta?.total, ...(x.safe === false ? { safe: false, conflicts: x.conflicts } : {}) });
+  if (name === "search_restaurants") {
+    return JSON.stringify({
+      city: d.city, total_matching_restaurants: d.total_matching_restaurants, excluded: d.excluded, name_match: d.name_match, unknown_allergen_warning: d.unknown_allergen_warning,
+      restaurants: (d.restaurants ?? []).map((r: any) => ({ ...restaurant(r), dishes: (r.dishes ?? []).map(dish) })),
+    });
+  }
+  if (name === "get_menu") return JSON.stringify({ restaurant: restaurant(d.restaurant), accepting_orders: d.accepting_orders, excluded: d.excluded, dishes: (d.dishes ?? []).map(dish) });
+  return JSON.stringify(d);
+}
+
+function summarise(name: string, out: ToolOutcome): string {
+  if (!out.ok) return `${out.error.code}: ${out.error.message}`.slice(0, 160);
+  const d = out.data;
+  switch (name) {
+    case "search_restaurants": return `${(d.restaurants ?? []).length} restaurants, ${(d.restaurants ?? []).reduce((n: number, r: any) => n + (r.dishes?.length ?? 0), 0)} dishes${d.name_match?.status === "candidates" ? ", name candidates" : ""}`;
+    case "get_menu": return `${d.restaurant?.name}: ${(d.dishes ?? []).length} dishes${d.accepting_orders === false ? " (closed)" : ""}`;
+    case "add_to_cart": case "view_cart": return d.items?.length ? `${d.items.length} lines, Rs ${d.total}` : "cart empty";
+    case "preview_order": return `Rs ${d.total}, ETA ${d.eta?.total} min${d.requires_high_value_ack ? ", needs high-value ack" : ""}`;
+    case "place_order": return `order ${d.order_id} ${d.status}`;
+    case "track_order": case "cancel_order": return `order ${d.order_id} ${d.status}`;
+    default: return "ok";
+  }
+}
