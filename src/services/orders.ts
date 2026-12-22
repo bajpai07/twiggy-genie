@@ -147,6 +147,12 @@ export async function placeOrder(ctx: Ctx, user: User, input: PlaceOrderInput) {
       }
 
       const state = await loadCartState(tx, user.id, true);
+      // Re-check the key now that the cart lock is held: a parallel call with the same key but another confirmation
+      // may have committed (and emptied the cart) while we waited, and that must read as a key mismatch/replay.
+      if (key) {
+        const prior = await findByKey(tx, user.id, key);
+        if (prior) return { order: replayOrMismatch(prior, fingerprint), replay: true };
+      }
       if (!state.restaurant || state.lines.length === 0 || hashOf(state) !== conf.cartHash) {
         throw new ServiceError("CONFIRMATION_INVALID", "The cart changed since the preview. Call preview_order again.", { reason: "cart_changed" });
       }
