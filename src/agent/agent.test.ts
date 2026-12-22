@@ -11,7 +11,7 @@ import { DISHES, type Harness, dish, dishesOf, makeAgentHarness, rest } from "./
 let ctx: Ctx;
 let clock: { now: Date };
 let close: () => Promise<void>;
-beforeAll(async () => ({ ctx, clock, close } = await makeTestCtx()), 120_000);
+beforeAll(async () => ({ ctx, clock, close } = await makeTestCtx({ local: true })), 120_000);
 afterAll(async () => close?.());
 
 const R1 = "R001"; // open, Bengaluru

@@ -8,7 +8,7 @@ import { withRetryAndFallback } from "./llm/retry";
 import { DISHES, rest } from "./testing";
 
 let t: Awaited<ReturnType<typeof makeTestCtx>>;
-beforeAll(async () => { t = await makeTestCtx(); }, 60_000);
+beforeAll(async () => { t = await makeTestCtx({ local: true }); }, 60_000);
 afterAll(async () => { await t.close?.(); });
 
 const post = (token: string | null, body: unknown, ip = "1.2.3.4") =>

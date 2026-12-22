@@ -12,13 +12,14 @@ const load = <T>(f: string): T[] => JSON.parse(readFileSync(path.join("data", f)
 /**
  * Test database. With TEST_DATABASE_URL set it uses that Neon branch (must be migrated and seeded);
  * otherwise it spins up an in-memory Postgres (PGlite), applies the real migration and seeds the dataset.
- * `clock.now` is mutable so tests can move time (confirmation expiry, order status).
+ * `{ local: true }` always uses PGlite: for suites that make hundreds of round trips (the agent runs a whole conversation per test)
+ * and would time out across the network. `clock.now` is mutable so tests can move time (confirmation expiry, order status).
  */
-export async function makeTestCtx(): Promise<{ ctx: Ctx; clock: { now: Date }; close: () => Promise<void> }> {
+export async function makeTestCtx(opts: { local?: boolean } = {}): Promise<{ ctx: Ctx; clock: { now: Date }; close: () => Promise<void> }> {
   const clock = { now: new Date() };
   const now = () => new Date(clock.now);
 
-  if (process.env.TEST_DATABASE_URL) {
+  if (process.env.TEST_DATABASE_URL && !opts.local) {
     const { createDb } = await import("../../src/db/client");
     const { db, pool } = createDb(process.env.TEST_DATABASE_URL);
     return { ctx: { db, now, steps: DEFAULT_STEP_SECONDS }, clock, close: () => pool.end() };
