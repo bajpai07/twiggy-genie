@@ -13,6 +13,7 @@ export const ERROR_CODES = [
   "HIGH_VALUE_ACK_REQUIRED",
   "CANNOT_CANCEL",
   "IDEMPOTENCY_KEY_MISMATCH",
+  "RATE_LIMITED",
   "INTERNAL_ERROR",
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];

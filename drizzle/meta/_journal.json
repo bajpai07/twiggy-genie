@@ -15,6 +15,13 @@
       "when": 1797918721128,
       "tag": "0001_colossal_ghost_rider",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797923066000,
+      "tag": "0002_rate_limits",
+      "breakpoints": true
     }
   ]
 }

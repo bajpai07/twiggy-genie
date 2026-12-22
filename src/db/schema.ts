@@ -1,5 +1,5 @@
 import {
-  boolean, doublePrecision, index, integer, pgTable, text, timestamp, uniqueIndex, uuid,
+  boolean, doublePrecision, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid,
 } from "drizzle-orm/pg-core";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
@@ -126,3 +126,11 @@ export const orderItems = pgTable("order_items", {
   unitPrice: integer("unit_price").notNull(), // snapshot, integer rupees
   quantity: integer("quantity").notNull(),
 }, (t) => [index("order_items_order_idx").on(t.orderId)]);
+
+// ---------- Rate limiting (fixed hourly windows, one row per key and window) ----------
+
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").notNull(), // e.g. "eval_token:<sha256 prefix of client ip>"
+  windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+  hits: integer("hits").notNull().default(0),
+}, (t) => [primaryKey({ columns: [t.key, t.windowStart] })]);

@@ -8,6 +8,7 @@ import { addToCart, addToCartInput, viewCart } from "../services/cart";
 import { getMenu, menuInput, searchInput, searchRestaurants } from "../services/catalog";
 import type { Ctx } from "../services/context";
 import { cancelOrder, orderIdInput, placeOrder, placeOrderInput, previewOrder, trackOrder } from "../services/orders";
+import { clientKey, hitRateLimit } from "../services/rate-limit";
 import { handle, json, parseInput, readJson, readJsonLenient, requireUser } from "./http";
 
 type Params = { id: string };
@@ -42,6 +43,7 @@ export const rest = {
   /** Never 400: odd input is normalised and reported as warnings (ADR-008). */
   evalToken: (req: Request, ctx: Ctx) =>
     handle(async () => {
+      await hitRateLimit(ctx, `eval_token:${clientKey(req)}`);
       const { user, token, warnings } = await createEvalUser(ctx, await readJsonLenient(req));
       return json({ token, profile: publicProfile(user), warnings });
     }),

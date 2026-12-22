@@ -15,7 +15,8 @@
     "db:push": "drizzle-kit push",
     "secrets:scan": "gitleaks detect --config .gitleaks.toml --redact",
     "db:migrate": "drizzle-kit migrate",
-    "db:check": "tsx scripts/db-check.ts"
+    "db:check": "tsx scripts/db-check.ts",
+    "cleanup:eval": "tsx scripts/cleanup-eval-users.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
