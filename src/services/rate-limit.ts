@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isIP } from "node:net";
 import { sql } from "drizzle-orm";
 import { ServiceError } from "../policy/errors";
 import { rateLimits } from "../db/schema";
@@ -8,11 +9,47 @@ import type { Ctx } from "./context";
 export const EVAL_TOKEN_LIMIT_PER_HOUR = 300;
 const WINDOW_MS = 60 * 60 * 1000;
 
-/** Stable, non-reversible key for a client IP (we do not store raw IPs). */
+/** Strips an optional port / brackets and returns a canonical IP, or null when the text is not an IP address. */
+export function parseIp(raw: string | null | undefined): string | null {
+  let v = raw?.trim();
+  if (!v || v.length > 64) return null;
+  const bracket = /^\[([^\]]+)\](?::\d+)?$/.exec(v);
+  if (bracket) v = bracket[1]!;
+  else if (/^\d{1,3}(\.\d{1,3}){3}:\d+$/.test(v)) v = v.slice(0, v.lastIndexOf(":"));
+  const kind = isIP(v);
+  if (kind === 4) return v;
+  if (kind !== 6) return null;
+  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(v); // IPv4-mapped IPv6 is the same client as the IPv4
+  if (mapped && isIP(mapped[1]!) === 4) return mapped[1]!;
+  // One IPv6 customer owns a whole /64, so rate limit by /64: rotating the low bits must not mint new buckets.
+  const groups = expandIpv6(v);
+  return groups ? `${groups.slice(0, 4).join(":")}::/64` : null;
+}
+
+function expandIpv6(v: string): string[] | null {
+  const [head = "", tail, extra] = v.toLowerCase().split("::");
+  if (extra !== undefined) return null;
+  const h = head ? head.split(":") : [];
+  const t = tail ? tail.split(":") : [];
+  const missing = 8 - h.length - t.length;
+  if (tail === undefined ? h.length !== 8 : missing < 0) return null;
+  const all = [...h, ...Array<string>(tail === undefined ? 0 : missing).fill("0"), ...t];
+  return all.length === 8 ? all.map((g) => g.replace(/^0+(?=.)/, "")) : null;
+}
+
+/**
+ * The client IP as Vercel presents it: first entry of x-forwarded-for (Vercel overwrites this header with the real
+ * client address and never forwards a client-supplied one), then x-real-ip. Entries that are not valid IPs are skipped,
+ * so garbage in the header cannot create arbitrary buckets. Returns null when no usable IP exists.
+ */
+export function clientIp(req: Request): string | null {
+  const first = req.headers.get("x-forwarded-for")?.split(",")[0];
+  return parseIp(first) ?? parseIp(req.headers.get("x-real-ip"));
+}
+
+/** Stable, non-reversible key for a client (we do not store raw IPs). Requests with no usable IP share one "unknown" bucket. */
 export function clientKey(req: Request): string {
-  const fwd = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const ip = fwd || req.headers.get("x-real-ip")?.trim() || "unknown";
-  return createHash("sha256").update(ip).digest("hex").slice(0, 16);
+  return createHash("sha256").update(clientIp(req) ?? "unknown").digest("hex").slice(0, 16);
 }
 
 /**
