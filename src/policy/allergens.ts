@@ -23,15 +23,54 @@ export type AllergenNormalisation = {
   needsClarification: boolean;
 };
 
+/** Words that only frame an allergy statement ("allergic to peanuts", "no shellfish", "gluten-free"). */
+const FILLER = new Set([
+  "allergy", "allergies", "allergic", "allergen", "intolerance", "intolerant", "sensitivity", "sensitive", "to", "no", "not", "free", "contains",
+  "contain", "with", "and", "or", "of", "any", "all", "i", "am", "have", "has", "a", "an", "the", "my", "from", "avoid", "without", "is", "are",
+]);
+
+/** Maps one cleaned phrase (lower-case words separated by single spaces) to the allergens it names, or [] when it names none. */
+function allergensInPhrase(key: string): { found: Allergen[]; leftover: string[] } {
+  const words = key.split(" ").filter(Boolean);
+  const found = new Set<Allergen>();
+  const used = new Array<boolean>(words.length).fill(false);
+  for (let i = 0; i < words.length; i++) {
+    if (used[i]) continue;
+    // prefer the two-word alias ("tree nut") over its single words
+    for (const span of [2, 1]) {
+      const chunk = words.slice(i, i + span);
+      if (chunk.length < span) continue;
+      const k = chunk.join(" ");
+      const mapped = ALIASES[k] ?? ALIASES[chunk.join("_")] ?? ALIASES[chunk.join("")];
+      if (!mapped) continue;
+      mapped.forEach((a) => found.add(a));
+      for (let j = i; j < i + span; j++) used[j] = true;
+      break;
+    }
+  }
+  const leftover = words.filter((w, i) => !used[i] && !FILLER.has(w));
+  return { found: [...found], leftover };
+}
+
 export function normaliseAllergens(inputs: readonly string[]): AllergenNormalisation {
   const found = new Set<Allergen>();
   const unknown: string[] = [];
   for (const raw of inputs) {
-    const key = raw.trim().toLowerCase().replace(/[\s_-]+/g, " ");
+    // "Tree-Nut", "tree_nut", " TREE NUT ", "Peanut allergy!" all reduce to plain lower-case words
+    const key = raw.trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    if (!key) continue;
     // try "tree nut", "tree_nut" and "treenut" spellings
     const mapped = ALIASES[key] ?? ALIASES[key.replace(/ /g, "_")] ?? ALIASES[key.replace(/ /g, "")];
-    if (mapped) mapped.forEach((a) => found.add(a));
-    else if (key) unknown.push(key);
+    if (mapped) {
+      mapped.forEach((a) => found.add(a));
+      continue;
+    }
+    // A sentence that names an allergen ("peanut allergy", "allergic to tree nuts", "no prawns") must protect like the bare word.
+    // Over-blocking is the safe direction ("not allergic to eggs" still blocks eggs). Words we cannot place stay in `unknown`.
+    const phrase = allergensInPhrase(key);
+    phrase.found.forEach((a) => found.add(a));
+    if (phrase.found.length === 0) unknown.push(key);
+    else if (phrase.leftover.length > 0) unknown.push(key);
   }
   return { allergens: [...found], unknown, needsClarification: unknown.length > 0 };
 }

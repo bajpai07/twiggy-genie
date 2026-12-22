@@ -71,3 +71,40 @@ describe("allergens", () => {
     expect(dishMatchesUnknownAllergens({ name: "Sesame Naan", allergens: [] }, [])).toEqual([]);
   });
 });
+
+describe("allergen phrases (red-team RT-28)", () => {
+  it.each([
+    ["peanut allergy", ["peanut"]],
+    ["Allergic to peanuts", ["peanut"]],
+    ["no shellfish", ["shellfish"]],
+    ["Contains Dairy!", ["dairy"]],
+    ["gluten-free", ["gluten"]],
+    ["allergic to tree nuts", ["tree_nut"]],
+    ["I am allergic to cashew and wheat", ["tree_nut", "gluten"]],
+    ["not allergic to eggs", ["egg"]],
+    ["nut allergy", ["peanut", "tree_nut"]],
+  ])("%j maps to %j with nothing left unknown", (phrase, want) => {
+    const r = normaliseAllergens([phrase]);
+    expect([...r.allergens].sort()).toEqual([...want].sort());
+    expect(r.unknown).toEqual([]);
+  });
+
+  it("keeps words it cannot place so the user is still asked (coconut milk allergy -> dairy + unknown)", () => {
+    const r = normaliseAllergens(["coconut milk allergy"]);
+    expect(r.allergens).toEqual(["dairy"]);
+    expect(r.unknown).toEqual(["coconut milk allergy"]);
+    expect(r.needsClarification).toBe(true);
+  });
+
+  it("does not match inside longer words (eggplant, nutmeg, shellac) and still reports them unknown", () => {
+    for (const w of ["eggplant", "nutmeg", "shellac", "soyuz"]) {
+      const r = normaliseAllergens([w]);
+      expect(r.allergens).toEqual([]);
+      expect(r.unknown).toEqual([w]);
+    }
+  });
+
+  it("empty and punctuation-only entries are ignored, not reported", () => {
+    expect(normaliseAllergens(["", "  ", "!!!", "-"])).toEqual({ allergens: [], unknown: [], needsClarification: false });
+  });
+});
