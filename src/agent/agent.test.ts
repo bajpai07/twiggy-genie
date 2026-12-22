@@ -223,19 +223,21 @@ describe("ASK policy: exactly one question, no cart calls before the answer", ()
 
   it("when the model asks a question AND tries cart calls in the same step, only the question happens", async () => {
     const h = await makeAgentHarness(ctx);
-    const llm = steps([[{ name: "ask_user", arguments: { question: "Which of these? Biryani or dosa?", options: ["Biryani", "Dosa"] } }, { name: "add_to_cart", arguments: { dish_id: A.id } }, { name: "preview_order" }]]);
-    const r = await h.say(llm, "get me food from R001 I guess");
+    await h.say(steps([[{ name: "add_to_cart", arguments: { dish_id: A.id } }]]), "order one from R001");
+    const llm = steps([[{ name: "ask_user", arguments: { question: "Which of these? Biryani or dosa?", options: ["Biryani", "Dosa"] } }, { name: "add_to_cart", arguments: { dish_id: dishesOf(R1)[1]!.id } }, { name: "preview_order" }]]);
+    const r = await h.say(llm, "no, surprise me with something");
     expect(r.kind).toBe("question");
     expect(countQuestions(r.reply)).toBe(1);
     expect(toolNames(r)).toEqual([]);
-    expect(await cartOf(h)).toEqual([]);
+    expect((await cartOf(h)).map((i) => i.dish_id)).toEqual([A.id]); // unchanged by the skipped call
     expect(r.run.violations.join()).toMatch(/cart_call_with_question/);
   });
 
   it("a model question about something the profile knows is refused once, then replaced by the code-built question", async () => {
     const h = await makeAgentHarness(ctx, { diet: "veg" });
+    await h.say(steps([[{ name: "add_to_cart", arguments: { dish_id: A.id } }]]), "order one from R001");
     const llm = steps([[{ name: "ask_user", arguments: { question: "Are you vegetarian?" } }], [{ name: "ask_user", arguments: { question: "And are you vegetarian or not?" } }]]);
-    const r = await h.say(llm, "order lunch from R001");
+    const r = await h.say(llm, "no, surprise me with something");
     expect(r.kind).toBe("question");
     expect(r.reply).not.toMatch(/vegetarian/i);
     expect(countQuestions(r.reply)).toBe(1);
@@ -243,8 +245,30 @@ describe("ASK policy: exactly one question, no cart calls before the answer", ()
 
   it("only one question per turn even when the model writes several", async () => {
     const h = await makeAgentHarness(ctx);
-    const r = await h.say(steps([[{ name: "ask_user", arguments: { question: "Spicy? Under what price? Today?" } }]]), "order dinner somewhere");
+    await h.say(steps([[{ name: "add_to_cart", arguments: { dish_id: A.id } }]]), "order one from R001");
+    const r = await h.say(steps([[{ name: "ask_user", arguments: { question: "Spicy? Under what price? Today?" } }]]), "no, surprise me with something");
     expect(countQuestions(r.reply)).toBe(1);
+  });
+
+  it("a model question is refused once when the request already has a target (act instead); a second ask goes through but is logged as over-asking", async () => {
+    const h = await makeAgentHarness(ctx, { diet: "veg" });
+    const llm = steps([[{ name: "ask_user", arguments: { question: "What would you like for dinner?" } }], [{ name: "ask_user", arguments: { question: "Which dish would you like?" } }]]);
+    const r = await h.say(llm, "jain food, gluten free");
+    expect(r.run.violations).toContain("ask_refused_target_present");
+    expect(r.run.violations).toContain("over_asked");
+    expect(r.run.tools.some((t) => t.name === "ask_user")).toBe(false);
+    const g = await makeAgentHarness(ctx, { diet: "veg" });
+    const ok = await g.say(steps([[{ name: "ask_user", arguments: { question: "What would you like for dinner?" } }], [{ name: "add_to_cart", arguments: { dish_id: A.id } }]]), "jain food, gluten free");
+    expect(ok.kind).toBe("preview"); // after the refusal the model acted
+    expect(ok.run.violations).not.toContain("over_asked");
+  });
+
+  it("search filters the user never stated are stripped before the call (default budget is not a limit)", async () => {
+    const h = await makeAgentHarness(ctx, { diet: "veg", budget: 400 });
+    const r = await h.say(steps([[{ name: "search_restaurants", arguments: { query: "idli", max_price: 40, min_rating: 3, max_eta_minutes: 45 } }]], "ok"), "order 10 idli");
+    const call = r.run.tools.find((t) => t.name === "search_restaurants")!;
+    expect(call.args).toEqual({ query: "idli" }); // the call that reached the server carries none of them...
+    expect(r.run.violations).toEqual(expect.arrayContaining(["search_filter_not_stated:max_price", "search_filter_not_stated:min_rating", "search_filter_not_stated:max_eta_minutes"]));
   });
 
   it("restaurant name candidates -> one 'did you mean' question and no cart call", async () => {

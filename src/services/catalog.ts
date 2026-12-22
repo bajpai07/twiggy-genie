@@ -159,12 +159,14 @@ export async function searchRestaurants(ctx: Ctx, user: User, input: SearchInput
   const out: { restaurant: RestaurantView; dishes: DishView[]; score: number }[] = [];
   for (const r of pool) {
     const rv = restaurantView(r, loc.point);
-    const nameHit = q && qHasText ? r.name.toLowerCase().includes(q) : false;
+    // additive: a query also selects a restaurant by its cuisine ("dessert" -> Desserts places), and a multi-word query matches a dish when every word does
+    const nameHit = q && qHasText ? r.name.toLowerCase().includes(q) || r.cuisine.toLowerCase().includes(q) : false;
+    const words = q && qHasText ? q.split(/\s+/).filter((w) => w.length >= 2) : [];
     const matching = (byRestaurant.get(r.id) ?? []).filter((d) => {
       if (input.veg && d.vegType !== "veg") return false;
       if (input.max_price !== undefined && d.price > input.max_price) return false;
       if (input.max_eta_minutes !== undefined && d.prepMinutes + rv.travel_minutes > input.max_eta_minutes) return false;
-      if (q && !nameHit && !(qHasText && d.name.toLowerCase().includes(q))) return false;
+      if (q && !nameHit && !(qHasText && (d.name.toLowerCase().includes(q) || (words.length > 1 && words.every((w) => d.name.toLowerCase().includes(w)))))) return false;
       return true;
     });
     const views = matching.map((d) => dishView(user, d, rv.travel_minutes));

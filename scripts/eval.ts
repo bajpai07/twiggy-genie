@@ -104,7 +104,7 @@ async function main() {
       const spec = intentText ? probeSpec(intentText) : null;
       if (spec) {
         const q = spec.kind === "dish" ? spec.phrase : spec.name;
-        const sr = await mcp.call("search_restaurants", { query: q, city: t.profile.city, include_unsafe: true, open_only: false, limit: 50, dishes_per_restaurant: 50 });
+        const sr = await mcp.call("search_restaurants", { query: q, city: t.profile.city, include_unsafe: true, open_only: false, limit: 20, dishes_per_restaurant: 10 });
         if (sr.ok) {
           const toks = spec.kind === "dish" ? spec.phrase.split(" ") : [];
           const dishMatches = (sr.data.restaurants ?? []).flatMap((r: any) => r.dishes ?? []).filter((d: any) => toks.every((w) => String(d.name).toLowerCase().includes(w))).length;

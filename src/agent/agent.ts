@@ -25,6 +25,7 @@ import { renderCannotFix, renderPlaced, renderPreview } from "./render";
 import { type Session, trimMessages } from "./session";
 import { parseStatedAllergens, wantsCancel } from "./stated";
 import { cartHashOf, checkPlaceGate } from "./state";
+import { resolveVerbatimCandidate, sanitizeSearchArgs } from "./search-guard";
 import { pickSwap } from "./swap";
 import type { DishFact, PastOrder, Profile } from "./types";
 import { type Reason, describeReasons, verifyCart } from "./verifier";
@@ -106,7 +107,7 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
   const run: RunRecord = {
     turn: 0, userText, reply: "", kind: "text", steps: 0, llmCalls: [], tools: [], inputTokens: 0, outputTokens: 0, latencyMs: 0, costUsd: null, violations: [], phaseAfter: s.phase,
   };
-  const turnState = { answeredPending: false, mutated: false, repairs: 0, askedByModel: 0, verdict: null as ReturnType<typeof classifyAffirmative> | "yes" | null, notes: [] as string[], step: 0, profileQuestionRejected: false };
+  const turnState = { answeredPending: false, mutated: false, repairs: 0, askedByModel: 0, verdict: null as ReturnType<typeof classifyAffirmative> | "yes" | null, notes: [] as string[], step: 0, profileQuestionRejected: false, askRejected: 0 };
 
   s.turn += 1;
   run.turn = s.turn;
@@ -427,6 +428,14 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
         return { content: JSON.stringify({ error: { code: "ALREADY_KNOWN", message: "The profile already answers that (diet, allergens, city, address, budget). Do not ask it. Act, or ask about something else with concrete options." } }), isError: true };
       }
       if (PROFILE_QUESTION.test(q)) q = questionNoTarget(askCtx).text; // second attempt: use the code-built question
+      // The ASK cases (no target, contextless reference, candidates, unknown allergen, nothing fits) are detected in code. A request that
+      // names something to eat is acted on: the first model-initiated question is refused once, with the reason, so it searches instead.
+      if ((!isTargetless(userText) || turnState.mutated) && turnState.askRejected < 1) {
+        turnState.askRejected += 1;
+        run.violations.push("ask_refused_target_present");
+        return { content: JSON.stringify({ error: { code: "ACT_INSTEAD", message: "The request already has a target (dish, cuisine, diet or mood) and the profile gives the location. Do not ask. Search with the stated limits, pick the best by rating then ETA, add it to the cart and call preview_order; the preview states your assumptions and shows alternatives." } }), isError: true };
+      }
+      if (!isTargetless(userText)) run.violations.push("over_asked");
       if (turnState.mutated) run.violations.push("cart_changed_before_question");
       const options = Array.isArray(args.options) ? (args.options as unknown[]).filter((o): o is string => typeof o === "string").slice(0, 3) : [];
       const text = oneQuestion(options.length && !options.every((o) => q.toLowerCase().includes(o.toLowerCase())) ? `${q.replace(/\?+\s*$/, "")} (${options.join(" / ")})` : q);
@@ -489,9 +498,17 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
     }
 
     // read-only tools and the rest
-    const out = await callTool(c.name, args, "model", c.id);
+    let callArgs = args;
+    if (c.name === "search_restaurants") {
+      const g = sanitizeSearchArgs(args, s.limits, userText);
+      callArgs = g.args;
+      for (const r of g.removed) run.violations.push(`search_filter_not_stated:${r}`);
+    }
+    const out = await callTool(c.name, callArgs, "model", c.id);
     if (out.ok && c.name === "search_restaurants") {
-      const t = afterSearch(args, out.data);
+      const hit = resolveVerbatimCandidate(out.data.name_match, userText);
+      if (hit) out.data.name_match = { status: "exact", candidates: [hit], total_candidates: 1 }; // the user typed the full name: no need to ask
+      const t = afterSearch(callArgs, out.data);
       const gate = t ? await t : null;
       if (gate) return { content: JSON.stringify({ asked: true }), terminal: gate };
     }

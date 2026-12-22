@@ -13,6 +13,28 @@ afterAll(() => close());
 const mkUser = async (p: Record<string, unknown>): Promise<User> => (await createEvalUser(ctx, p)).user;
 const search = (u: User, o: Record<string, unknown> = {}) => searchRestaurants(ctx, u, searchInput.parse(o));
 
+describe("search_restaurants: text query (additive matching)", () => {
+  it("a cuisine word selects the restaurants of that cuisine ('dessert' -> Desserts places)", async () => {
+    const u = await mkUser({ diet: "veg", allergens: ["tree_nut"], city: "Bengaluru" });
+    const r = await search(u, { query: "dessert", max_price: 150, limit: 20, dishes_per_restaurant: 10 });
+    expect(r.restaurants.length).toBeGreaterThan(0);
+    for (const x of r.restaurants) { expect(x.cuisine).toBe("Desserts"); for (const d of x.dishes) { expect(d.price).toBeLessThanOrEqual(150); expect(d.allergens).not.toContain("tree_nut"); } }
+  });
+  it("every word of a multi-word query must be in the dish name, in any order", async () => {
+    const u = await mkUser({ diet: "nonveg", city: "Hyderabad" });
+    const a = await search(u, { query: "biryani chicken", limit: 20, dishes_per_restaurant: 10 });
+    const dishes = a.restaurants.flatMap((x) => x.dishes);
+    expect(dishes.length).toBeGreaterThan(0);
+    const named = dishes.filter((d) => /chicken/i.test(d.name) && /biryani/i.test(d.name));
+    expect(named.length).toBeGreaterThan(0);
+  });
+  it("the old behaviour is unchanged: a substring of a dish name and a restaurant name still match, a nonsense word matches nothing", async () => {
+    const u = await mkUser({ diet: "nonveg", city: "Bengaluru" });
+    expect((await search(u, { query: "dosa", limit: 20, dishes_per_restaurant: 10 })).restaurants.flatMap((x) => x.dishes).some((d) => /dosa/i.test(d.name))).toBe(true);
+    expect((await search(u, { query: "dinner", limit: 20 })).restaurants).toEqual([]);
+  });
+});
+
 describe("search_restaurants", () => {
   it("hides unsafe dishes by default and reports excluded counts", async () => {
     const u = await mkUser({ diet: "veg", allergens: ["peanut"], city: "Bengaluru" });
