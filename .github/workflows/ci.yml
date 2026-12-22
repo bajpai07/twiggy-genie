@@ -26,3 +26,5 @@ jobs:
           pnpm db:migrate
           pnpm seed
       - run: pnpm test
+      - name: Red-team suite (embedded server on PGlite, controllable clock)
+        run: pnpm redteam:local
