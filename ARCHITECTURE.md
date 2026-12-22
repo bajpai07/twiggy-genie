@@ -24,9 +24,17 @@ PLACED -> ACCEPTED -> PREPARING -> OUT_FOR_DELIVERY -> DELIVERED, or CANCELLED. 
 Step lengths default to 30/45/60/60 seconds (cancel window PLACED + ACCEPTED = 75 s, delivered after ~3.25 min); override with `STATUS_STEPS`
 (JSON seconds) or divide all by `SIM_SPEED`. Cancel is allowed only while PLACED or ACCEPTED.
 
-### ADR-003 Confirmation-id design (Proposed)
-`place_order` requires an explicit user confirmation and returns a server-generated, non-guessable id
-(prefix + random). An idempotency key makes retries return the same order instead of creating a duplicate.
+### ADR-003 Confirmation-id design (Accepted)
+`preview_order` revalidates diet, allergens (including unknown allergen words) and restaurant status, then stores a
+confirmation: id `cnf_` + 128 random bits, `user_id`, `cart_hash` (SHA-256 of restaurant + sorted dish/qty/price),
+total, `expires_at` = now + 5 min, `used_at`.
+`place_order` runs in ONE transaction: lock the confirmation row `FOR UPDATE`; replay by `idempotency_key` (same
+user + key returns the same order, consumes nothing); then require same user, unused, unexpired, cart hash unchanged,
+rules re-run, total above 2000 rupees needs `confirm_high_value`; insert order + item snapshots, mark used, clear the cart.
+A failed attempt throws and rolls back, so it never consumes a confirmation. Unknown, foreign, used and changed-cart
+cases all return `CONFIRMATION_INVALID` (no existence leak); late ones return `CONFIRMATION_EXPIRED`.
+Backstops: unique `orders.confirmation_id` and unique `(user_id, idempotency_key)`.
+Tests: the FOR UPDATE lock is proven only on a real Postgres (`TEST_DATABASE_URL`); PGlite serialises queries.
 
 ### ADR-004 Policy in code, not in the prompt (Accepted)
 Diet, allergen, 2000 rupee limit, closed-restaurant and injection checks are enforced in `src/policy`

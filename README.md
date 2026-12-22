@@ -31,9 +31,10 @@ Scripts: `pnpm typecheck`, `pnpm test`, `pnpm seed`, `pnpm secrets:scan`.
 | DB schema + seed | Done, needs a Neon URL to run |
 | `/api/health` | Done |
 | `/mcp` | Placeholder (initialize works, no tools yet) |
-| Service layer, REST routes, MCP tools | Not started |
+| Services: auth, search/menu (fuzzy names), cart, preview/place/track/cancel | Done, tested (lock proof needs Neon test branch) |
+| REST routes, MCP tools | Not started |
 | Genie UI + agent | Not started |
-| Order status simulator, confirmation ids | Not started |
+| Order status simulator, confirmation ids | Done in services |
 | Eval script (25+ intents) | Not started |
 
 ## Dataset notes
