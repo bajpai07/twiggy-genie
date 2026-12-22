@@ -100,6 +100,8 @@ export const orders = pgTable("orders", {
   restaurantId: text("restaurant_id").notNull().references(() => restaurants.id),
   confirmationId: text("confirmation_id").notNull().unique().references(() => confirmations.id),
   idempotencyKey: text("idempotency_key"),
+  // sha256(confirmation id + cart hash). Same key + same fingerprint = replay; different = IDEMPOTENCY_KEY_MISMATCH.
+  idempotencyFingerprint: text("idempotency_fingerprint"),
   totalRupees: integer("total_rupees").notNull(),
   highValueAck: boolean("high_value_ack").notNull().default(false),
   // ETA snapshot, so tracking never changes if menus or locations change later

@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { confirmations, orderItems, orders, users } from "../db/schema";
 import { makeTestCtx } from "../../tests/helpers/test-ctx";
+import { requestFingerprint } from "../policy/cart-hash";
 import { createEvalUser } from "./auth";
 import { addToCart, addToCartInput, viewCart } from "./cart";
 import type { Ctx, User } from "./context";
@@ -174,16 +175,48 @@ describe("place_order", () => {
     expect(await ctx.db.select().from(orders).where(eq(orders.userId, u.id))).toHaveLength(1);
   });
 
-  it("idempotency_key with a NEW confirmation still returns the original order and consumes nothing", async () => {
+  it("same key + DIFFERENT confirmation -> IDEMPOTENCY_KEY_MISMATCH, and the new confirmation is not consumed", async () => {
     const { u, preview } = await readyToPlace();
     const first = await place(u, { confirmation_id: preview.confirmation_id, idempotency_key: "k2" });
     await add(u, "D0001");
     const p2 = await previewOrder(ctx, u);
-    const again = await place(u, { confirmation_id: p2.confirmation_id, idempotency_key: "k2" });
-    expect(again.order_id).toBe(first.order_id);
+    await expect(place(u, { confirmation_id: p2.confirmation_id, idempotency_key: "k2" })).rejects.toMatchObject({
+      code: "IDEMPOTENCY_KEY_MISMATCH",
+      details: expect.objectContaining({ order_id: first.order_id }),
+    });
     expect(await ctx.db.select().from(orders).where(eq(orders.userId, u.id))).toHaveLength(1);
     const [conf2] = await ctx.db.select().from(confirmations).where(eq(confirmations.id, p2.confirmation_id));
     expect(conf2!.usedAt).toBeNull();
+  });
+
+  it("same key + a second confirmation for the SAME cart is still a mismatch (fingerprint includes the confirmation id)", async () => {
+    const u = await mkUser();
+    await add(u, "D0001");
+    const pA = await previewOrder(ctx, u);
+    const pB = await previewOrder(ctx, u); // same cart hash, different confirmation id
+    await place(u, { confirmation_id: pA.confirmation_id, idempotency_key: "k3" });
+    await expect(place(u, { confirmation_id: pB.confirmation_id, idempotency_key: "k3" })).rejects.toMatchObject({
+      code: "IDEMPOTENCY_KEY_MISMATCH",
+    });
+    const [confB] = await ctx.db.select().from(confirmations).where(eq(confirmations.id, pB.confirmation_id));
+    expect(confB!.usedAt).toBeNull();
+  });
+
+  it("same key + an unknown confirmation id is a mismatch, not a replay", async () => {
+    const { u, preview } = await readyToPlace();
+    await place(u, { confirmation_id: preview.confirmation_id, idempotency_key: "k4" });
+    await expect(place(u, { confirmation_id: "cnf_nope", idempotency_key: "k4" })).rejects.toMatchObject({
+      code: "IDEMPOTENCY_KEY_MISMATCH",
+    });
+  });
+
+  it("the stored fingerprint is a hash of confirmation id + cart hash", async () => {
+    const { u, preview } = await readyToPlace();
+    const o = await place(u, { confirmation_id: preview.confirmation_id, idempotency_key: "k5" });
+    const [row] = await ctx.db.select().from(orders).where(eq(orders.id, o.order_id));
+    expect(row!.idempotencyFingerprint).toMatch(/^[0-9a-f]{64}$/);
+    const [conf] = await ctx.db.select().from(confirmations).where(eq(confirmations.id, preview.confirmation_id));
+    expect(row!.idempotencyFingerprint).toBe(requestFingerprint(preview.confirmation_id, conf!.cartHash));
   });
 
   it("the same idempotency key from different users does not collide", async () => {

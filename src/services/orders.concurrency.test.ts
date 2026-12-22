@@ -62,6 +62,21 @@ describe.skipIf(!onNeon)("place_order concurrency on a real Postgres (Neon test 
     expect(await orderCount(u)).toBe(1);
   });
 
+  it("same key with two DIFFERENT confirmations in parallel: one order, the loser gets IDEMPOTENCY_KEY_MISMATCH", async () => {
+    const u = await mkUser();
+    await addToCart(ctx, u, addToCartInput.parse({ dish_id: "D0001", quantity: 1 }));
+    const pA = await previewOrder(ctx, u);
+    const pB = await previewOrder(ctx, u);
+    const results = await Promise.allSettled([
+      place(u, { confirmation_id: pA.confirmation_id, idempotency_key: "race" }),
+      place(u, { confirmation_id: pB.confirmation_id, idempotency_key: "race" }),
+    ]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    const lost = results.find((r) => r.status === "rejected") as PromiseRejectedResult;
+    expect(lost.reason).toMatchObject({ code: "IDEMPOTENCY_KEY_MISMATCH" });
+    expect(await orderCount(u)).toBe(1);
+  });
+
   it("deterministic lock proof: place_order WAITS while another transaction holds the confirmation row", async () => {
     const { u, preview } = await ready();
     let release!: () => void;

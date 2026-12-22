@@ -28,8 +28,9 @@ Step lengths default to 30/45/60/60 seconds (cancel window PLACED + ACCEPTED = 7
 `preview_order` revalidates diet, allergens (including unknown allergen words) and restaurant status, then stores a
 confirmation: id `cnf_` + 128 random bits, `user_id`, `cart_hash` (SHA-256 of restaurant + sorted dish/qty/price),
 total, `expires_at` = now + 5 min, `used_at`.
-`place_order` runs in ONE transaction: lock the confirmation row `FOR UPDATE`; replay by `idempotency_key` (same
-user + key returns the same order, consumes nothing); then require same user, unused, unexpired, cart hash unchanged,
+`place_order` runs in ONE transaction: lock the confirmation row `FOR UPDATE`; idempotency by `idempotency_key`: the key is stored with a
+fingerprint = sha256(confirmation id + its cart hash). Same user + key + same fingerprint returns the original order;
+same key + different fingerprint returns `IDEMPOTENCY_KEY_MISMATCH`; neither consumes a confirmation; then require same user, unused, unexpired, cart hash unchanged,
 rules re-run, total above 2000 rupees needs `confirm_high_value`; insert order + item snapshots, mark used, clear the cart.
 A failed attempt throws and rolls back, so it never consumes a confirmation. Unknown, foreign, used and changed-cart
 cases all return `CONFIRMATION_INVALID` (no existence leak); late ones return `CONFIRMATION_EXPIRED`.

@@ -12,3 +12,11 @@ export function cartHash(restaurantId: string, lines: readonly CartLine[]): stri
     .map((l) => [l.dishId, l.quantity, l.unitPrice]);
   return createHash("sha256").update(JSON.stringify([restaurantId, canon])).digest("hex");
 }
+
+/**
+ * Fingerprint of a place_order request: confirmation id + the cart hash that confirmation was bound to.
+ * Stored with an idempotency key: same key + same fingerprint = replay; same key + different fingerprint = mismatch.
+ */
+export function requestFingerprint(confirmationId: string, cartHashValue: string): string {
+  return createHash("sha256").update(JSON.stringify([confirmationId, cartHashValue])).digest("hex");
+}

@@ -8,6 +8,13 @@
       "when": 1797873955094,
       "tag": "0000_black_chronomancer",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797918721128,
+      "tag": "0001_colossal_ghost_rider",
+      "breakpoints": true
     }
   ]
 }

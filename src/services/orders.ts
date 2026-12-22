@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { cartItems, carts, confirmations, orderItems, orders, restaurants } from "../db/schema";
 import { checkBudget, MAX_ORDER_TOTAL_INR } from "../policy/budget";
+import { requestFingerprint } from "../policy/cart-hash";
 import { ServiceError } from "../policy/errors";
 import type { Eta } from "../policy/geo";
 import { canCancel, deriveStatus } from "../policy/order-status";
@@ -100,6 +101,15 @@ const isUniqueViolation = (e: unknown): boolean => {
   return x?.code === "23505" || x?.cause?.code === "23505";
 };
 
+function replayOrMismatch(prior: OrderRow, fingerprint: string): OrderRow {
+  if (prior.idempotencyFingerprint === fingerprint) return prior;
+  throw new ServiceError(
+    "IDEMPOTENCY_KEY_MISMATCH",
+    "This idempotency_key was already used for a different request. Use a new key, or resend the original confirmation_id.",
+    { order_id: prior.id },
+  );
+}
+
 async function findByKey(db: Db, userId: string, key: string) {
   const [o] = await db.select().from(orders).where(and(eq(orders.userId, userId), eq(orders.idempotencyKey, key)));
   return o;
@@ -118,10 +128,12 @@ export async function placeOrder(ctx: Ctx, user: User, input: PlaceOrderInput) {
     const result = await ctx.db.transaction(async (tx) => {
       const [conf] = await tx.select().from(confirmations).where(eq(confirmations.id, input.confirmation_id)).for("update");
 
-      // Replay: same user + same key => same order, and no confirmation is consumed.
+      // Idempotency: same user + same key. Same fingerprint (confirmation id + its cart hash) replays the original
+      // order; a different fingerprint is a client bug and is rejected. Neither consumes a confirmation.
+      const fingerprint = requestFingerprint(input.confirmation_id, conf && conf.userId === user.id ? conf.cartHash : "");
       if (key) {
         const prior = await findByKey(tx, user.id, key);
-        if (prior) return { order: prior, replay: true };
+        if (prior) return { order: replayOrMismatch(prior, fingerprint), replay: true };
       }
 
       if (!conf || conf.userId !== user.id) {
@@ -163,6 +175,7 @@ export async function placeOrder(ctx: Ctx, user: User, input: PlaceOrderInput) {
           restaurantId: state.restaurant.id,
           confirmationId: conf.id,
           idempotencyKey: key ?? null,
+          idempotencyFingerprint: key ? fingerprint : null,
           totalRupees: total,
           highValueAck: total > MAX_ORDER_TOTAL_INR,
           prepMinutes: eta.prep,
@@ -185,7 +198,11 @@ export async function placeOrder(ctx: Ctx, user: User, input: PlaceOrderInput) {
     // Two parallel calls with the same key but different confirmations: the unique index decides, loser replays.
     if (key && isUniqueViolation(e)) {
       const prior = await findByKey(ctx.db, user.id, key);
-      if (prior) return orderView(ctx, ctx.db, prior, true);
+      if (prior) {
+        const [conf] = await ctx.db.select().from(confirmations).where(eq(confirmations.id, input.confirmation_id));
+        const fp = requestFingerprint(input.confirmation_id, conf && conf.userId === user.id ? conf.cartHash : "");
+        return orderView(ctx, ctx.db, replayOrMismatch(prior, fp), true);
+      }
     }
     throw e;
   }
