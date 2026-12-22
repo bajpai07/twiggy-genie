@@ -1,0 +1,56 @@
+import { anthropicClient } from "./anthropic";
+import { openAiClient } from "./openai";
+import { type RetryOptions, withRetryAndFallback } from "./retry";
+import { type LlmClient, MissingLlmConfigError } from "./types";
+
+type Env = Record<string, string | undefined>;
+
+const OPENAI_COMPAT: Record<string, { keyVar: string; baseUrl: string; maxTokensParam?: "max_completion_tokens" }> = {
+  openai: { keyVar: "OPENAI_API_KEY", baseUrl: "https://api.openai.com/v1", maxTokensParam: "max_completion_tokens" },
+  openrouter: { keyVar: "OPENROUTER_API_KEY", baseUrl: "https://openrouter.ai/api/v1" },
+  groq: { keyVar: "GROQ_API_KEY", baseUrl: "https://api.groq.com/openai/v1" },
+  gemini: { keyVar: "GEMINI_API_KEY", baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai" },
+  "openai-compatible": { keyVar: "LLM_API_KEY", baseUrl: "" },
+};
+const PROVIDERS = ["anthropic", ...Object.keys(OPENAI_COMPAT)];
+const DEFAULT_MODEL: Record<string, string> = { anthropic: "claude-sonnet-5-5" };
+const DEFAULT_FALLBACK: Record<string, string> = { anthropic: "claude-haiku-5-5" };
+
+/** Picks the provider from LLM_PROVIDER, or from whichever known key is present. Keys come from the environment only. */
+export function resolveProvider(env: Env): string {
+  const explicit = env.LLM_PROVIDER?.trim().toLowerCase();
+  if (explicit) {
+    if (!PROVIDERS.includes(explicit)) throw new MissingLlmConfigError(`LLM_PROVIDER='${explicit}' is not supported. Use one of: ${PROVIDERS.join(", ")}.`, "LLM_PROVIDER");
+    return explicit;
+  }
+  if (env.ANTHROPIC_API_KEY) return "anthropic";
+  for (const p of ["openai", "openrouter", "groq", "gemini"]) if (env[OPENAI_COMPAT[p]!.keyVar]) return p;
+  throw new MissingLlmConfigError("No LLM configured. Set LLM_PROVIDER (anthropic | openai | openrouter | groq | gemini | openai-compatible) and its API key, for example ANTHROPIC_API_KEY.", "LLM_PROVIDER");
+}
+
+function build(provider: string, model: string, env: Env, fetchImpl?: typeof fetch): LlmClient {
+  if (provider === "anthropic") {
+    const apiKey = env.ANTHROPIC_API_KEY;
+    if (!apiKey) throw new MissingLlmConfigError("ANTHROPIC_API_KEY is not set (needed because LLM_PROVIDER=anthropic).", "ANTHROPIC_API_KEY");
+    return anthropicClient({ apiKey, model, baseUrl: env.LLM_BASE_URL, fetch: fetchImpl });
+  }
+  const spec = OPENAI_COMPAT[provider]!;
+  const apiKey = env[spec.keyVar];
+  if (!apiKey) throw new MissingLlmConfigError(`${spec.keyVar} is not set (needed because LLM_PROVIDER=${provider}).`, spec.keyVar);
+  const baseUrl = env.LLM_BASE_URL || spec.baseUrl;
+  if (!baseUrl) throw new MissingLlmConfigError("LLM_BASE_URL is not set (needed for LLM_PROVIDER=openai-compatible).", "LLM_BASE_URL");
+  return openAiClient({ apiKey, model, baseUrl, fetch: fetchImpl, maxTokensParam: spec.maxTokensParam });
+}
+
+export type LlmInfo = { provider: string; model: string; fallbackModel: string | null };
+
+/** The one LLM the app and the eval script use: LLM_PROVIDER / LLM_MODEL, optional LLM_FALLBACK_MODEL, 429 retry built in. */
+export function createLlmFromEnv(env: Env = process.env, opts: { fetch?: typeof fetch; retry?: RetryOptions } = {}): { client: LlmClient; info: LlmInfo } {
+  const provider = resolveProvider(env);
+  const model = env.LLM_MODEL?.trim() || DEFAULT_MODEL[provider];
+  if (!model) throw new MissingLlmConfigError(`LLM_MODEL is not set (needed for LLM_PROVIDER=${provider}).`, "LLM_MODEL");
+  const fallbackModel = env.LLM_FALLBACK_MODEL?.trim() || DEFAULT_FALLBACK[provider] || null;
+  const primary = build(provider, model, env, opts.fetch);
+  const fallback = fallbackModel && fallbackModel !== model ? build(provider, fallbackModel, env, opts.fetch) : null;
+  return { client: withRetryAndFallback(primary, fallback, opts.retry), info: { provider, model, fallbackModel: fallback ? fallbackModel : null } };
+}
