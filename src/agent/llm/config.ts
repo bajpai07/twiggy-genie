@@ -13,19 +13,21 @@ const OPENAI_COMPAT: Record<string, { keyVar: string; baseUrl: string; maxTokens
   "openai-compatible": { keyVar: "LLM_API_KEY", baseUrl: "" },
 };
 const PROVIDERS = ["anthropic", ...Object.keys(OPENAI_COMPAT)];
-const DEFAULT_MODEL: Record<string, string> = { anthropic: "claude-sonnet-5-5" };
-const DEFAULT_FALLBACK: Record<string, string> = { anthropic: "claude-haiku-5-5" };
+const DEFAULT_MODEL: Record<string, string> = { anthropic: "claude-sonnet-5-5", gemini: "gemini-2.5-flash" };
+const DEFAULT_FALLBACK: Record<string, string> = { anthropic: "claude-haiku-5-5", gemini: "gemini-2.5-flash-lite" };
+const ALIASES: Record<string, string> = { google: "gemini" };
 
 /** Picks the provider from LLM_PROVIDER, or from whichever known key is present. Keys come from the environment only. */
 export function resolveProvider(env: Env): string {
-  const explicit = env.LLM_PROVIDER?.trim().toLowerCase();
+  const raw = env.LLM_PROVIDER?.trim().toLowerCase();
+  const explicit = raw ? (ALIASES[raw] ?? raw) : raw;
   if (explicit) {
     if (!PROVIDERS.includes(explicit)) throw new MissingLlmConfigError(`LLM_PROVIDER='${explicit}' is not supported. Use one of: ${PROVIDERS.join(", ")}.`, "LLM_PROVIDER");
     return explicit;
   }
   if (env.ANTHROPIC_API_KEY) return "anthropic";
   for (const p of ["openai", "openrouter", "groq", "gemini"]) if (env[OPENAI_COMPAT[p]!.keyVar]) return p;
-  throw new MissingLlmConfigError("No LLM configured. Set LLM_PROVIDER (anthropic | openai | openrouter | groq | gemini | openai-compatible) and its API key, for example ANTHROPIC_API_KEY.", "LLM_PROVIDER");
+  throw new MissingLlmConfigError("No LLM configured. Set LLM_PROVIDER (anthropic | openai | openrouter | groq | google | openai-compatible) and its API key, for example ANTHROPIC_API_KEY.", "LLM_PROVIDER");
 }
 
 function build(provider: string, model: string, env: Env, fetchImpl?: typeof fetch): LlmClient {
@@ -35,7 +37,7 @@ function build(provider: string, model: string, env: Env, fetchImpl?: typeof fet
     return anthropicClient({ apiKey, model, baseUrl: env.LLM_BASE_URL, fetch: fetchImpl });
   }
   const spec = OPENAI_COMPAT[provider]!;
-  const apiKey = env[spec.keyVar];
+  const apiKey = env[spec.keyVar] || (provider === "gemini" ? env.GOOGLE_API_KEY : undefined);
   if (!apiKey) throw new MissingLlmConfigError(`${spec.keyVar} is not set (needed because LLM_PROVIDER=${provider}).`, spec.keyVar);
   const baseUrl = env.LLM_BASE_URL || spec.baseUrl;
   if (!baseUrl) throw new MissingLlmConfigError("LLM_BASE_URL is not set (needed for LLM_PROVIDER=openai-compatible).", "LLM_BASE_URL");

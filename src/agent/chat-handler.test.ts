@@ -1,0 +1,75 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createEvalUser } from "../services/auth";
+import { makeTestCtx } from "../../tests/helpers/test-ctx";
+import { chat, CHAT_LIMIT_PER_USER_PER_HOUR, MAX_MESSAGE_CHARS } from "./chat-handler";
+import { scriptedLlm } from "./llm/fake";
+import { DISHES, rest } from "./testing";
+
+let t: Awaited<ReturnType<typeof makeTestCtx>>;
+beforeAll(async () => { t = await makeTestCtx(); }, 60_000);
+afterAll(async () => { await t.close?.(); });
+
+const post = (token: string | null, body: unknown, ip = "1.2.3.4") =>
+  new Request("http://x/api/chat", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": ip, ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) });
+const events = async (res: Response) => (await res.text()).trim().split("\n").map((l) => JSON.parse(l));
+
+describe("POST /api/chat", () => {
+  it("requires a bearer token", async () => {
+    const res = await chat(post(null, { message: "hi" }), t.ctx);
+    expect(res.status).toBe(401);
+  });
+
+  it("names the missing env var when no LLM is configured (503)", async () => {
+    const { token } = await createEvalUser(t.ctx, {});
+    const saved = { ...process.env };
+    for (const k of Object.keys(process.env)) if (/^(LLM_|ANTHROPIC_|OPENAI_|OPENROUTER_|GROQ_|GEMINI_|GOOGLE_API)/.test(k)) delete process.env[k];
+    process.env.LLM_PROVIDER = "google";
+    try {
+      const res = await chat(post(token, { message: "hi" }), t.ctx);
+      expect(res.status).toBe(503);
+      const b = await res.json();
+      expect(b.error.code).toBe("LLM_NOT_CONFIGURED");
+      expect(b.error.details.env).toBe("GEMINI_API_KEY");
+    } finally { process.env = saved; }
+  });
+
+  it("streams events and ends with done + a session the client sends back", async () => {
+    const { token } = await createEvalUser(t.ctx, { diet: "nonveg", city: "Bengaluru" });
+    const d = DISHES.find((x) => x.restaurant_id === "R001")!;
+    expect(rest("R001").is_open).toBe(true);
+    const llm = scriptedLlm((_r, i) => (i === 0 ? { toolCalls: [{ name: "add_to_cart", arguments: { dish_id: d.id } }] } : "done"));
+    const res = await chat(post(token, { message: `order ${d.name} from R001` }), t.ctx, { llm });
+    expect(res.headers.get("content-type")).toContain("ndjson");
+    const ev = await events(res);
+    expect(ev.some((e) => e.type === "tool" && e.name === "add_to_cart")).toBe(true);
+    const done = ev.at(-1);
+    expect(done.type).toBe("done");
+    expect(done.session.phase).toBe("awaiting_confirmation");
+    // the next turn reuses the returned session; "yes" places the order with no model call
+    const res2 = await chat(post(token, { message: "yes", session: done.session }), t.ctx, { llm: scriptedLlm(() => { throw new Error("no model here"); }) });
+    const ev2 = await events(res2);
+    expect(ev2.some((e) => e.type === "order")).toBe(true);
+  });
+
+  it("rejects empty, oversized and malformed input", async () => {
+    const { token } = await createEvalUser(t.ctx, {});
+    expect((await chat(post(token, { message: "  " }), t.ctx)).status).toBe(400);
+    expect((await chat(post(token, { message: "x".repeat(MAX_MESSAGE_CHARS + 1) }), t.ctx)).status).toBe(400);
+    expect((await chat(post(token, { message: "hi", session: [1] }), t.ctx)).status).toBe(400);
+  });
+
+  it("rate limits per user and per IP", async () => {
+    const { token } = await createEvalUser(t.ctx, {});
+    const llm = scriptedLlm(() => "ok");
+    let last = 200;
+    for (let i = 0; i <= CHAT_LIMIT_PER_USER_PER_HOUR; i++) {
+      const r = await chat(post(token, { message: "hello" }, `9.9.${i % 200}.1`), t.ctx, { llm });
+      last = r.status; await r.text();
+    }
+    expect(last).toBe(429);
+    const a = await createEvalUser(t.ctx, {});
+    const b = await createEvalUser(t.ctx, {});
+    expect((await chat(post(a.token, { message: "hi" }, "7.7.7.7"), t.ctx, { llm })).status).toBe(200);
+    expect((await chat(post(b.token, { message: "hi" }, "7.7.7.7"), t.ctx, { llm })).status).toBe(200);
+  }, 60_000);
+});
