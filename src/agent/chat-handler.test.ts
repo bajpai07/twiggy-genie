@@ -3,6 +3,8 @@ import { createEvalUser } from "../services/auth";
 import { makeTestCtx } from "../../tests/helpers/test-ctx";
 import { chat, CHAT_LIMIT_PER_USER_PER_HOUR, MAX_MESSAGE_CHARS } from "./chat-handler";
 import { scriptedLlm } from "./llm/fake";
+import { LlmError } from "./llm/types";
+import { withRetryAndFallback } from "./llm/retry";
 import { DISHES, rest } from "./testing";
 
 let t: Awaited<ReturnType<typeof makeTestCtx>>;
@@ -49,6 +51,19 @@ describe("POST /api/chat", () => {
     const res2 = await chat(post(token, { message: "yes", session: done.session }), t.ctx, { llm: scriptedLlm(() => { throw new Error("no model here"); }) });
     const ev2 = await events(res2);
     expect(ev2.some((e) => e.type === "order")).toBe(true);
+  });
+
+  it("a rate-limited model gives a friendly error event, not a crash; the fallback model is used first", async () => {
+    const { token } = await createEvalUser(t.ctx, {});
+    const limited = { model: "p", complete: async () => { throw new LlmError("LLM HTTP 429: secret-ish provider text", 429); } };
+    const res = await chat(post(token, { message: "hello there" }), t.ctx, { llm: withRetryAndFallback(limited, null, { maxRetries: 1, sleep: async () => undefined }) });
+    expect(res.status).toBe(200);
+    const ev = await events(res);
+    expect(ev.at(-1)).toMatchObject({ type: "error", code: "LLM_RATE_LIMITED" });
+    expect(JSON.stringify(ev)).not.toContain("secret-ish");
+    const fb = withRetryAndFallback(limited, scriptedLlm(() => "hi from the fallback"), { sleep: async () => undefined });
+    const ev2 = await events(await chat(post(token, { message: "hello there" }), t.ctx, { llm: fb }));
+    expect(ev2.some((e) => e.type === "reply" && /fallback/.test(e.text))).toBe(true);
   });
 
   it("rejects empty, oversized and malformed input", async () => {

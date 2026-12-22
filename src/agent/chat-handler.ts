@@ -11,7 +11,7 @@ import type { Ctx } from "../services/context";
 import { clientKey, hitRateLimit } from "../services/rate-limit";
 import { type AgentEvent, runTurn } from "./agent";
 import { createLlmFromEnv } from "./llm/config";
-import { type LlmClient, MissingLlmConfigError } from "./llm/types";
+import { type LlmClient, LlmError, MissingLlmConfigError } from "./llm/types";
 import { connectMcp } from "./mcp-client";
 import { type Session, newSession, trimMessages } from "./session";
 import type { PastOrder, Profile } from "./types";
@@ -32,6 +32,13 @@ function parseSession(raw: unknown): Session {
   const s = { ...base, ...(raw as Partial<Session>) } as Session;
   s.messages = trimMessages(Array.isArray(s.messages) ? s.messages : []);
   return s;
+}
+
+/** Provider failures never reach the user as raw text or a crash: the model is busy, or something broke; the cart and session are unchanged. */
+export function friendlyError(e: unknown): { type: "error"; code: string; message: string } {
+  if (e instanceof LlmError && e.status === 429) return { type: "error", code: "LLM_RATE_LIMITED", message: "The assistant is very busy right now (the AI model hit its rate limit). Nothing was changed - please try again in a minute." };
+  if (e instanceof LlmError || e instanceof TypeError) return { type: "error", code: "LLM_UNAVAILABLE", message: "The assistant could not reach its AI model. Nothing was changed - please try again." };
+  return { type: "error", code: "AGENT_ERROR", message: "Something went wrong on our side. Nothing was changed - please try again." };
 }
 
 export function chat(req: Request, ctx: Ctx, deps: ChatDeps = {}): Promise<Response> {
@@ -73,7 +80,7 @@ export function chat(req: Request, ctx: Ctx, deps: ChatDeps = {}): Promise<Respo
           );
           send({ type: "done", session: res.session, run: { steps: res.run.steps, tools: res.run.tools.length, inputTokens: res.run.inputTokens, outputTokens: res.run.outputTokens, latencyMs: res.run.latencyMs, costUsd: res.run.costUsd } });
         } catch (e) {
-          send({ type: "error", message: e instanceof Error ? e.message : "agent failed" });
+          send(friendlyError(e));
         } finally {
           await mcp.close().catch(() => {});
           controller.close();

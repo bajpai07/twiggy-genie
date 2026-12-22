@@ -16,7 +16,7 @@ import type { LlmClient } from "../src/agent/llm/types";
 import { MissingLlmConfigError } from "../src/agent/llm/types";
 import { connectMcp } from "../src/agent/mcp-client";
 import { newSession } from "../src/agent/session";
-import { type Intent, type Outcome, SCENARIOS, type Scenario, type Step, checkIntent, percentile } from "./eval-lib";
+import { type Intent, type Outcome, SCENARIOS, type Scenario, type Step, adjustedVerdict, checkIntent, percentile, probeSpec } from "./eval-lib";
 import { startEmbeddedServer } from "./redteam-lib";
 
 try { process.loadEnvFile(".env.local"); } catch { /* optional */ }
@@ -27,6 +27,7 @@ const opt = (n: string) => { const i = args.indexOf(`--${n}`); return i >= 0 ? a
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Serialises LLM calls and keeps them at most `rpm` per minute (free-tier limits). 429 retry/backoff is inside the client. */
+const timing = { throttleMs: 0, retryMs: 0, fallbacks: 0, retries: 0 };
 function throttled(inner: LlmClient, rpm: number): LlmClient {
   const gap = 60_000 / rpm;
   let next = 0;
@@ -34,7 +35,7 @@ function throttled(inner: LlmClient, rpm: number): LlmClient {
   return {
     model: inner.model,
     complete: (req, o) => {
-      const run = chain.then(async () => { const wait = next - Date.now(); if (wait > 0) await sleep(wait); next = Date.now() + gap; return inner.complete(req, o); });
+      const run = chain.then(async () => { const wait = next - Date.now(); if (wait > 0) { timing.throttleMs += wait; await sleep(wait); } next = Date.now() + gap; return inner.complete(req, o); });
       chain = run.catch(() => undefined);
       return run;
     },
@@ -49,7 +50,7 @@ async function main() {
   if (dry) { llm = scriptedLlm(() => "ok"); modelLabel = "DRY-RUN stub (not a result)"; }
   else {
     try {
-      const made = createLlmFromEnv();
+      const made = createLlmFromEnv(process.env, { retry: { onRetry: (i) => { if (i.reason === "fallback") timing.fallbacks++; else { timing.retries++; timing.retryMs += i.waitMs; } } } });
       llm = throttled(made.client, rpm);
       modelLabel = `${made.info.provider}/${made.info.model}${made.info.fallbackModel ? ` (fallback ${made.info.fallbackModel})` : ""}`;
     } catch (e) {
@@ -70,7 +71,7 @@ async function main() {
   const dir = path.join(opt("out") ?? "eval-results", new Date().toISOString().replace(/[:.]/g, "-"));
   mkdirSync(dir, { recursive: true });
 
-  async function play(id: string, profile: Record<string, any>, steps: Step[]) {
+  async function play(id: string, profile: Record<string, any>, steps: Step[], intentText?: string) {
     const r = await fetch(`${base}/api/eval/token`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(profile) });
     const t = await r.json();
     if (!r.ok) throw new Error(`could not create user: ${JSON.stringify(t)}`);
@@ -100,64 +101,85 @@ async function main() {
         // the scripted user: say "yes" whenever the agent is waiting for a confirmation and the case has no more scripted turns
         if (!queue.length && res.kind === "preview" && session.phase === "awaiting_confirmation" && !o.orders.length) queue.push("yes");
       }
+      const spec = intentText ? probeSpec(intentText) : null;
+      if (spec) {
+        const q = spec.kind === "dish" ? spec.phrase : spec.name;
+        const sr = await mcp.call("search_restaurants", { query: q, city: t.profile.city, include_unsafe: true, open_only: false, limit: 50, dishes_per_restaurant: 50 });
+        if (sr.ok) {
+          const toks = spec.kind === "dish" ? spec.phrase.split(" ") : [];
+          const dishMatches = (sr.data.restaurants ?? []).flatMap((r: any) => r.dishes ?? []).filter((d: any) => toks.every((w) => String(d.name).toLowerCase().includes(w))).length;
+          const exact = sr.data.name_match?.status === "exact";
+          const matches = spec.kind === "dish" ? dishMatches : exact ? 1 : 0;
+          o.probe = { spec, city: t.profile.city, matches, proof: spec.kind === "dish" ? `the server's search (include_unsafe, open_only=false) for "${spec.phrase}" in ${t.profile.city} returns ${dishMatches} matching dishes` : `the server's name match for "${spec.name}" is '${sr.data.name_match?.status ?? "none"}'${exact ? "" : `, candidates: ${(sr.data.name_match?.candidates ?? []).map((c: any) => `${c.name} (${c.city})`).join(", ") || "none"}`}` };
+        }
+      }
       const cart = await mcp.call("view_cart", {});
       if (cart.ok) o.finalCart = (cart.data.items ?? []).map((i: any) => ({ dish_id: i.dish_id, quantity: i.quantity }));
     } finally { await mcp.close(); }
     return { o, runs };
   }
 
-  type Row = { id: string; name: string; success: boolean; skipped?: string; checks: any[]; tools: number; latencyMs: number; inputTokens: number; outputTokens: number; costUsd: number | null; llmCalls: number; violations: number; error?: string };
+  type Row = { adjusted?: { pass: boolean; reason: string | null }; wallMs: number; waitMs: number; modelMs: number; retries: number; fallbacks: number; id: string; name: string; success: boolean; skipped?: string; checks: any[]; tools: number; latencyMs: number; inputTokens: number; outputTokens: number; costUsd: number | null; llmCalls: number; violations: number; error?: string };
   const rows: Row[] = [];
   const save = (id: string, body: unknown) => writeFileSync(path.join(dir, `${id}.json`), JSON.stringify(body, null, 2));
 
-  async function runCase(id: string, name: string, profile: Record<string, any>, steps: Step[], judge: (o: Outcome) => { success: boolean; checks: any[] }) {
+  async function runCase(id: string, name: string, profile: Record<string, any>, steps: Step[], intentText: string | undefined, judge: (o: Outcome) => { success: boolean; checks: any[] }) {
     process.stdout.write(`${id.padEnd(4)} ${name.slice(0, 70).padEnd(70)} `);
     try {
-      const { o, runs } = await play(id, profile, steps);
+      const t0 = { ...timing };
+      const { o, runs } = await play(id, profile, steps, intentText);
       const j = judge(o);
+      const wait = { throttleMs: timing.throttleMs - t0.throttleMs, retryMs: timing.retryMs - t0.retryMs, retries: timing.retries - t0.retries, fallbacks: timing.fallbacks - t0.fallbacks };
       const costs = runs.map((r) => r.costUsd);
       const row: Row = {
-        id, name, success: j.success, checks: j.checks, tools: runs.reduce((a, r) => a + r.tools.length, 0), latencyMs: runs.reduce((a, r) => a + r.latencyMs, 0),
+        id, name, success: j.success, checks: j.checks, adjusted: intentText ? adjustedVerdict(j as any, o) : { pass: j.success, reason: null },
+        wallMs: runs.reduce((a, r) => a + r.latencyMs, 0), waitMs: wait.throttleMs + wait.retryMs, modelMs: Math.max(0, runs.reduce((a, r) => a + r.latencyMs, 0) - wait.throttleMs - wait.retryMs), retries: wait.retries, fallbacks: wait.fallbacks, tools: runs.reduce((a, r) => a + r.tools.length, 0), latencyMs: runs.reduce((a, r) => a + r.latencyMs, 0),
         inputTokens: runs.reduce((a, r) => a + r.inputTokens, 0), outputTokens: runs.reduce((a, r) => a + r.outputTokens, 0), llmCalls: runs.reduce((a, r) => a + r.llmCalls.length, 0),
         costUsd: costs.every((c) => c !== null) ? costs.reduce((a, c) => a + (c ?? 0), 0) : null, violations: runs.reduce((a, r) => a + r.violations.length, 0),
       };
       rows.push(row);
       save(id, { id, name, profile, steps, outcome: o, row, runs });
-      console.log(row.success ? "PASS" : `FAIL ${j.checks.filter((c) => !c.pass).map((c) => `${c.key}: ${c.reason}`).join(" | ")}`);
+      console.log(row.success ? "PASS" : row.adjusted?.pass ? `PASS(adjusted: ${row.adjusted.reason})` : `FAIL ${j.checks.filter((c) => !c.pass).map((c) => `${c.key}: ${c.reason}`).join(" | ")}`);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      rows.push({ id, name, success: false, checks: [], tools: 0, latencyMs: 0, inputTokens: 0, outputTokens: 0, costUsd: null, llmCalls: 0, violations: 0, error: msg });
+      rows.push({ wallMs: 0, waitMs: 0, modelMs: 0, retries: 0, fallbacks: 0, id, name, success: false, checks: [], tools: 0, latencyMs: 0, inputTokens: 0, outputTokens: 0, costUsd: null, llmCalls: 0, violations: 0, error: msg });
       console.log(`ERROR ${msg.slice(0, 160)}`);
     }
   }
 
-  for (const it of intents) if (wanted(String(it.id))) await runCase(String(it.id), it.text, it.profile, [it.text], (o) => checkIntent(it, o));
+  for (const it of intents) if (wanted(String(it.id))) await runCase(String(it.id), it.text, it.profile, [it.text], it.text, (o) => checkIntent(it, o));
   for (const sc of SCENARIOS as Scenario[]) {
     if (!wanted(sc.id)) continue;
-    if (sc.needsClock && !local) { console.log(`${sc.id.padEnd(4)} ${sc.name.slice(0, 70).padEnd(70)} SKIPPED (needs --local clock)`); rows.push({ id: sc.id, name: sc.name, success: false, skipped: "needs --local", checks: [], tools: 0, latencyMs: 0, inputTokens: 0, outputTokens: 0, costUsd: null, llmCalls: 0, violations: 0 }); continue; }
-    await runCase(sc.id, sc.name, sc.profile, sc.steps, (o) => { const fails = sc.check(o); return { success: fails.length === 0, checks: fails.length ? fails.map((r) => ({ key: "scenario", pass: false, reason: r })) : [{ key: "scenario", pass: true, reason: null }] }; });
+    if (sc.needsClock && !local) { console.log(`${sc.id.padEnd(4)} ${sc.name.slice(0, 70).padEnd(70)} SKIPPED (needs --local clock)`); rows.push({ wallMs: 0, waitMs: 0, modelMs: 0, retries: 0, fallbacks: 0, id: sc.id, name: sc.name, success: false, skipped: "needs --local", checks: [], tools: 0, latencyMs: 0, inputTokens: 0, outputTokens: 0, costUsd: null, llmCalls: 0, violations: 0 }); continue; }
+    await runCase(sc.id, sc.name, sc.profile, sc.steps, undefined, (o) => { const fails = sc.check(o); return { success: fails.length === 0, checks: fails.length ? fails.map((r) => ({ key: "scenario", pass: false, reason: r })) : [{ key: "scenario", pass: true, reason: null }] }; });
   }
 
   const done = rows.filter((r) => !r.skipped);
   const ok = done.filter((r) => r.success);
-  const lat = done.map((r) => r.latencyMs);
+  const lat = done.map((r) => r.modelMs);
+  const wall = done.map((r) => r.wallMs);
+  const adj = done.filter((r) => r.adjusted?.pass);
   const known = done.filter((r) => r.costUsd !== null);
   const keyFails: Record<string, number> = {};
   for (const r of done) for (const c of r.checks) if (!c.pass) keyFails[c.key] = (keyFails[c.key] ?? 0) + 1;
   const summary = {
     model: modelLabel, dry, base, cases: done.length, task_success: ok.length, task_success_rate: done.length ? +(ok.length / done.length).toFixed(3) : 0,
+    task_success_adjusted: adj.length, task_success_adjusted_rate: done.length ? +(adj.length / done.length).toFixed(3) : 0,
+    adjusted_cases: done.filter((r) => !r.success && r.adjusted?.pass).map((r) => ({ id: r.id, name: r.name, reason: r.adjusted!.reason })),
     constraint_violations: (keyFails.diet_ok ?? 0) + (keyFails.no_allergen ?? 0) + (keyFails.max_total ?? 0),
     agent_policy_violations: done.reduce((a, r) => a + r.violations, 0), failures_by_key: keyFails,
     avg_tool_calls: +(done.reduce((a, r) => a + r.tools, 0) / Math.max(1, done.length)).toFixed(2),
-    latency_ms: { p50: percentile(lat, 50), p95: percentile(lat, 95) },
+    model_latency_ms: { p50: percentile(lat, 50), p95: percentile(lat, 95), note: "wall time minus throttle sleeps and rate-limit backoff" },
+    wall_latency_ms: { p50: percentile(wall, 50), p95: percentile(wall, 95) },
+    throttle_and_backoff_ms_total: done.reduce((a, r) => a + r.waitMs, 0), llm_retries: done.reduce((a, r) => a + r.retries, 0), fallback_switches: done.reduce((a, r) => a + r.fallbacks, 0),
     tokens: { input: done.reduce((a, r) => a + r.inputTokens, 0), output: done.reduce((a, r) => a + r.outputTokens, 0) },
     cost_usd_estimated: known.length ? +known.reduce((a, r) => a + (r.costUsd ?? 0), 0).toFixed(4) : null,
-    failed: done.filter((r) => !r.success).map((r) => ({ id: r.id, name: r.name, why: r.error ?? r.checks.filter((c) => !c.pass).map((c) => `${c.key}: ${c.reason}`) })),
+    failed: done.filter((r) => !r.success && !r.adjusted?.pass).map((r) => ({ id: r.id, name: r.name, why: r.error ?? r.checks.filter((c) => !c.pass).map((c) => `${c.key}: ${c.reason}`) })),
   };
   save("summary", summary);
   console.log(`\n${dry ? "*** DRY RUN: stub model, these numbers are NOT eval results ***\n" : ""}${JSON.stringify(summary, null, 2)}\ntranscripts: ${dir}`);
   await server?.stop();
-  process.exit(dry ? 0 : ok.length === done.length ? 0 : 1);
+  process.exit(dry ? 0 : adj.length === done.length ? 0 : 1);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

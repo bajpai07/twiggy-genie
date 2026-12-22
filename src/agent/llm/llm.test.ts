@@ -3,7 +3,7 @@ import { anthropicClient, toAnthropicMessages } from "./anthropic";
 import { createLlmFromEnv, resolveProvider } from "./config";
 import { openAiClient, toOpenAiMessages } from "./openai";
 import { estimateCostUsd } from "./pricing";
-import { withRetryAndFallback } from "./retry";
+import { retryHintMs, withRetryAndFallback } from "./retry";
 import { type LlmClient, LlmError, MissingLlmConfigError } from "./types";
 
 const sse = (events: unknown[]) => new Response(events.map((e) => `data: ${typeof e === "string" ? e : JSON.stringify(e)}\n\n`).join(""), { status: 200, headers: { "content-type": "text/event-stream" } });
@@ -103,11 +103,34 @@ describe("retry and fallback", () => {
     expect(p.n).toBe(3);
     expect(waits).toEqual([2000, 1000]);
   });
-  it("falls back to the second model after the retries are used up", async () => {
+  it("tries the fallback model FIRST when the primary is rate limited, without sleeping", async () => {
     const p = failing("p", [new LlmError("rate", 429)]);
-    const c = withRetryAndFallback(p, ok("f"), { ...noSleep, maxRetries: 2 });
+    const waits: number[] = [];
+    const c = withRetryAndFallback(p, ok("f"), { sleep: async (ms) => { waits.push(ms); } });
     expect((await c.complete(req)).text).toBe("f");
-    expect(p.n).toBe(3);
+    expect(p.n).toBe(1);
+    expect(waits).toEqual([]);
+  });
+  it("when both models are limited it waits for the provider's hint and goes again", async () => {
+    const p = failing("p", [new LlmError("LLM HTTP 429: Please try again in 712.5ms", 429), "ok"]);
+    const f = failing("f", [new LlmError("rate", 429, 3000), "ok"]);
+    const waits: number[] = [];
+    const c = withRetryAndFallback(p, f, { sleep: async (ms) => { waits.push(ms); } });
+    expect((await c.complete(req)).text).toBe("p");
+    expect(waits).toEqual([713]);
+  });
+  it("retries malformed tool-call JSON, with a little more temperature each time", async () => {
+    const seen: (number | undefined)[] = [];
+    let n = 0;
+    const p: LlmClient = { model: "p", complete: async (r) => { seen.push(r.temperature); if (n++ < 2) throw new LlmError("stream error: Failed to parse tool call arguments as JSON"); return { text: "ok", toolCalls: [], usage: { inputTokens: 1, outputTokens: 1 }, model: "p", stopReason: "end_turn" }; } };
+    expect((await withRetryAndFallback(p, null, noSleep).complete({ ...req, temperature: 0.2 })).text).toBe("ok");
+    expect(seen[2]!).toBeGreaterThan(seen[0]!);
+  });
+  it("parses provider hints", () => {
+    expect(retryHintMs("Please try again in 712.5ms.")).toBe(713);
+    expect(retryHintMs("try again in 1m3.2s")).toBe(63_200);
+    expect(retryHintMs("try again in 5s")).toBe(5000);
+    expect(retryHintMs("nothing here")).toBeUndefined();
   });
   it("does not retry client errors (400/401) and does not fall back for them", async () => {
     const p = failing("p", [new LlmError("bad key", 401)]);

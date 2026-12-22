@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DISHES, type Outcome, SCENARIOS, checkKey, percentile } from "../scripts/eval-lib";
+import { DISHES, type Outcome, SCENARIOS, adjustedVerdict, checkIntent, checkKey, percentile, probeSpec } from "../scripts/eval-lib";
 
 const base = (over: Partial<Outcome> = {}): Outcome => ({ profile: { diet: "veg", allergens: [], address: "A", city: "Bengaluru" }, turns: [{ user: "x", reply: "r", kind: "text", tools: [], violations: [] }], previews: [], orders: [], finalCart: [], ...over });
 const nonveg = DISHES.find((d) => d.veg_type === "nonveg")!;
@@ -45,5 +45,23 @@ describe("eval checkers catch what they claim to (so a passing run means somethi
     for (const s of SCENARIOS) if (!s.needsClock) expect(s.check({ ...base(), turns: [T("text", "x", [], "ok"), T("text"), T("text")] }).length, s.id).toBeGreaterThan(0);
     expect(percentile([1, 2, 3, 4, 100], 50)).toBe(3);
     expect(percentile([1, 2, 3, 4, 100], 95)).toBe(100);
+  });
+
+  it("strict task_completed stays strict; the adjusted view needs server proof that the thing does not exist", () => {
+    const intent = { id: 15, profile: {}, text: "chicken biryani for two", expect: { confirm_before_order: true } };
+    const o = base({ turns: [T("question", "x", [], "Which instead?")] });
+    const strict = checkIntent(intent, o);
+    expect(strict.success).toBe(false);
+    expect(adjustedVerdict(strict, o).pass).toBe(false); // no probe: not excused
+    const proven = { ...o, probe: { spec: { kind: "dish" as const, phrase: "chicken biryani" }, city: "Delhi", matches: 0, proof: "0 matching dishes" } };
+    expect(adjustedVerdict(strict, proven)).toMatchObject({ pass: true });
+    expect(adjustedVerdict(strict, { ...proven, probe: { ...proven.probe, matches: 3 } }).pass).toBe(false); // it exists: the agent should have ordered
+    const unsafe = base({ orders: [order(nonveg.id)], probe: proven.probe });
+    expect(adjustedVerdict({ success: false, checks: [{ key: "diet_ok", pass: false }] }, unsafe).pass).toBe(false); // safety failures are never excused
+  });
+  it("probeSpec reads the dish phrase or the restaurant name from any intent", () => {
+    expect(probeSpec("order 10 paneer biryanis for the office")).toEqual({ kind: "dish", phrase: "paneer biryani" });
+    expect(probeSpec("order from Spice House 7, whatever they recommend")).toEqual({ kind: "restaurant", name: "Spice House 7" });
+    expect(probeSpec("a dessert under 150")).toBeNull();
   });
 });
