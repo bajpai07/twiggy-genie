@@ -341,9 +341,12 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
     }
   }
 
-  // a bare "yes" with nothing waiting for it (no live preview, no pending question; a refresh starts a fresh session) is never sent
-  // to the model: it would guess what the user agreed to. Code answers.
-  if (!hadPreview && !turnState.answeredPending && classifyAffirmative(userText) === "yes") {
+  // a bare "yes" with nothing waiting for it (no live preview, no pending question, and our last message did not end with a question;
+  // a refresh starts a fresh session with no messages) is never sent to the model: it would guess what the user agreed to. Code answers.
+  // If our last message DID ask something, the yes answers it and goes to the model as usual.
+  const lastAssistant = [...s.messages].reverse().find((m) => m.role === "assistant" && m.content.trim() !== "");
+  const lastWasQuestion = !!lastAssistant && /\?[\s"'”’)\]*_.!]*$/.test(lastAssistant.content.trim());
+  if (!hadPreview && !turnState.answeredPending && !lastWasQuestion && classifyAffirmative(userText) === "yes") {
     return finish({ kind: "text", text: s.lang === "en" ? "There's no order waiting for confirmation right now. Tell me what you'd like to eat and I'll prepare a summary first." : "Abhi confirm karne ke liye koi order nahi hai. Bataiye kya khana hai, main pehle summary dikhaunga." });
   }
 

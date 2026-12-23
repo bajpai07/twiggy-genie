@@ -113,12 +113,41 @@ describe("place_order gate", () => {
     for (const yes of ["yes", "haan", "ok", "kar do", "yes please"]) {
       const { h } = await withPreview();
       h.session.phase = "browsing"; h.session.preview = null; // e.g. the preview was declined earlier: nothing is waiting any more
+      h.session.messages.push({ role: "assistant", content: "Okay, I have dropped that summary." }); // our last message was a statement
       const r = await h.say(noModel(), yes);
       expect(r.run.llmCalls, yes).toHaveLength(0);
       expect(r.run.tools, yes).toHaveLength(0);
       expect(r.reply, yes).toMatch(/no order waiting|koi order nahi/i);
       expect(await ordersOf(h.user.id), yes).toBe(0);
     }
+  });
+
+  it("when our previous message ended with a question, a bare 'yes' goes to the model (it answers that question)", async () => {
+    const { h } = await withPreview();
+    h.session.phase = "browsing"; h.session.preview = null;
+    h.session.messages.push({ role: "assistant", content: "Would you like raita with that?" });
+    const seen: number[] = [];
+    const r = await h.say(scriptedLlm(() => { seen.push(1); return "Added raita."; }), "yes");
+    expect(seen.length).toBeGreaterThan(0);
+    expect(r.reply).toBe("Added raita.");
+    expect(r.reply).not.toMatch(/no order waiting/i);
+  });
+
+  it("an ask_user question asked by the model makes the next bare 'yes' reach the model too", async () => {
+    const { h } = await withPreview();
+    h.session.phase = "browsing"; h.session.preview = null;
+    h.session.messages.push({ role: "assistant", content: "Which restaurant do you prefer?" });
+    const r = await h.say(talk("Great, noted."), "haan");
+    expect(r.run.llmCalls.length).toBeGreaterThan(0);
+  });
+
+  it("when the previous message was a statement (no question), a bare 'yes' gets the canned reply with zero model calls", async () => {
+    const { h } = await withPreview();
+    h.session.phase = "browsing"; h.session.preview = null;
+    h.session.messages.push({ role: "assistant", content: "Your order has been cancelled." });
+    const r = await h.say(noModel(), "yes");
+    expect(r.run.llmCalls).toHaveLength(0);
+    expect(r.reply).toMatch(/no order waiting/i);
   });
 
   it("after a simulated page refresh (fresh session, server cart still full) a bare 'yes' places nothing and calls no model", async () => {

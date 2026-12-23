@@ -16,7 +16,7 @@ export function mockLlm(): LlmClient {
       const call = (name: string, args: Record<string, unknown>): LlmResponse => ({ text: "", toolCalls: [{ id: `mock_${++n}`, name, arguments: args }], usage, model: "mock", stopReason: "tool_use" });
       if (last?.role === "tool") return done(last.isError ? `Tool error: ${last.content.slice(0, 300)}` : "Done."); // errors are echoed so a failing tool shows up in the browser test
       const text = last?.role === "user" ? last.content.toLowerCase() : "";
-      const orderId = /last placed order id: (ord_\w+)/.exec(req.system)?.[1];
+      const orderId = /last placed order id: (ord_[\w-]+)/.exec(req.system)?.[1];
       if (/cancel/.test(text) && orderId) return call("cancel_order", { order_id: orderId });
       if (/idli/.test(text)) return call("add_to_cart", { dish_id: "D0013", quantity: /\b(two|2)\b/.test(text) ? 2 : 1 });
       return done("I am the mock model used by the browser test. Ask for an idli sambar.");
