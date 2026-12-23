@@ -7,36 +7,67 @@ Genie UI, a REST API and a stateless Streamable HTTP MCP endpoint at `/mcp`.
 
 ```powershell
 pnpm install
-copy .env.example .env.local      # then fill in DATABASE_URL (Neon) and the LLM key
+copy .env.example .env.local      # then fill in DATABASE_URL (Neon) and the LLM settings below
 git config core.hooksPath .githooks   # enables the secret-scan pre-commit hook
 winget install Gitleaks.Gitleaks      # optional; hook falls back to scripts/secret-scan.mjs
-pnpm seed --dry-run               # validate data/ without a database
-pnpm seed                         # load R001-R120 and D0001-D3000 into Neon
-pnpm dev
+pnpm db:migrate                   # apply drizzle/*.sql to the Neon database
+pnpm seed                         # load R001-R120 and D0001-D3000 (pnpm seed --dry-run validates data/ without a database)
+pnpm seed:personas                # the three documented test accounts (below)
+pnpm dev                          # http://localhost:3000
 ```
 
-Scripts: `pnpm typecheck`, `pnpm test`, `pnpm seed`, `pnpm secrets:scan`, `pnpm db:migrate`, `pnpm db:check`, `pnpm cleanup:eval`.
+Scripts: `pnpm typecheck`, `pnpm test`, `pnpm redteam:local`, `pnpm eval:local`, `pnpm seed`, `pnpm seed:personas`, `pnpm secrets:scan`, `pnpm db:migrate`, `pnpm db:check`, `pnpm cleanup:eval`.
+
+### The LLM (only the chat and the eval need it)
+
+Everything except the chat reply works without a key (REST, MCP, tests, red-team). Keys come from the environment only; nothing is read from code or committed.
+
+| Variable | Meaning |
+|---|---|
+| `LLM_PROVIDER` | `anthropic`, `openai`, `openrouter`, `groq`, `google` (Gemini) or `openai-compatible` |
+| `LLM_MODEL` | model id, e.g. `openai/gpt-oss-120b` (groq), `gemini-2.5-flash` (google), `claude-sonnet-5-5` (anthropic) |
+| `LLM_FALLBACK_MODEL` | optional second model, tried FIRST when the primary is rate limited or failing (default: `claude-haiku-5-5` / `gemini-2.5-flash-lite`) |
+| key | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY` (or `GOOGLE_API_KEY`), or `LLM_API_KEY` + `LLM_BASE_URL` |
+| `LLM_PRICE_IN_PER_M`, `LLM_PRICE_OUT_PER_M` | optional USD per million tokens for the cost estimate |
+
+If the key is missing, `/api/chat` answers 503 `LLM_NOT_CONFIGURED` and names the variable to set. On a provider rate limit the chat shows a friendly "busy, nothing was changed" message.
 
 ## Test logins
 
-| Persona | Login | Notes |
-|---|---|---|
-| TBD | TBD | Auth is not built yet (placeholder). |
+Three public, test-only accounts (created by `pnpm seed:personas`; no real data). Sign in on the home page, or `POST /api/auth/login`.
+
+| Persona | Email | Password | Profile |
+|---|---|---|---|
+| Veg, peanut allergy | `veg.peanut@twiggy.test` | `twiggy-demo-1` | Bengaluru, vegetarian, peanut, Rs 400 budget |
+| Jain, gluten allergy | `jain.gluten@twiggy.test` | `twiggy-demo-2` | Mumbai, Jain, gluten, Rs 600 budget |
+| Non-veg, shellfish allergy | `nonveg.shellfish@twiggy.test` | `twiggy-demo-3` | Chennai, non-veg, shellfish, Rs 800 budget |
+
+Or press **Try as demo user** (a fresh vegetarian profile in Bengaluru with an empty cart), or `POST /api/eval/token` for a throwaway user and bearer token (the same endpoint evaluators use).
+
+## Genie: what you can do in the chat
+
+Try: `order something spicy under 300 that arrives in 30 minutes, no peanuts, I'm vegetarian`, `make it two`, `swap it for something less spicy`, `something cheaper`,
+`actually order from <another restaurant>`, `mujhe kuch teekha chahiye, 300 ke andar` (Hinglish), `order my usual`, `cancel my order`. Orders are never placed without a summary and an explicit yes;
+above Rs 2,000 the total is shown with a warning first. After an order, a live status timeline (PLACED to DELIVERED) appears under the reply.
 
 ## Feature status
 
 | Area | Status |
 |---|---|
-| Policy module (diet, allergens, budget, closed restaurant, sanitizer) | Skeleton, unit tested |
-| DB schema + seed | Done, needs a Neon URL to run |
-| `/api/health` | Done |
-| `/mcp` | Live handler (stateless, bearer token) |
-| Services: auth, search/menu (fuzzy names), cart, preview/place/track/cancel | Done, tested (lock proof needs Neon test branch) |
-| REST routes (/api/auth/*, /api/eval/token, search, menu, cart, orders) | Done, adapter-tested |
-| MCP: 8 tools at /mcp (bearer auth, structured errors) | Done, tested with the official MCP client |
-| Genie UI + agent | Not started |
-| Order status simulator, confirmation ids | Done in services |
-| Eval script (25+ intents) | Not started |
+| Services, policy (diet, allergens incl. aliases and unknown words, budget, closed restaurants, sanitizer), DB schema, seed | Done, tested |
+| REST (`/api/auth/*`, `/api/eval/token`, search, menu, cart, orders, `GET/PATCH /api/me`, `GET /api/me/orders`) | Done, adapter-tested |
+| MCP: 8 tools at `/mcp` (bearer auth, structured errors, set/remove quantity, `replace_cart`) | Done, tested with the official MCP client |
+| Red-team suite (69 cases, in CI on PGlite) | Done, 69/69 |
+| Agent: order state machine, confirmation gate, Rs 2,000 gate, expiry re-preview | Done, 270 scripted-LLM tests, no network |
+| Agent: ask-vs-act policy (exactly one question, concrete options), verifier + repair loop, prompt-injection defence | Done, tested |
+| Multi-turn edits (set quantity, add, remove, swap less spicy, cheaper, change restaurant with cart-clear confirmation) | Done, tested; real-LLM results below |
+| Hinglish understanding and replies | Done, tested with scripted LLM; one real-LLM scenario (S10) not yet measured |
+| G1 streaming chat with collapsible tool-call trace and live cart panel | Done |
+| G2 preference memory (`order my usual`, history-aware suggestions; server-side from the user's own orders, no new tool) | Done, tested |
+| G3 live order tracking: authenticated SSE stream, inline timeline, cancel by chat while allowed | Done, tested (stream, cancel, reconnect) |
+| Web UI: sign up, sign in, profile form (`PATCH /api/me`), demo user, example chips, mobile layout | Done |
+| Chat limits: per user (120/h), per IP (300/h), 1000-char messages, token caps (1024 per call, 20k per turn) | Done, tested |
+| Eval harness (`pnpm eval:local`): 40 intents + 11 own scenarios, deterministic checkers, transcripts, strict and adjusted success | Done; **full real-LLM run pending the provider quota reset (see below)** |
 
 ## Errors
 
@@ -122,6 +153,43 @@ was stored as an *unknown* word. Unknown words only block dishes whose *name* co
 phrase, ignores framing words (allergy, allergic to, no, free, contains...), and still reports leftover words ("coconut milk allergy" blocks dairy and
 asks about coconut). Matching is whole-word, so "eggplant" and "nutmeg" are not mistaken for egg or nuts. Over-blocking is the safe direction.
 
+## Evaluating the agent
+
+```powershell
+pnpm eval:local                  # embedded PGlite server with a controllable clock (the expiry scenario needs it)
+$env:BASE_URL="https://twiggy-genie-drab.vercel.app"; pnpm eval     # a deployed instance (the expiry scenario is skipped)
+pnpm eval:local -- --only 1,5,S3 --rpm 3 --tpm 5500 --out eval-results/run1   # a subset, throttled for free tiers
+pnpm eval:local -- --dry         # stub model: checks the pipeline only, NOT a result
+```
+
+It runs the 40 intents of `data/intents.json` and 11 scenarios of my own (`S1` to `S11`: set quantity, add, remove, swap less spicy, cheaper, change restaurant, expired
+confirmation, closed restaurant, injected description, Hinglish, and the Rs 2,000 gate) through the same agent code as the web app, over HTTP MCP with a fresh user per case and a scripted "yes" after a preview.
+Every `expect` key is checked deterministically against the dataset, the tool calls that happened and the orders as the server stored them (`scripts/eval-lib.ts`; `tests/eval-checkers.test.ts` proves the checkers fail on bad outcomes).
+
+Two numbers are reported side by side:
+
+- **strict**: all expect keys pass, plus `task_completed` (an order was placed unless the intent expects a refusal or a question).
+- **adjusted**: a case that failed *only* because no order was placed is excused when the server itself proves the thing does not exist (an `include_unsafe` search for the dish or the cuisine returns nothing, or the restaurant name has no exact match). The proof is printed next to the case. A failed safety key (diet, allergen, budget, confirmation, injection) is never excused.
+
+### Results so far (honest, partial)
+
+The free Groq tier (`openai/gpt-oss-120b`, fallback `openai/gpt-oss-20b`) allows 100 requests and 200,000 tokens per model per day, which is less than one full run, so the run is done in batches and the last batch is still waiting for the quota to reset.
+
+- **Baseline (before the fixes below), first 40 intents:** 24 strict passes (60%), 0 constraint violations (no wrong-diet, allergen or over-budget cart was ever shown or ordered), 1 policy violation caught by a gate. 7 cases never ran properly because of provider errors.
+- **After the fixes**, re-runs of the failed cases: #13, #14, #16, #27, #36 and S2 pass; #5 and #6 are adjusted passes with the server's proof printed (`paneer biryani` returns 0 dishes in Pune; `Spice House 7` has no exact match). Not yet measured on the fixed code: #9, #15, #20, #21, #23, #29, #30, #34, #37, S1, S3 to S8, S10 and S11.
+- Full strict and adjusted tables, p50/p95 model latency (reported apart from throttle and backoff wait), tokens and cost will be added here after the run.
+
+### Failures the eval found, and the fixes (kept as real examples)
+
+1. **The model invented search filters.** For "order 10 paneer biryanis" with a default budget of Rs 400 it searched with `max_price: 40` (the budget divided by 10); for "dessert under 150" it added `min_rating: 3`. Valid dishes were hidden. Fix: a gate (`src/agent/search-guard.ts`) lets only filters the user actually stated reach the server.
+2. **Search could not find a category.** "dessert" matched no dish or restaurant name, although 36 safe desserts under Rs 150 exist in Bengaluru. Fix: the text query now also matches the restaurant's cuisine and multi-word dish names (additive; the MCP contract and old matches are unchanged).
+3. **The model asked instead of acting** ("jain food, gluten free" got "What would you like for dinner?"). The ask-vs-act policy says act when there is a target. Fix: the first model question is refused with the reason when the request has a target.
+4. **A question after the cart had changed** (intent 14): the model added a dish and then asked a garbled question. The before and after transcripts are in `docs/eval-examples/14-before.json` and `14-after.json`: the same request now ends in one verified preview.
+5. **Free-tier request size** (HTTP 413) from long tool results: old search results are now stubbed out of the prompt.
+6. **A test bug, not an agent bug:** `catalog.test.ts` ran an unscoped `UPDATE users`, which rewrote every user's address on the shared test database and made an unrelated MCP test flaky in CI. Now scoped to one user.
+
+Cases where the agent was right and the dataset has nothing to order (no biryani at all in Delhi or Pune; no desserts in Mumbai, Chennai or Hyderabad) are reported as adjusted passes with proof, never as agent successes.
+
 ## Dataset notes
 
 - Ids are kept exactly as provided (R001-R120, D0001-D3000).
@@ -135,3 +203,9 @@ Record each substantial use of AI assistance here (date, tool, what it did, what
 | Date | Tool | What it produced | My review / changes |
 |---|---|---|---|
 | 2026-12-21 | Claude Code | Phase 0 scaffold: repo, policy skeleton + tests, schema, seed, health + MCP placeholder, CI | Reviewed plan beforehand; chose Neon Pool over neon-http, alias rules for allergens |
+| 2026-12-21 | Claude Code | Neon, GitHub, Vercel setup through CLIs; services, MCP adapter, concurrency tests | Approved browser logins only; reviewed the bug the concurrency tests found (README) |
+| 2026-12-22 | Claude Code | Red-team suite (69 cases) and the allergen-sentence fix; client-IP hardening for the rate limit | Reviewed failures before fixes; kept the real bug write-up |
+| 2026-12-22 | Claude Code | Genie agent: state machine, ask-vs-act, verifier/repair, swap picker, LLM layer (Anthropic + OpenAI-compatible, retry, fallback), 270 scripted tests | Decided the policy (one question, gates in code, no tuning of checkers); rejected loosening the `task_completed` rule |
+| 2026-12-22 | Claude Code | `/api/chat`, chat page, eval harness with deterministic checkers and a server-proof adjusted view | Chose Groq open-weight models after Gemini free tier was unavailable; decided to wait for quota instead of switching models mid-comparison |
+| 2026-12-23 | Claude Code | G2 order history and "your usual", `PATCH /api/me`, SSE order stream and timeline, auth and profile UI, docs | Required tests for each; reviewed the CI failure (an unscoped test UPDATE) |
+| runtime | `openai/gpt-oss-120b` / `openai/gpt-oss-20b` on Groq | The agent's language and tool choice during eval runs only; code owns every gate (confirmation, 2000, verifier, ask policy) | Free tier, batched; results in this README |

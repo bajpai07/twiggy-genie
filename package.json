@@ -17,6 +17,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:check": "tsx scripts/db-check.ts",
     "cleanup:eval": "tsx scripts/cleanup-eval-users.ts",
+    "seed:personas": "tsx scripts/seed-personas.ts",
     "redteam": "tsx scripts/redteam.ts",
     "redteam:local": "tsx scripts/redteam.ts --local",
     "eval": "tsx scripts/eval.ts",
