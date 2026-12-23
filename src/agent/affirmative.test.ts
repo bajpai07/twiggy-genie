@@ -41,3 +41,22 @@ describe("classifyAffirmative", () => {
     expect(llmMayConfirm("maybe that works for me tonight, I think so")).toBe(false);
   });
 });
+
+describe("plain and Hinglish affirmatives are accepted by the deterministic rules (no LLM needed)", () => {
+  const yes = ["haan", "haa", "han", "hanji", "haan ji", "haan kar do", "haan karo", "ji haan", "kar do", "kardo", "kar do please", "kar dijiye", "chalo kar do", "kar do bhai", "ok kar do", "order kar do",
+    "theek hai", "thik hai", "bilkul", "ok", "okay", "okk", "yes", "yes please", "yes pls", "yeah", "yep", "yup", "sure", "ok sure", "done", "confirm", "go ahead", "go for it", "place it", "place the order",
+    "order it", "sounds good", "perfect", "alright", "हाँ", "हां कर दो", "ठीक है", "Yes!", "  YES  ", "OK 👍", "✅"];
+  it.each(yes)("%s -> yes", (t) => expect(classifyAffirmative(t)).toBe("yes"));
+
+  const notYes: [string, string][] = [
+    ["haan lekin ruko", "edit"], ["haan par ruko", "edit"], ["haan magar ruko", "edit"], ["haan ruko", "edit"], ["ruko", "edit"], ["haan, ek minute", "edit"],
+    ["yes but wait", "edit"], ["yes but make it two", "edit"], ["ok wait", "edit"], ["ok but cheaper", "edit"], ["yes, and add a raita", "edit"], ["haan, aur ek raita daal do", "edit"],
+    ["haan lekin pehle total batao", "edit"], ["yes?", "edit"], ["haan?", "edit"], ["ok?", "edit"], ["hmm ok", "edit"], ["maybe", "edit"], ["shayad", "edit"], ["kitna hoga?", "edit"],
+    ["nahi", "no"], ["no", "no"], ["nahi chahiye", "no"], ["haan nahi", "unclear"], ["ha ha ha", "unclear"], ["I guess", "unclear"],
+  ];
+  it.each(notYes)("%s is not a yes (%s)", (t, v) => expect(classifyAffirmative(t)).toBe(v));
+
+  it("a yes with a trailing hedge is never promoted by the LLM fallback", () => {
+    for (const t of ["haan lekin ruko", "yes but wait", "ok but cheaper", "haan nahi"]) expect(llmMayConfirm(t)).toBe(false);
+  });
+});
