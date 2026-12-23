@@ -640,3 +640,30 @@ describe("G2: preference memory from the user's own past orders", () => {
     expect(sys).toContain(A.name);
   });
 });
+
+describe("the LLM judge can never unlock place_order by accident", () => {
+  const ask = async (judgeSays: string | Error) => {
+    const { h } = await withPreview();
+    const llm = scriptedLlm(() => { if (judgeSays instanceof Error) throw judgeSays; return judgeSays; });
+    const r = await h.say(llm, "ok then go on");
+    return { r, h };
+  };
+  it("exactly YES places; 'YES, but ...', a hedge, empty text and an error do not", async () => {
+    expect((await ask("YES")).r.kind).toBe("placed");
+    for (const says of ["YES, but wait", "Yes, if the price is lower", "EDIT", ""]) {
+      const { r, h } = await ask(says);
+      expect(r.kind, String(says)).not.toBe("placed");
+      expect(h.session.phase, String(says)).toBe("browsing");
+    }
+  });
+  it("a judge that errors (rate limit) places nothing, keeps the summary alive, and a plain yes then works", async () => {
+    const { h } = await withPreview();
+    const r = await h.say(scriptedLlm(() => { throw new Error("429 rate limit"); }), "ok then go on");
+    expect(r.kind).toBe("text");
+    expect(r.reply).toMatch(/reply "yes"/i);
+    expect(r.run.violations).toContain("judge_unavailable");
+    expect(h.session.phase).toBe("awaiting_confirmation");
+    expect(h.session.lastOrderId).toBeNull();
+    expect((await h.say(noModel(), "yes")).kind).toBe("placed");
+  });
+});

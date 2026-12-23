@@ -320,7 +320,13 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
   if (s.phase === "awaiting_confirmation") {
     let verdict = classifyAffirmative(userText);
     if (verdict === "unclear" && llmMayConfirm(userText)) {
-      verdict = (await judgeWithLlm(userText)) ?? "unclear";
+      const judged = await judgeWithLlm(userText);
+      if (judged === null) {
+        // the judge is down: decide nothing, keep the summary alive, and ask for a plain yes (deterministic; no model needed)
+        run.violations.push("judge_unavailable");
+        return finish({ kind: "text", text: s.lang === "en" ? "I could not tell whether that was a yes. Reply \"yes\" to place the order as summarised, or tell me what to change." : "Mujhe samajh nahi aaya ki yeh haan hai ya nahi. Order place karne ke liye \"haan\" likhein, ya bataiye kya badalna hai." });
+      }
+      verdict = judged;
     }
     turnState.verdict = verdict;
     if (verdict === "yes") {
@@ -586,8 +592,8 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
         messages: [{ role: "user", content: `Order summary was shown. The user replied: ${JSON.stringify(text)}` }], maxTokens: 5, temperature: 0,
       });
       run.llmCalls.push({ model: r.model, inputTokens: r.usage.inputTokens, outputTokens: r.usage.outputTokens, ms: Date.now() - t1 });
-      const w = r.text.trim().toUpperCase();
-      return w.startsWith("YES") ? "yes" : w.startsWith("NO") ? "no" : "edit";
+      const w = r.text.trim().toUpperCase().replace(/[^A-Z]/g, "");
+      return w === "YES" ? "yes" : w === "NO" ? "no" : "edit"; // anything but exactly YES can never unlock an order
     } catch {
       return null;
     }
