@@ -107,7 +107,7 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
   const run: RunRecord = {
     turn: 0, userText, reply: "", kind: "text", steps: 0, llmCalls: [], tools: [], inputTokens: 0, outputTokens: 0, latencyMs: 0, costUsd: null, violations: [], phaseAfter: s.phase,
   };
-  const turnState = { answeredPending: false, mutated: false, repairs: 0, askedByModel: 0, verdict: null as ReturnType<typeof classifyAffirmative> | "yes" | null, notes: [] as string[], step: 0, profileQuestionRejected: false, askRejected: 0, cartAtStart: s.cart?.items.length ?? 0 };
+  const turnState = { answeredPending: false, mutated: false, repairs: 0, askedByModel: 0, verdict: null as ReturnType<typeof classifyAffirmative> | "yes" | null, notes: [] as string[], step: 0, profileQuestionRejected: false, askRejected: 0, emptyNudges: 0, cartAtStart: s.cart?.items.length ?? 0 };
 
   s.turn += 1;
   run.turn = s.turn;
@@ -375,6 +375,12 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
         const r = await previewFlow();
         if (r && "kind" in r) return finish(r);
         if (r && "repair" in r) { s.messages.push({ role: "user", content: `[verifier] ${r.repair}` }); continue; }
+      }
+      if (!resp.text.trim() && turnState.emptyNudges < 1 && step < maxSteps - 1) {
+        turnState.emptyNudges += 1;
+        run.violations.push("empty_model_reply");
+        s.messages.push({ role: "user", content: "[system] You gave no answer. Act on the user's request with the tools (search, then add_to_cart), or reply in words. Do not return nothing." });
+        continue;
       }
       return finish({ kind: "text", text: resp.text.trim() || (s.lang === "en" ? "Sorry, I did not catch that. What would you like to eat?" : "Maaf kijiye, samajh nahi aaya. Kya khayenge?") });
     }

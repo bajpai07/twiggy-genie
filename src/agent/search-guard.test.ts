@@ -16,6 +16,13 @@ describe("sanitizeSearchArgs: hard filters only come from what the user said", (
     expect(sanitizeSearchArgs({ min_rating: 4.5 }, {}, "top rated biryani").args.min_rating).toBe(4.5);
     expect(sanitizeSearchArgs({ min_rating: 4.5 }, {}, "a biryani").args.min_rating).toBeUndefined();
   });
+  it("drops filler queries and cuisines that do not exist, keeps real ones", () => {
+    expect(sanitizeSearchArgs({ query: "Jain", cuisine: "Jain", veg: true }, {}, "jain food").args).toEqual({ veg: true });
+    expect(sanitizeSearchArgs({ query: "jain gluten free dinner" }, {}, "x").args).toEqual({});
+    expect(sanitizeSearchArgs({ query: "paneer", cuisine: "North Indian" }, {}, "x").args).toEqual({ query: "paneer", cuisine: "North Indian" });
+    expect(sanitizeSearchArgs({ cuisine: "dessert" }, {}, "x").args).toEqual({ cuisine: "dessert" }); // the server matches by substring: "desserts"
+    expect(sanitizeSearchArgs({ cuisine: "south" }, {}, "x").args).toEqual({ cuisine: "south" });
+  });
   it("never touches other arguments", () => {
     const a = { city: "Pune", veg: true, cuisine: "Indian", limit: 5, open_only: true, query: "x" };
     expect(sanitizeSearchArgs(a, {}, "x").args).toEqual(a);

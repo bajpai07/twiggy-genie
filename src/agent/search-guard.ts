@@ -5,6 +5,10 @@
  */
 import type { Limits } from "./limits";
 
+const FILLER = /^(?:(?:veg(?:etarian)?|non-?veg|vegan|jain|eggetarian|gluten[- ]free|dairy[- ]free|food|meal|meals|dinner|lunch|breakfast|snacks?|something|anything|dish|dishes|order|light|healthy food|restaurants?)(?:[\s,]+|$))+$/i;
+/** The cuisines in the dataset (lowercase). A cuisine filter outside this list can only return nothing. */
+export const CUISINES = ["south indian", "north indian", "chinese", "biryani", "street food", "healthy", "desserts", "seafood"];
+
 export function sanitizeSearchArgs(args: Record<string, unknown>, limits: Limits, userText: string): { args: Record<string, unknown>; removed: string[] } {
   const out: Record<string, unknown> = { ...args };
   const removed: string[] = [];
@@ -18,6 +22,10 @@ export function sanitizeSearchArgs(args: Record<string, unknown>, limits: Limits
     if (limits.maxEtaMinutes === undefined) drop("max_eta_minutes");
     else if (out.max_eta_minutes !== limits.maxEtaMinutes) { out.max_eta_minutes = limits.maxEtaMinutes; removed.push("max_eta_minutes(reset to the stated limit)"); }
   }
+  // The diet and allergens are applied by the server from the profile, so a query like "jain" or "dinner" and a cuisine that does not exist
+  // only make the search come back empty.
+  if (typeof out.query === "string" && FILLER.test(out.query.trim())) drop("query");
+  if (typeof out.cuisine === "string" && !CUISINES.some((c) => c.includes(String(out.cuisine).trim().toLowerCase()) || String(out.cuisine).trim().toLowerCase().includes(c))) drop("cuisine");
   if (out.min_rating !== undefined && !/\b(rat(?:ed|ing|ings)|stars?|top[- ]rated|best[- ]rated)\b/i.test(userText)) drop("min_rating");
   return { args: out, removed };
 }
