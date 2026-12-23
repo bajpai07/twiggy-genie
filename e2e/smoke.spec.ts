@@ -83,3 +83,20 @@ test("signup, login, profile edit, chat preview, place order, status timeline, c
   expect(unexpected, unexpected.join("\n")).toEqual([]);
   expect(errors.filter((e) => /status of 401/.test(e))).toHaveLength(1);
 });
+
+// A stream that ends without "done" (function timeout, dropped connection) must never look like an empty chat.
+test("a cut chat stream shows a clear message instead of an empty chat", async ({ page }, info) => {
+  await page.route("**/api/chat", (route) => route.fulfill({ status: 200, contentType: "application/x-ndjson", body: JSON.stringify({ type: "step" }) + "\n" }));
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Create account" }).click();
+  await page.getByLabel("Email").fill(`cut.${info.project.name}.${Date.now()}@twiggy.test`);
+  await page.getByLabel("Password").fill("e2e-password-1");
+  await page.getByLabel("City").selectOption("Bengaluru");
+  await page.getByLabel("Diet").selectOption("veg");
+  await page.getByLabel("Delivery address").fill("12 Test Street, Bengaluru");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("heading", { name: "Your cart" })).toBeVisible();
+  await page.getByLabel("Message").fill("yes please");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("p[role=alert]")).toContainText(/connection was cut.*check your orders/i);
+});

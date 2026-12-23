@@ -51,7 +51,7 @@ export function Chat() {
         const b = await res.json().catch(() => ({}));
         throw new Error(b.error?.message ?? `chat failed (${res.status})`);
       }
-      const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = "";
+      const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = ""; let finished = false;
       for (;;) {
         const { value, done } = await reader.read(); if (done) break;
         buf += dec.decode(value, { stream: true });
@@ -66,10 +66,12 @@ export function Chat() {
           else if (e.type === "cart") setCart(e.cart as Cart);
           else if (e.type === "order") { patch((g) => ({ ...g, orderId: e.order_id })); setCart(null); } // placing empties the server cart; the panel must follow
           else if (e.type === "reply") patch((g) => ({ ...g, text: e.text, kind: e.kind }));
-          else if (e.type === "done") session.current = e.session;
+          else if (e.type === "done") { session.current = e.session; finished = true; }
           else if (e.type === "error") throw new Error(e.message);
         }
       }
+      // the stream ended without "done" or "error": the connection was cut (a timeout, a dropped network)
+      if (!finished) throw new Error("The connection was cut. Check your orders before retrying.");
     } catch (e) {
       setMsgs((m) => (m.at(-1)?.role === "genie" && !m.at(-1)!.text && !m.at(-1)!.tools.length ? m.slice(0, -1) : m));
       setErr(e instanceof Error ? e.message : "something went wrong");

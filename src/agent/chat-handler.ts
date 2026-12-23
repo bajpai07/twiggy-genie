@@ -23,7 +23,10 @@ export const MAX_MESSAGE_CHARS = 1000;
 export const MAX_TOKENS_PER_CALL = 1024;
 export const MAX_TOKENS_PER_TURN = 20_000;
 
-export type ChatDeps = { llm?: LlmClient; model?: string; history?: (ctx: Ctx, user: User) => Promise<PastOrder[]> };
+/** The route's maxDuration is 60 s; the turn gets less, so we can still tell the client when it ran out of time. */
+export const TURN_DEADLINE_MS = 50_000;
+export type ChatDeps = { llm?: LlmClient; model?: string; history?: (ctx: Ctx, user: User) => Promise<PastOrder[]>; deadlineMs?: number };
+class TurnTimeoutError extends Error {}
 
 function parseSession(raw: unknown): Session {
   if (raw === undefined || raw === null) return newSession();
@@ -79,16 +82,21 @@ export function chat(req: Request, ctx: Ctx, deps: ChatDeps = {}): Promise<Respo
     const enc = new TextEncoder();
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {
-        const send = (o: unknown) => controller.enqueue(enc.encode(JSON.stringify(o) + "\n"));
+        let closed = false;
+        const send = (o: unknown) => { if (!closed) controller.enqueue(enc.encode(JSON.stringify(o) + "\n")); };
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const deadline = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new TurnTimeoutError()), deps.deadlineMs ?? TURN_DEADLINE_MS); });
         try {
-          const res = await runTurn(
+          const res = await Promise.race([deadline, runTurn(
             { mcp, llm: llm!, profile, history, now: () => ctx.now(), onEvent: (e: AgentEvent) => send(e), maxTokensPerCall: MAX_TOKENS_PER_CALL, maxTokensPerTurn: MAX_TOKENS_PER_TURN },
             session, message,
-          );
+          )]);
           send({ type: "done", session: res.session, run: { steps: res.run.steps, tools: res.run.tools.length, inputTokens: res.run.inputTokens, outputTokens: res.run.outputTokens, latencyMs: res.run.latencyMs, costUsd: res.run.costUsd } });
         } catch (e) {
-          send(friendlyError(e));
+          send(e instanceof TurnTimeoutError ? { type: "error", code: "TURN_TIMEOUT", message: "That took too long and was cut off. Check your orders before retrying: the last step may have gone through." } : friendlyError(e));
         } finally {
+          clearTimeout(timer);
+          closed = true; // a turn that outlives its deadline must not write to a closed stream
           await mcp.close().catch(() => {});
           controller.close();
         }

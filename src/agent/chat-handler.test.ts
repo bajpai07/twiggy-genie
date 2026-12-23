@@ -56,6 +56,15 @@ describe("POST /api/chat", () => {
     expect(ev2.some((e) => e.type === "order")).toBe(true);
   });
 
+  it("a turn that outlives its deadline ends with an error event telling the user to check their orders", async () => {
+    const { token } = await createEvalUser(t.ctx, {});
+    const hung = { model: "p", complete: () => new Promise<never>(() => undefined) };
+    const ev = await events(await chat(post(token, { message: "hello there" }), t.ctx, { llm: hung, deadlineMs: 50 }));
+    expect(ev.at(-1)).toMatchObject({ type: "error", code: "TURN_TIMEOUT" });
+    expect(ev.at(-1).message).toMatch(/check your orders/i);
+    expect(ev.some((e) => e.type === "done")).toBe(false);
+  });
+
   it("a rate-limited model gives a friendly error event, not a crash; the fallback model is used first", async () => {
     const { token } = await createEvalUser(t.ctx, {});
     const limited = { model: "p", complete: async () => { throw new LlmError("LLM HTTP 429: secret-ish provider text", 429); } };

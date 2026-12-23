@@ -89,6 +89,16 @@ describe("place_order gate", () => {
     expect(placeCalls[0]!.args).toMatchObject({ confirm_high_value: false });
   });
 
+  it("every clear yes (English, Hinglish, polite) places the order with ZERO model calls and one place_order", async () => {
+    for (const yes of ["yes please", "haan", "kar do", "ok", "haan kar do bhai", "go for it"]) {
+      const { h } = await withPreview();
+      const r = await h.say(noModel(), yes);
+      expect(r.kind, yes).toBe("placed");
+      expect(r.run.llmCalls, yes).toHaveLength(0);
+      expect(r.run.tools.filter((t) => t.name === "place_order"), yes).toHaveLength(1);
+    }
+  });
+
   it("a second 'yes' after the order is placed does not order again", async () => {
     const { h } = await withPreview();
     await h.say(noModel(), "yes");
