@@ -14,7 +14,7 @@ export function mockLlm(): LlmClient {
       const usage = { inputTokens: 10, outputTokens: 5 };
       const done = (text: string): LlmResponse => { opts?.onText?.(text); return { text, toolCalls: [], usage, model: "mock", stopReason: "end_turn" }; };
       const call = (name: string, args: Record<string, unknown>): LlmResponse => ({ text: "", toolCalls: [{ id: `mock_${++n}`, name, arguments: args }], usage, model: "mock", stopReason: "tool_use" });
-      if (last?.role === "tool") return done("Done.");
+      if (last?.role === "tool") return done(last.isError ? `Tool error: ${last.content.slice(0, 300)}` : "Done."); // errors are echoed so a failing tool shows up in the browser test
       const text = last?.role === "user" ? last.content.toLowerCase() : "";
       const orderId = /last placed order id: (ord_\w+)/.exec(req.system)?.[1];
       if (/cancel/.test(text) && orderId) return call("cancel_order", { order_id: orderId });
