@@ -62,6 +62,7 @@ describe("eval checkers catch what they claim to (so a passing run means somethi
   it("probeSpec reads the dish phrase or the restaurant name from any intent", () => {
     expect(probeSpec("order 10 paneer biryanis for the office")).toEqual({ kind: "dish", phrase: "paneer biryani" });
     expect(probeSpec("order from Spice House 7, whatever they recommend")).toEqual({ kind: "restaurant", name: "Spice House 7" });
-    expect(probeSpec("a dessert under 150")).toBeNull();
+    expect(probeSpec("a dessert under 150")).toEqual({ kind: "category", phrase: "dessert" });
+    expect(probeSpec("jain food, gluten free")).toBeNull();
   });
 });

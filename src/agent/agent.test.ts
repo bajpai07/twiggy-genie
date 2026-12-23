@@ -263,6 +263,16 @@ describe("ASK policy: exactly one question, no cart calls before the answer", ()
     expect(ok.run.violations).not.toContain("over_asked");
   });
 
+  it("a model that mixes restaurants within one turn is corrected without bothering the user", async () => {
+    const h = await makeAgentHarness(ctx);
+    const llm = steps([[{ name: "add_to_cart", arguments: { dish_id: A.id } }, { name: "add_to_cart", arguments: { dish_id: OTHER.id } }], [{ name: "preview_order" }]]);
+    const r = await h.say(llm, "jain food, gluten free");
+    expect(r.run.violations).toContain("model_mixed_restaurants");
+    expect(r.kind).toBe("preview");
+    expect((await cartOf(h)).map((i) => i.dish_id)).toEqual([A.id]);
+    expect(h.session.pending).toBeNull();
+  });
+
   it("search filters the user never stated are stripped before the call (default budget is not a limit)", async () => {
     const h = await makeAgentHarness(ctx, { diet: "veg", budget: 400 });
     const r = await h.say(steps([[{ name: "search_restaurants", arguments: { query: "idli", max_price: 40, min_rating: 3, max_eta_minutes: 45 } }]], "ok"), "order 10 idli");

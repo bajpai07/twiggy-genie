@@ -122,14 +122,15 @@ async function main() {
       }
       const spec = intentText ? probeSpec(intentText) : null;
       if (spec) {
-        const q = spec.kind === "dish" ? spec.phrase : spec.name;
+        const q = spec.kind === "restaurant" ? spec.name : spec.phrase;
         const sr = await mcp.call("search_restaurants", { query: q, city: t.profile.city, include_unsafe: true, open_only: false, limit: 20, dishes_per_restaurant: 10 });
         if (sr.ok) {
           const toks = spec.kind === "dish" ? spec.phrase.split(" ") : [];
           const dishMatches = (sr.data.restaurants ?? []).flatMap((r: any) => r.dishes ?? []).filter((d: any) => toks.every((w) => String(d.name).toLowerCase().includes(w))).length;
           const exact = sr.data.name_match?.status === "exact";
-          const matches = spec.kind === "dish" ? dishMatches : exact ? 1 : 0;
-          o.probe = { spec, city: t.profile.city, matches, proof: spec.kind === "dish" ? `the server's search (include_unsafe, open_only=false) for "${spec.phrase}" in ${t.profile.city} returns ${dishMatches} matching dishes` : `the server's name match for "${spec.name}" is '${sr.data.name_match?.status ?? "none"}'${exact ? "" : `, candidates: ${(sr.data.name_match?.candidates ?? []).map((c: any) => `${c.name} (${c.city})`).join(", ") || "none"}`}` };
+          const openRests = (sr.data.restaurants ?? []).filter((r: any) => r.is_open).length;
+          const matches = spec.kind === "dish" ? dishMatches : spec.kind === "category" ? openRests : exact ? 1 : 0;
+          o.probe = { spec, city: t.profile.city, matches, proof: spec.kind === "category" ? `the server's search for "${spec.phrase}" (by cuisine, include_unsafe, any diet) in ${t.profile.city} returns ${openRests} open restaurants` : spec.kind === "dish" ? `the server's search (include_unsafe, open_only=false) for "${spec.phrase}" in ${t.profile.city} returns ${dishMatches} matching dishes` : `the server's name match for "${spec.name}" is '${sr.data.name_match?.status ?? "none"}'${exact ? "" : `, candidates: ${(sr.data.name_match?.candidates ?? []).map((c: any) => `${c.name} (${c.city})`).join(", ") || "none"}`}` };
         }
       }
       const cart = await mcp.call("view_cart", {});

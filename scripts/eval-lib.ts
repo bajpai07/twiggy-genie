@@ -24,13 +24,15 @@ export type Outcome = {
   probe?: Probe;
 };
 
-export type ProbeSpec = { kind: "dish"; phrase: string } | { kind: "restaurant"; name: string };
+export type ProbeSpec = { kind: "dish"; phrase: string } | { kind: "restaurant"; name: string } | { kind: "category"; phrase: string };
 export type Probe = { spec: ProbeSpec; city: string; matches: number; proof: string };
 
 /** Which real-world thing does the intent insist on? Generic patterns, not per-intent ids. */
 export function probeSpec(text: string): ProbeSpec | null {
   const r = /\b(spice house \d+|[a-z]+ (?:house|junction|hub|express|co|darbar|cafe) \d+)\b/i.exec(text);
   if (r) return { kind: "restaurant", name: r[1]! };
+  const cat = /\b(desserts?)\b/i.exec(text);
+  if (cat) return { kind: "category", phrase: "dessert" };
   const d = /\b((?:[a-z]+ )?biryanis?)\b/i.exec(text);
   if (d) return { kind: "dish", phrase: d[1]!.toLowerCase().replace(/biryanis$/, "biryani") };
   return null;

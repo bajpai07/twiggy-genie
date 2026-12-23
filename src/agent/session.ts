@@ -48,3 +48,13 @@ export function trimMessages(messages: ChatMessage[]): ChatMessage[] {
   while (cut < messages.length && messages[cut]!.role !== "user") cut++;
   return messages.slice(cut);
 }
+
+/**
+ * Old search/menu results are bulky and stale the moment a newer one exists. All but the last `keep` long tool results become a
+ * one-line stub (the structure stays valid for every provider). Keeps a long conversation under free-tier token-per-minute limits.
+ */
+export function compactToolResults(messages: ChatMessage[], keep = 2, minChars = 300): ChatMessage[] {
+  const long = messages.map((m, i) => (m.role === "tool" && m.content.length > minChars ? i : -1)).filter((i) => i >= 0);
+  const stale = new Set(long.slice(0, Math.max(0, long.length - keep)));
+  return messages.map((m, i) => (stale.has(i) && m.role === "tool" ? { ...m, content: JSON.stringify({ omitted: `older ${m.name} result removed to save space; call the tool again if you need it` }) } : m));
+}

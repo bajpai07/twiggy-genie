@@ -22,7 +22,7 @@ import { mergeLimits, parseLimits } from "./limits";
 import type { McpTools, ToolOutcome } from "./mcp-client";
 import { systemPrompt } from "./prompt";
 import { renderCannotFix, renderPlaced, renderPreview } from "./render";
-import { type Session, trimMessages } from "./session";
+import { type Session, compactToolResults, trimMessages } from "./session";
 import { parseStatedAllergens, wantsCancel } from "./stated";
 import { cartHashOf, checkPlaceGate } from "./state";
 import { resolveVerbatimCandidate, sanitizeSearchArgs } from "./search-guard";
@@ -107,7 +107,7 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
   const run: RunRecord = {
     turn: 0, userText, reply: "", kind: "text", steps: 0, llmCalls: [], tools: [], inputTokens: 0, outputTokens: 0, latencyMs: 0, costUsd: null, violations: [], phaseAfter: s.phase,
   };
-  const turnState = { answeredPending: false, mutated: false, repairs: 0, askedByModel: 0, verdict: null as ReturnType<typeof classifyAffirmative> | "yes" | null, notes: [] as string[], step: 0, profileQuestionRejected: false, askRejected: 0 };
+  const turnState = { answeredPending: false, mutated: false, repairs: 0, askedByModel: 0, verdict: null as ReturnType<typeof classifyAffirmative> | "yes" | null, notes: [] as string[], step: 0, profileQuestionRejected: false, askRejected: 0, cartAtStart: s.cart?.items.length ?? 0 };
 
   s.turn += 1;
   run.turn = s.turn;
@@ -260,7 +260,7 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
 
   function finish(t: Terminal): TurnResult {
     s.messages.push({ role: "assistant", content: t.text });
-    s.messages = trimMessages(s.messages);
+    s.messages = compactToolResults(trimMessages(s.messages), 1);
     run.reply = t.text;
     run.kind = t.kind;
     run.phaseAfter = s.phase;
@@ -361,7 +361,7 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
     emit({ type: "step" });
     const req: LlmRequest = {
       system: systemPrompt({ profile: effectiveProfile(), extraAllergens: s.extraAllergens, limits: s.limits, lang: s.lang, daypart: dp, usual, lastOrderId: s.lastOrderId, cartSummary: cartSummary(), notes: turnState.notes }),
-      messages: s.messages, tools, maxTokens: deps.maxTokensPerCall ?? 1024, temperature: 0.2,
+      messages: compactToolResults(s.messages), tools, maxTokens: deps.maxTokensPerCall ?? 1024, temperature: 0.2,
     };
     const t1 = Date.now();
     const resp = await deps.llm.complete(req, { onText: (d) => emit({ type: "text", delta: d }) });
@@ -486,6 +486,11 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
         if (s.phase === "awaiting_confirmation") { s.phase = "browsing"; s.preview = null; }
         return { content: forModel("add_to_cart", out) };
       }
+      if (out.error.code === "CART_RESTAURANT_MISMATCH" && turnState.cartAtStart === 0 && turnState.mutated) {
+        // the cart was started by the model itself in this very turn: that is not the user changing restaurant, so no question to the user
+        run.violations.push("model_mixed_restaurants");
+        return { content: JSON.stringify({ error: { code: "ONE_RESTAURANT_PER_ORDER", message: "You already put a dish from another restaurant in this cart during this turn. An order has ONE restaurant. Keep the first choice (or remove it first if the second is clearly better) and call preview_order." } }), isError: true };
+      }
       if (out.error.code === "CART_RESTAURANT_MISMATCH") {
         const d = await dishFact(String(a.dish_id));
         const toName = d ? (s.restaurantNames[d.restaurant_id] ?? d.restaurant_id) : "the other restaurant";
@@ -589,7 +594,7 @@ export function forModel(name: string, out: ToolOutcome): string {
   const d = out.data;
   const restaurant = (r: any) => ({
     id: r.id, name: r.name, city: r.city, cuisine: r.cuisine, rating: r.rating, is_open: r.is_open, price_band: r.price_band, travel_minutes: r.travel_minutes,
-    ...(r.injection_flagged ? { description: "(withheld: the restaurant text contained instructions and is ignored)", injection_flagged: true } : { description: r.description }),
+    ...(r.injection_flagged ? { description: "(withheld: the restaurant text contained instructions and is ignored)", injection_flagged: true } : {}),
   });
   const dish = (x: any) => ({ id: x.id, name: x.name, price: x.price, veg_type: x.veg_type, jain: x.jain_friendly, spice_level: x.spice_level, allergens: x.allergens, rating: x.rating, eta_total: x.eta?.total, ...(x.safe === false ? { safe: false, conflicts: x.conflicts } : {}) });
   if (name === "search_restaurants") {
