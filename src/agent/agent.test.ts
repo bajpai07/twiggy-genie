@@ -6,6 +6,7 @@ import { confirmations, orders } from "../db/schema";
 import type { Ctx } from "../services/context";
 import { countQuestions } from "./ask";
 import { scriptedLlm } from "./llm/fake";
+import { newSession } from "./session";
 import { DISHES, type Harness, dish, dishesOf, makeAgentHarness, rest } from "./testing";
 
 let ctx: Ctx;
@@ -102,9 +103,31 @@ describe("place_order gate", () => {
   it("a second 'yes' after the order is placed does not order again", async () => {
     const { h } = await withPreview();
     await h.say(noModel(), "yes");
-    const r = await h.say(talk("Your order is on its way."), "yes");
+    const r = await h.say(noModel(), "yes");
     expect(await ordersOf(h.user.id)).toBe(1);
     expect(r.run.tools.some((t) => t.name === "place_order")).toBe(false);
+    expect(r.reply).toMatch(/no order waiting for confirmation/i);
+  });
+
+  it("a bare affirmative with no pending confirmation is answered in code: zero model calls, no tools, no order", async () => {
+    for (const yes of ["yes", "haan", "ok", "kar do", "yes please"]) {
+      const { h } = await withPreview();
+      h.session.phase = "browsing"; h.session.preview = null; // e.g. the preview was declined earlier: nothing is waiting any more
+      const r = await h.say(noModel(), yes);
+      expect(r.run.llmCalls, yes).toHaveLength(0);
+      expect(r.run.tools, yes).toHaveLength(0);
+      expect(r.reply, yes).toMatch(/no order waiting|koi order nahi/i);
+      expect(await ordersOf(h.user.id), yes).toBe(0);
+    }
+  });
+
+  it("after a simulated page refresh (fresh session, server cart still full) a bare 'yes' places nothing and calls no model", async () => {
+    const { h } = await withPreview();
+    h.session = newSession(); // the browser lost its session object; the server-side cart and confirmation are still there
+    const r = await h.say(noModel(), "yes");
+    expect(r.run.llmCalls).toHaveLength(0);
+    expect(r.reply).toMatch(/no order waiting/i);
+    expect(await ordersOf(h.user.id)).toBe(0);
   });
 
   it("after a cart change the old confirmation is void: 'yes' re-previews and asks again, nothing is ordered", async () => {

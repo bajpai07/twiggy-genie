@@ -317,6 +317,7 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
   // ---- 2. the confirmation phase: only code decides what a "yes" means ---------------------------------
 
   if (s.phase === "placed") s.phase = "browsing";
+  const hadPreview = s.phase === "awaiting_confirmation";
   if (s.phase === "awaiting_confirmation") {
     let verdict = classifyAffirmative(userText);
     if (verdict === "unclear" && llmMayConfirm(userText)) {
@@ -338,6 +339,12 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
       emit({ type: "phase", phase: s.phase, preview: null });
       turnState.notes.push(verdict === "no" ? "The user declined the preview. Do not order; ask what they would like to change (one question)." : "The user did not confirm; they asked something or want a change. Handle it, then the cart will be previewed again.");
     }
+  }
+
+  // a bare "yes" with nothing waiting for it (no live preview, no pending question; a refresh starts a fresh session) is never sent
+  // to the model: it would guess what the user agreed to. Code answers.
+  if (!hadPreview && !turnState.answeredPending && classifyAffirmative(userText) === "yes") {
+    return finish({ kind: "text", text: s.lang === "en" ? "There's no order waiting for confirmation right now. Tell me what you'd like to eat and I'll prepare a summary first." : "Abhi confirm karne ke liye koi order nahi hai. Bataiye kya khana hai, main pehle summary dikhaunga." });
   }
 
   // ---- 3. ASK vs ACT pre-checks (no tool calls at all) ----------------------------------------------------

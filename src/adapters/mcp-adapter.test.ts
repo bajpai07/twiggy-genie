@@ -96,6 +96,35 @@ describe("auth", () => {
   });
 });
 
+describe("Accept header tolerance", () => {
+  const call = async (accept: string | null, token: string | null) =>
+    handleMcp(
+      new Request(URL_, {
+        method: "POST",
+        headers: { "content-type": "application/json", ...(accept === null ? {} : { accept }), ...(token ? { authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "view_cart", arguments: {} } }),
+      }),
+      ctx,
+    );
+
+  it("a missing, wildcard, JSON-only or SSE-only Accept header still works (no 406)", async () => {
+    const token = await evalToken();
+    for (const accept of [null, "*/*", "application/json", "text/event-stream", "application/json, text/event-stream"]) {
+      const res = await call(accept, token);
+      expect(res.status, String(accept)).toBe(200);
+      const body = (await res.json()) as { result: { structuredContent: { total: number } } };
+      expect(body.result.structuredContent.total, String(accept)).toBe(0);
+    }
+  });
+
+  it("auth comes first: a bad or missing token is still 401 whatever Accept says", async () => {
+    for (const accept of [null, "*/*", "application/json"]) {
+      expect((await call(accept, null)).status, String(accept)).toBe(401);
+      expect((await call(accept, "not-a-real-token")).status, String(accept)).toBe(401);
+    }
+  });
+});
+
 describe("tool catalogue", () => {
   it("exposes exactly the 8 tools with exact names, descriptions, input and output schemas", async () => {
     const c = await connect(await evalToken());

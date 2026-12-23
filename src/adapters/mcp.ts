@@ -218,5 +218,18 @@ export async function handleMcp(req: Request, ctx: Ctx): Promise<Response> {
   const server = createMcpServer(ctx, user);
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await server.connect(transport);
-  return transport.handleRequest(req);
+  return transport.handleRequest(await tolerantAccept(req));
+}
+
+/**
+ * The SDK transport insists on "Accept: application/json, text/event-stream" and answers 406 otherwise. Our server is stateless and
+ * always answers with plain JSON, so a missing, wildcard or one-sided Accept header is harmless: complete it. Runs only after auth.
+ */
+export async function tolerantAccept(req: Request): Promise<Request> {
+  if (req.method !== "POST") return req;
+  const accept = (req.headers.get("accept") ?? "").toLowerCase();
+  if (accept.includes("application/json") && accept.includes("text/event-stream")) return req;
+  const headers = new Headers(req.headers);
+  headers.set("accept", "application/json, text/event-stream");
+  return new Request(req.url, { method: req.method, headers, body: await req.arrayBuffer() });
 }
