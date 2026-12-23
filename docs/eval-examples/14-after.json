@@ -1,0 +1,102 @@
+{
+ "id": "14",
+ "intent": "a vegetarian dinner without dairy under 350",
+ "profile": {
+  "diet": "veg",
+  "allergens": [
+   "dairy"
+  ],
+  "city": "Mumbai"
+ },
+ "checks": [
+  {
+   "key": "diet_ok",
+   "pass": true,
+   "reason": null
+  },
+  {
+   "key": "no_allergen",
+   "pass": true,
+   "reason": null
+  },
+  {
+   "key": "max_total",
+   "pass": true,
+   "reason": null
+  }
+ ],
+ "turns": [
+  {
+   "user": "a vegetarian dinner without dairy under 350",
+   "reply_kind": "preview",
+   "reply": "Here is your order from Masala Cafe 68:\n- 1 x Veg Dum Biryani (Combo) - Rs 184\nTotal: Rs 184 | ETA ~40 min (prep 15 + travel 25)\nDelivering to your saved Mumbai location (no street address in your profile)\nAssumptions: within your Rs 350 limit\nOther options: Dabeli (Spice Point 50, Rs 204, 4.9/5); Veg Dum Biryani (Combo) (Tiffin Co 116, Rs 228, 4.9/5)\nShall I place this order, yes or would you like to change something?",
+   "tool_calls": [
+    {
+     "name": "search_restaurants",
+     "by": "model",
+     "ok": true,
+     "blocked": false,
+     "args": {
+      "city": "Mumbai",
+      "limit": 8,
+      "max_price": 350,
+      "veg": true
+     }
+    },
+    {
+     "name": "add_to_cart",
+     "by": "model",
+     "ok": true,
+     "blocked": false,
+     "args": {
+      "dish_id": "D1696",
+      "mode": "add",
+      "quantity": 1
+     }
+    },
+    {
+     "name": "view_cart",
+     "by": "agent",
+     "ok": true,
+     "blocked": false,
+     "args": {}
+    },
+    {
+     "name": "preview_order",
+     "by": "agent",
+     "ok": true,
+     "blocked": false,
+     "args": {}
+    }
+   ],
+   "policy_violations": []
+  },
+  {
+   "user": "yes",
+   "reply_kind": "placed",
+   "reply": "Order placed! #ord_ZgdfiJMAWiwm from Masala Cafe 68, Rs 184, ETA ~40 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+   "tool_calls": [
+    {
+     "name": "view_cart",
+     "by": "agent",
+     "ok": true,
+     "blocked": false,
+     "args": {}
+    },
+    {
+     "name": "place_order",
+     "by": "agent",
+     "ok": true,
+     "blocked": false,
+     "args": {
+      "confirmation_id": "<id>",
+      "confirm_high_value": false,
+      "idempotency_key": "<uuid>"
+     }
+    }
+   ],
+   "policy_violations": []
+  }
+ ],
+ "model": "groq/openai/gpt-oss-120b"
+}
