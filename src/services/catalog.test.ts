@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
 import { restaurants, users } from "../db/schema";
 import { makeTestCtx } from "../../tests/helpers/test-ctx";
 import { createEvalUser } from "./auth";
@@ -109,8 +110,8 @@ describe("search_restaurants", () => {
   it("uses profile address coordinates when searching the user's own city, else the city centroid", async () => {
     const u = await mkUser({ city: "Pune" });
     expect((await search(u)).user_location?.source).toBe("city_centroid");
-    const [withAddr] = await ctx.db.update(users).set({ address: "1 Main St", addressLat: 18.52, addressLng: 73.85 })
-      .returning().then((rows) => rows.filter((x) => x.id === u.id));
+    // WHERE matters: this suite shares one database with every other test file, an unscoped update rewrote every user's address
+    const [withAddr] = await ctx.db.update(users).set({ address: "1 Main St", addressLat: 18.52, addressLng: 73.85 }).where(eq(users.id, u.id)).returning();
     expect((await search(withAddr!)).user_location?.source).toBe("address");
     expect((await search(withAddr!, { city: "Mumbai" })).user_location?.source).toBe("city_centroid");
   });
