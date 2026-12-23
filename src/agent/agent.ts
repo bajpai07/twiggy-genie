@@ -23,7 +23,7 @@ import type { McpTools, ToolOutcome } from "./mcp-client";
 import { systemPrompt } from "./prompt";
 import { renderCannotFix, renderPlaced, renderPreview } from "./render";
 import { type Session, compactToolResults, trimMessages } from "./session";
-import { parseStatedAllergens, wantsCancel } from "./stated";
+import { mentionsUsual, parseStatedAllergens, wantsCancel } from "./stated";
 import { cartHashOf, checkPlaceGate } from "./state";
 import { resolveVerbatimCandidate, sanitizeSearchArgs } from "./search-guard";
 import { pickSwap } from "./swap";
@@ -181,7 +181,7 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
     return out;
   }
 
-  async function previewFlow(note?: "expired" | "cart_changed" | "edited"): Promise<Terminal | Repair | null> {
+  async function previewFlow(note?: "expired" | "cart_changed" | "edited" | "usual"): Promise<Terminal | Repair | null> {
     const cartOut = await callTool("view_cart", {}, "agent");
     if (!cartOut.ok) return { repair: `view_cart failed: ${cartOut.error.message}` };
     const cart = cartOut.data;
@@ -345,6 +345,19 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
       s.askedUnknown.push(fresh);
       return ask(questionUnknownAllergen({ word: fresh, lang: s.lang }), { kind: "unknown_allergen", word: fresh });
     }
+  }
+
+  // ---- 3b. "my usual": proposed from the user's OWN past orders (server-side history, no extra tool), still behind the preview ----
+
+  const usualDish = usualFrom(deps.history);
+  if (!turnState.answeredPending && mentionsUsual(userText) && usualDish && !s.cart?.items.length && s.phase === "browsing") {
+    const out = await callTool("add_to_cart", { dish_id: usualDish.dish_id, quantity: 1, mode: "add" }, "agent");
+    if (out.ok) {
+      turnState.mutated = true;
+      const r = await previewFlow("usual");
+      if (r && "kind" in r) return finish(r);
+      turnState.notes.push(r && "repair" in r ? r.repair : "the usual was added");
+    } else turnState.notes.push(`The user asked for their usual (${usualDish.name} from ${usualDish.restaurant.name}) but it cannot be ordered now: ${out.error.message}. Say so briefly and offer the closest safe alternative from the same restaurant.`);
   }
 
   // ---- 4. the model loop -----------------------------------------------------------------------------

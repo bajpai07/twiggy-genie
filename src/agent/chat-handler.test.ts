@@ -1,5 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createEvalUser } from "../services/auth";
+import { addToCart, addToCartInput } from "../services/cart";
+import { placeOrder, placeOrderInput, previewOrder } from "../services/orders";
+import type { User } from "../services/context";
 import { makeTestCtx } from "../../tests/helpers/test-ctx";
 import { chat, CHAT_LIMIT_PER_USER_PER_HOUR, MAX_MESSAGE_CHARS } from "./chat-handler";
 import { scriptedLlm } from "./llm/fake";
@@ -64,6 +67,25 @@ describe("POST /api/chat", () => {
     const fb = withRetryAndFallback(limited, scriptedLlm(() => "hi from the fallback"), { sleep: async () => undefined });
     const ev2 = await events(await chat(post(token, { message: "hello there" }), t.ctx, { llm: fb }));
     expect(ev2.some((e) => e.type === "reply" && /fallback/.test(e.text))).toBe(true);
+  });
+
+  it("'order my usual' uses the caller's OWN order history (server side), never another user's", async () => {
+    const buy = async (u: User, dish: string) => {
+      await addToCart(t.ctx, u, addToCartInput.parse({ dish_id: dish }));
+      const p = await previewOrder(t.ctx, u);
+      await placeOrder(t.ctx, u, placeOrderInput.parse({ confirmation_id: p.confirmation_id }));
+    };
+    const me = await createEvalUser(t.ctx, { diet: "nonveg", city: "Bengaluru" });
+    const other = await createEvalUser(t.ctx, { diet: "nonveg", city: "Bengaluru" });
+    await buy(me.user, "D0009");
+    await buy(other.user, "D0010");
+    await buy(other.user, "D0010");
+    const noModel = scriptedLlm(() => { throw new Error("no model call expected"); });
+    const ev = await events(await chat(post(me.token, { message: "order my usual" }), t.ctx, { llm: noModel }));
+    const reply = ev.find((e) => e.type === "reply");
+    expect(reply.kind).toBe("preview");
+    expect(reply.text).toContain("Rava Upma (Regular)"); // D0009, mine
+    expect(reply.text).not.toContain("Lemon Rice"); // D0010 is the other user's
   });
 
   it("rejects empty, oversized and malformed input", async () => {

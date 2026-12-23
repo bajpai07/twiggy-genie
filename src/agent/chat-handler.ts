@@ -7,7 +7,8 @@ import { handleMcp } from "../adapters/mcp";
 import { handle, json, readJson, requireUser } from "../adapters/http";
 import { ServiceError } from "../policy/errors";
 import { publicProfile } from "../services/auth";
-import type { Ctx } from "../services/context";
+import type { Ctx, User } from "../services/context";
+import { listOrders } from "../services/orders";
 import { clientKey, hitRateLimit } from "../services/rate-limit";
 import { type AgentEvent, runTurn } from "./agent";
 import { createLlmFromEnv } from "./llm/config";
@@ -22,7 +23,7 @@ export const MAX_MESSAGE_CHARS = 1000;
 export const MAX_TOKENS_PER_CALL = 1024;
 export const MAX_TOKENS_PER_TURN = 20_000;
 
-export type ChatDeps = { llm?: LlmClient; model?: string; history?: (ctx: Ctx, userId: string) => Promise<PastOrder[]> };
+export type ChatDeps = { llm?: LlmClient; model?: string; history?: (ctx: Ctx, user: User) => Promise<PastOrder[]> };
 
 function parseSession(raw: unknown): Session {
   if (raw === undefined || raw === null) return newSession();
@@ -39,6 +40,12 @@ export function friendlyError(e: unknown): { type: "error"; code: string; messag
   if (e instanceof LlmError && e.status === 429) return { type: "error", code: "LLM_RATE_LIMITED", message: "The assistant is very busy right now (the AI model hit its rate limit). Nothing was changed - please try again in a minute." };
   if (e instanceof LlmError || e instanceof TypeError) return { type: "error", code: "LLM_UNAVAILABLE", message: "The assistant could not reach its AI model. Nothing was changed - please try again." };
   return { type: "error", code: "AGENT_ERROR", message: "Something went wrong on our side. Nothing was changed - please try again." };
+}
+
+/** The user's own past orders (the token's user, never a parameter), used for "your usual" and the suggestions. */
+export async function loadHistory(ctx: Ctx, user: User): Promise<PastOrder[]> {
+  const { orders } = await listOrders(ctx, user, 30);
+  return orders.map((o) => ({ order_id: o.order_id, restaurant: o.restaurant, items: o.items, total: o.total, placed_at: o.placed_at, cancelled: o.cancelled }));
 }
 
 export function chat(req: Request, ctx: Ctx, deps: ChatDeps = {}): Promise<Response> {
@@ -66,7 +73,7 @@ export function chat(req: Request, ctx: Ctx, deps: ChatDeps = {}): Promise<Respo
     }
     const token = req.headers.get("authorization")!.slice(7).trim();
     const mcp = await connectMcp({ url: "http://internal/mcp", token, fetch: ((u: string, init: RequestInit) => handleMcp(new Request(u, init), ctx)) as unknown as typeof fetch });
-    const history = (await deps.history?.(ctx, user.id)) ?? [];
+    const history = await (deps.history ?? loadHistory)(ctx, user);
     const profile = publicProfile(user) as Profile;
 
     const enc = new TextEncoder();

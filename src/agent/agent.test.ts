@@ -597,3 +597,46 @@ describe("language and instrumentation", () => {
     expect(done[0]).toMatchObject({ name: "add_to_cart", ok: true, source: "model" });
   });
 });
+
+describe("G2: preference memory from the user's own past orders", () => {
+  const past = (dish = A, times = 2, cancelled = false) => Array.from({ length: times }, (_, i) => ({ order_id: `ord_${i}`, restaurant: { id: R1, name: rest(R1).name }, items: [{ dish_id: dish.id, name: dish.name, quantity: 1, unit_price: dish.price }], total: dish.price, placed_at: new Date().toISOString(), cancelled }));
+
+  it("'order my usual' adds the most frequent past dish and shows a preview that says it is the usual; no model call, still needs a yes", async () => {
+    const h = await makeAgentHarness(ctx);
+    h.history = [...past(A, 3), ...past(dishesOf(R1)[1]!, 1)] as typeof h.history;
+    const r = await h.say(noModel(), "order my usual");
+    expect(r.kind).toBe("preview");
+    expect(r.reply).toMatch(/your usual/i);
+    expect(r.reply).toContain(A.name);
+    expect((await cartOf(h)).map((i) => i.dish_id)).toEqual([A.id]);
+    expect(toolNames(r)).not.toContain("place_order");
+    const yes = await h.say(noModel(), "yes");
+    expect(yes.kind).toBe("placed");
+  });
+
+  it("cancelled orders do not make a usual, and with no history the agent asks one question instead of guessing", async () => {
+    const h = await makeAgentHarness(ctx);
+    h.history = past(A, 4, true) as typeof h.history;
+    const r = await h.say(steps([[{ name: "ask_user", arguments: { question: "What would you like?" } }]]), "order my usual");
+    expect(await cartOf(h)).toEqual([]);
+    expect(r.run.tools.some((t) => t.name === "add_to_cart")).toBe(false);
+  });
+
+  it("a usual that is no longer allowed (allergy added later) is not ordered: the verifier/server refuses and the model explains", async () => {
+    const withAllergen = DISHES.find((d) => d.restaurant_id === R1 && d.allergens.length > 0)!;
+    const h = await makeAgentHarness(ctx, { allergens: [withAllergen.allergens[0]!] });
+    h.history = past(withAllergen, 3) as typeof h.history;
+    const r = await h.say(talk("Sorry, that is not safe for your allergy. Want something else?"), "my usual please");
+    expect(await cartOf(h)).toEqual([]);
+    expect(r.kind).toBe("text");
+    expect(r.session.phase).toBe("browsing");
+  });
+
+  it("the usual goes into the model's system prompt too", async () => {
+    const h = await makeAgentHarness(ctx);
+    h.history = past(A, 2) as typeof h.history;
+    let sys = "";
+    await h.say(scriptedLlm((req) => { sys = req.system; return "ok"; }), "order an idli sambar");
+    expect(sys).toContain(A.name);
+  });
+});

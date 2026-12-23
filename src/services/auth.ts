@@ -1,6 +1,6 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { apiTokens, users } from "../db/schema";
+import { apiTokens, confirmations, users } from "../db/schema";
 import { normaliseAllergens } from "../policy/allergens";
 import { normaliseCity } from "../policy/cities";
 import { normaliseDiet } from "../policy/diet";
@@ -20,6 +20,17 @@ export const signupInput = z.object({
   address_lng: z.number().min(-180).max(180).optional(),
   default_budget: z.number().int().positive().optional(),
 });
+/** PATCH /api/me: every field optional, at least one required. null clears address and budget. Same strict rules as signup. */
+export const profilePatchInput = z.object({
+  city: z.string().min(1).optional(),
+  diet: z.string().min(1).optional(),
+  allergens: z.array(z.string()).optional(),
+  address: z.string().max(300).nullable().optional(),
+  address_lat: z.number().min(-90).max(90).nullable().optional(),
+  address_lng: z.number().min(-180).max(180).nullable().optional(),
+  default_budget: z.number().int().positive().nullable().optional(),
+}).strict().refine((v) => Object.keys(v).length > 0, { message: "send at least one field to change" });
+
 export const loginInput = z.object({ email: z.string().email(), password: z.string().min(1) });
 
 export type PublicProfile = {
@@ -82,6 +93,44 @@ export async function signup(ctx: Ctx, raw: z.infer<typeof signupInput>) {
     .returning();
   if (!user) throw new Error("user insert failed");
   return { user, token: await issueToken(ctx, user.id, "signup") };
+}
+
+/**
+ * Edits the caller's own profile (the user comes from the token, never from the body). Any open confirmation is voided: a summary the
+ * user saw under the old diet, allergens or address must never be placeable after the change.
+ */
+export async function updateProfile(ctx: Ctx, user: User, raw: z.infer<typeof profilePatchInput>) {
+  const set: Partial<typeof users.$inferInsert> = {};
+  if (raw.diet !== undefined) {
+    const diet = normaliseDiet(raw.diet);
+    if (!diet) throw new ServiceError("INVALID_INPUT", `Unknown diet '${raw.diet}'`, { field: "diet" });
+    set.diet = diet;
+  }
+  if (raw.city !== undefined) {
+    const city = normaliseCity(raw.city);
+    if (!city) throw new ServiceError("INVALID_INPUT", `Unknown city '${raw.city}'`, { field: "city" });
+    set.city = city;
+  }
+  if (raw.allergens !== undefined) {
+    const al = normaliseAllergens(raw.allergens);
+    if (al.needsClarification) throw new ServiceError("INVALID_INPUT", "Unknown allergen(s); ask the user what they mean", { field: "allergens", unknown: al.unknown });
+    set.allergens = al.allergens;
+    set.unknownAllergens = [];
+  }
+  if (raw.address !== undefined) { set.address = raw.address?.trim() || null; if (!raw.address) { set.addressLat = null; set.addressLng = null; } }
+  if (raw.address_lat !== undefined) set.addressLat = raw.address_lat;
+  if (raw.address_lng !== undefined) set.addressLng = raw.address_lng;
+  if (raw.default_budget !== undefined) set.defaultBudget = raw.default_budget;
+  const lat = "addressLat" in set ? set.addressLat : user.addressLat;
+  const lng = "addressLng" in set ? set.addressLng : user.addressLng;
+  if ((lat == null) !== (lng == null)) throw new ServiceError("INVALID_INPUT", "address_lat and address_lng go together", { field: "address_lat" });
+
+  return ctx.db.transaction(async (tx) => {
+    const [updated] = await tx.update(users).set(set).where(eq(users.id, user.id)).returning();
+    if (!updated) throw new ServiceError("UNAUTHORIZED", "User no longer exists");
+    await tx.update(confirmations).set({ usedAt: ctx.now() }).where(and(eq(confirmations.userId, user.id), isNull(confirmations.usedAt)));
+    return updated;
+  });
 }
 
 // Valid-shaped hash so a missing user costs the same scrypt time as a wrong password.

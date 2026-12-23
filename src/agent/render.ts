@@ -16,7 +16,7 @@ export type PreviewView = {
   highValue: boolean;
   alternatives: { name: string; restaurant: string; price: number; rating: number }[];
   /** why the summary is being shown again ("expired", "cart_changed", "edited") */
-  note?: "expired" | "cart_changed" | "edited";
+  note?: "expired" | "cart_changed" | "edited" | "usual";
   budgetWarning?: { budget: number; total: number };
   unknownAllergenWarning?: string;
   dropped?: string[];
@@ -29,6 +29,7 @@ export function renderPreview(v: PreviewView): string {
   const lines: string[] = [];
   if (v.note === "expired") lines.push(hi ? "Pichla confirmation expire ho gaya tha, isliye summary naya bana diya." : "That confirmation expired, so I refreshed the summary.");
   if (v.note === "cart_changed") lines.push(hi ? "Cart badal gaya, isliye summary dobara bana diya." : "Your cart changed, so here is the updated summary.");
+  if (v.note === "usual") lines.push(hi ? "Aapka usual order (pichle orders ke hisaab se):" : "Your usual (from your past orders):");
   lines.push(hi ? `${v.restaurant} se aapka order:` : `Here is your order from ${v.restaurant}:`);
   for (const i of v.items) lines.push(`- ${i.quantity} x ${i.name} - ${inr(i.line_total)}`);
   lines.push(hi ? `Total: ${inr(v.total)} | ETA ~${v.eta.total} min (prep ${v.eta.prep} + travel ${v.eta.travel})` : `Total: ${inr(v.total)} | ETA ~${v.eta.total} min (prep ${v.eta.prep} + travel ${v.eta.travel})`);

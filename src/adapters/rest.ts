@@ -3,11 +3,11 @@
  * service -> shape the response. No business rules live here. Next route files just forward to these,
  * which is also what lets the tests call them directly with an injected context.
  */
-import { createEvalUser, loginInput, login, publicProfile, signup, signupInput } from "../services/auth";
+import { createEvalUser, loginInput, login, profilePatchInput, publicProfile, signup, signupInput, updateProfile } from "../services/auth";
 import { addToCart, addToCartInput, viewCart } from "../services/cart";
 import { getMenu, menuInput, searchInput, searchRestaurants } from "../services/catalog";
 import type { Ctx } from "../services/context";
-import { cancelOrder, orderIdInput, placeOrder, placeOrderInput, previewOrder, trackOrder } from "../services/orders";
+import { cancelOrder, listOrders, orderIdInput, placeOrder, placeOrderInput, previewOrder, trackOrder } from "../services/orders";
 import { clientKey, hitRateLimit } from "../services/rate-limit";
 import { handle, json, parseInput, readJson, readJsonLenient, requireUser } from "./http";
 
@@ -50,6 +50,20 @@ export const rest = {
 
   me: (req: Request, ctx: Ctx) =>
     handle(async () => json({ profile: publicProfile(await requireUser(req, ctx)) })),
+
+  /** Edits the caller's own profile. The body can only hold profile fields; any open confirmation is voided. */
+  mePatch: (req: Request, ctx: Ctx) =>
+    handle(async () => {
+      const user = await requireUser(req, ctx);
+      return json({ profile: publicProfile(await updateProfile(ctx, user, parseInput(profilePatchInput, await readJson(req)))) });
+    }),
+
+  meOrders: (req: Request, ctx: Ctx) =>
+    handle(async () => {
+      const user = await requireUser(req, ctx);
+      const limit = Number(new URL(req.url).searchParams.get("limit") ?? 20);
+      return json(await listOrders(ctx, user, Number.isFinite(limit) ? limit : 20));
+    }),
 
   search: (req: Request, ctx: Ctx) =>
     handle(async () => {

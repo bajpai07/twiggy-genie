@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { cartItems, carts, confirmations, orderItems, orders, restaurants } from "../db/schema";
 import { checkBudget, MAX_ORDER_TOTAL_INR } from "../policy/budget";
@@ -222,6 +222,13 @@ async function ownOrder(db: Db, user: User, orderId: string, lock = false) {
   // Same error for "missing" and "someone else's": never reveal that another user's order exists.
   if (!o) throw new ServiceError("NOT_FOUND", `Order ${orderId} not found`);
   return o;
+}
+
+/** The caller's own orders, newest first. The user id is the token's; there is no way to ask for someone else's. */
+export async function listOrders(ctx: Ctx, user: User, limit = 20) {
+  const rows = await ctx.db.select().from(orders).where(eq(orders.userId, user.id)).orderBy(desc(orders.placedAt)).limit(Math.min(Math.max(limit, 1), 100));
+  const views = await Promise.all(rows.map((o) => orderView(ctx, ctx.db, o)));
+  return { orders: views.map((v) => ({ ...v, cancelled: v.status === "CANCELLED" })) };
 }
 
 export async function trackOrder(ctx: Ctx, user: User, input: OrderIdInput) {
