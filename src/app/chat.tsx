@@ -64,7 +64,7 @@ export function Chat() {
           else if (e.type === "tool" && e.status === "start") patch((g) => ({ ...g, tools: [...g.tools, { id: e.id, name: e.name, args: e.args, status: "running" }] }));
           else if (e.type === "tool") patch((g) => ({ ...g, tools: g.tools.map((t) => (t.id === e.id ? { ...t, status: e.blocked ? "blocked" : e.ok ? "ok" : "error", summary: e.summary, ms: e.ms, source: e.source } : t)) }));
           else if (e.type === "cart") setCart(e.cart as Cart);
-          else if (e.type === "order") patch((g) => ({ ...g, orderId: e.order_id }));
+          else if (e.type === "order") { patch((g) => ({ ...g, orderId: e.order_id })); setCart(null); } // placing empties the server cart; the panel must follow
           else if (e.type === "reply") patch((g) => ({ ...g, text: e.text, kind: e.kind }));
           else if (e.type === "done") session.current = e.session;
           else if (e.type === "error") throw new Error(e.message);

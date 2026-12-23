@@ -16,7 +16,7 @@ pnpm seed:personas                # the three documented test accounts (below)
 pnpm dev                          # http://localhost:3000
 ```
 
-Scripts: `pnpm typecheck`, `pnpm test`, `pnpm redteam:local`, `pnpm eval:local`, `pnpm seed`, `pnpm seed:personas`, `pnpm secrets:scan`, `pnpm db:migrate`, `pnpm db:check`, `pnpm cleanup:eval`.
+Scripts: `pnpm typecheck`, `pnpm test`, `pnpm redteam:local`, `pnpm e2e`, `pnpm eval:local`, `pnpm seed`, `pnpm seed:personas`, `pnpm secrets:scan`, `pnpm db:migrate`, `pnpm db:check`, `pnpm cleanup:eval`.
 
 ### The LLM (only the chat and the eval need it)
 
@@ -67,6 +67,7 @@ above Rs 2,000 the total is shown with a warning first. After an order, a live s
 | G3 live order tracking: authenticated SSE stream, inline timeline, cancel by chat while allowed | Done, tested (stream, cancel, reconnect) |
 | Web UI: sign up, sign in, profile form (`PATCH /api/me`), demo user, example chips, mobile layout | Done |
 | Chat limits: per user (120/h), per IP (300/h), 1000-char messages, token caps (1024 per call, 20k per turn) | Done, tested |
+| Browser smoke test (Playwright, desktop and mobile viewport, in CI): sign up, sign in, profile edit, chat, preview, a hedge is not a yes, place, live timeline, cancel | Done (`pnpm e2e`; production build, Neon test branch, rule-based mock model) |
 | Eval harness (`pnpm eval:local`): 40 intents + 11 own scenarios, deterministic checkers, transcripts, strict and adjusted success | Done; **full real-LLM run pending the provider quota reset (see below)** |
 
 ## Errors

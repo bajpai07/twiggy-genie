@@ -151,6 +151,14 @@ describe("retry and fallback", () => {
   });
 });
 
+describe("the mock provider (browser smoke test only)", () => {
+  it("needs the explicit switch and never runs on Vercel", () => {
+    expect(() => createLlmFromEnv({ LLM_PROVIDER: "mock" })).toThrowError(/smoke test/);
+    expect(() => createLlmFromEnv({ LLM_PROVIDER: "mock", E2E_MOCK_LLM: "1", VERCEL: "1" })).toThrowError(/smoke test/);
+    expect(createLlmFromEnv({ LLM_PROVIDER: "mock", E2E_MOCK_LLM: "1" }).info.provider).toBe("mock");
+  });
+});
+
 describe("config from env (keys never come from code)", () => {
   it("names the missing env var", () => {
     expect(() => createLlmFromEnv({})).toThrowError(/LLM_PROVIDER/);

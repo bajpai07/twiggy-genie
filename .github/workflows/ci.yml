@@ -28,3 +28,28 @@ jobs:
       - run: pnpm test
       - name: Red-team suite (embedded server on PGlite, controllable clock)
         run: pnpm redteam:local
+
+  e2e:
+    # Browser smoke test: signup, login, profile edit, chat, order, status timeline, cancel, on the production build,
+    # the Neon TEST branch and the rule-based mock model (no LLM key, no quota).
+    needs: verify
+    if: ${{ vars.SKIP_E2E != '1' }}
+    runs-on: ubuntu-latest
+    env:
+      TEST_DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm build
+      - run: pnpm e2e:run
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-results
+          path: test-results/

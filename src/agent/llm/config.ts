@@ -1,4 +1,5 @@
 import { anthropicClient } from "./anthropic";
+import { mockLlm } from "./mock";
 import { openAiClient } from "./openai";
 import { type RetryOptions, withRetryAndFallback } from "./retry";
 import { type LlmClient, MissingLlmConfigError } from "./types";
@@ -48,6 +49,11 @@ export type LlmInfo = { provider: string; model: string; fallbackModel: string |
 
 /** The one LLM the app and the eval script use: LLM_PROVIDER / LLM_MODEL, optional LLM_FALLBACK_MODEL, 429 retry built in. */
 export function createLlmFromEnv(env: Env = process.env, opts: { fetch?: typeof fetch; retry?: RetryOptions } = {}): { client: LlmClient; info: LlmInfo } {
+  if (env.LLM_PROVIDER?.trim().toLowerCase() === "mock") {
+    // test-only: never on Vercel, never without the explicit switch
+    if (env.E2E_MOCK_LLM !== "1" || env.VERCEL) throw new MissingLlmConfigError("LLM_PROVIDER=mock is only for the browser smoke test (E2E_MOCK_LLM=1, not on Vercel).", "LLM_PROVIDER");
+    return { client: mockLlm(), info: { provider: "mock", model: "mock", fallbackModel: null } };
+  }
   const provider = resolveProvider(env);
   const model = env.LLM_MODEL?.trim() || DEFAULT_MODEL[provider];
   if (!model) throw new MissingLlmConfigError(`LLM_MODEL is not set (needed for LLM_PROVIDER=${provider}).`, "LLM_MODEL");

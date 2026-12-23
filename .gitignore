@@ -16,3 +16,7 @@ Thumbs.db
 npm-debug.log*
 pnpm-debug.log*
 eval-results/
+
+# playwright
+test-results/
+playwright-report/
