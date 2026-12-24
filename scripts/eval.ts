@@ -88,9 +88,11 @@ async function main() {
   // --subset final: the pre-registered selection (data/eval-subset.json: seeded, stratified, plus our Hinglish intents and S1-S11).
   // No --subset: everything in the dataset (the optional full run).
   let only = opt("only")?.split(",");
+  // our Hinglish intents (ids 101-105, no clash with the dataset) are available to --only as well, not just to --subset final
+  const hinglish = JSON.parse(readFileSync("data/intents-hinglish.json", "utf8")) as Intent[];
+  if (opt("subset") === "final" || only?.some((id) => hinglish.some((h) => String(h.id) === id))) intents.push(...hinglish);
   if (opt("subset") === "final") {
     const sub = JSON.parse(readFileSync("data/eval-subset.json", "utf8"));
-    intents.push(...(JSON.parse(readFileSync("data/intents-hinglish.json", "utf8")) as Intent[]));
     only ??= [...sub.intents, ...sub.hinglish_intents, ...sub.scenarios].map(String);
   }
   const wanted = (id: string) => !only || only.includes(id);
