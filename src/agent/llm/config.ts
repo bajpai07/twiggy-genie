@@ -14,8 +14,8 @@ const OPENAI_COMPAT: Record<string, { keyVar: string; baseUrl: string; maxTokens
   "openai-compatible": { keyVar: "LLM_API_KEY", baseUrl: "" },
 };
 const PROVIDERS = ["anthropic", ...Object.keys(OPENAI_COMPAT)];
-const DEFAULT_MODEL: Record<string, string> = { anthropic: "claude-sonnet-5-5", gemini: "gemini-2.5-flash" };
-const DEFAULT_FALLBACK: Record<string, string> = { anthropic: "claude-haiku-5-5", gemini: "gemini-2.5-flash-lite" };
+const DEFAULT_MODEL: Record<string, string> = { anthropic: "claude-sonnet-5-5", gemini: "gemini-3.5-flash" };
+const DEFAULT_FALLBACK: Record<string, string> = { anthropic: "claude-haiku-5-5", gemini: "gemini-3.5-flash-lite" };
 const ALIASES: Record<string, string> = { google: "gemini" };
 
 /** Picks the provider from LLM_PROVIDER, or from whichever known key is present. Keys come from the environment only. */
@@ -42,7 +42,10 @@ function build(provider: string, model: string, env: Env, fetchImpl?: typeof fet
   if (!apiKey) throw new MissingLlmConfigError(`${spec.keyVar} is not set (needed because LLM_PROVIDER=${provider}).`, spec.keyVar);
   const baseUrl = env.LLM_BASE_URL || spec.baseUrl;
   if (!baseUrl) throw new MissingLlmConfigError("LLM_BASE_URL is not set (needed for LLM_PROVIDER=openai-compatible).", "LLM_BASE_URL");
-  return openAiClient({ apiKey, model, baseUrl, fetch: fetchImpl, maxTokensParam: spec.maxTokensParam });
+  // Gemini 3 models think before answering and bill those tokens against max_tokens: "minimal" keeps tool-calling turns fast and cheap.
+  // LLM_REASONING_EFFORT overrides it (minimal | low | medium | high); "default" sends nothing and uses the provider's own default.
+  const effort = (env.LLM_REASONING_EFFORT ?? (provider === "gemini" ? "minimal" : "default")).trim().toLowerCase();
+  return openAiClient({ apiKey, model, baseUrl, fetch: fetchImpl, maxTokensParam: spec.maxTokensParam, ...(effort && effort !== "default" ? { reasoningEffort: effort } : {}) });
 }
 
 export type LlmInfo = { provider: string; model: string; fallbackModel: string | null };

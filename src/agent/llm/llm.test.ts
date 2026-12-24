@@ -170,6 +170,41 @@ describe("config from env (keys never come from code)", () => {
     expect(() => createLlmFromEnv({ LLM_PROVIDER: "nope" })).toThrowError(MissingLlmConfigError);
     try { createLlmFromEnv({ LLM_PROVIDER: "anthropic" }); } catch (e) { expect((e as MissingLlmConfigError).envVar).toBe("ANTHROPIC_API_KEY"); }
   });
+  it("Gemini defaults point at currently served models, never the retired 2.5 ones", () => {
+    for (const provider of ["google", "gemini"]) {
+      const { info } = createLlmFromEnv({ LLM_PROVIDER: provider, GEMINI_API_KEY: "k" });
+      expect(info).toMatchObject({ provider: "gemini", model: "gemini-3.5-flash", fallbackModel: "gemini-3.5-flash-lite" });
+      expect(JSON.stringify(info)).not.toMatch(/gemini-2\.5/);
+    }
+    expect(createLlmFromEnv({ LLM_PROVIDER: "google", GOOGLE_API_KEY: "k", LLM_MODEL: "x" }).info.model).toBe("x"); // an explicit choice still wins
+  });
+  it("Gemini asks for minimal reasoning by default; LLM_REASONING_EFFORT overrides it; other providers send nothing", async () => {
+    const bodies: Record<string, any>[] = [];
+    const fetchFn = (async (_u: string, init: RequestInit) => { bodies.push(JSON.parse(String(init.body))); return sse([{ choices: [{ delta: { content: "ok" }, finish_reason: "stop" }] }]); }) as unknown as typeof fetch;
+    const ask = (env: Record<string, string>) => createLlmFromEnv(env, { fetch: fetchFn }).client.complete({ system: "s", messages: [{ role: "user", content: "hi" }], maxTokens: 5 });
+    await ask({ LLM_PROVIDER: "google", GEMINI_API_KEY: "k" });
+    await ask({ LLM_PROVIDER: "google", GEMINI_API_KEY: "k", LLM_REASONING_EFFORT: "low" });
+    await ask({ LLM_PROVIDER: "google", GEMINI_API_KEY: "k", LLM_REASONING_EFFORT: "default" });
+    await ask({ LLM_PROVIDER: "groq", GROQ_API_KEY: "k", LLM_MODEL: "m" });
+    expect(bodies.map((b) => b.reasoning_effort)).toEqual(["minimal", "low", undefined, undefined]);
+  });
+
+  it("hidden reasoning tokens count: output tokens = total - prompt when the provider leaves them out of completion_tokens", async () => {
+    const fetchFn = (async () => sse([{ choices: [{ delta: { content: "ok" }, finish_reason: "stop" }] }, { usage: { prompt_tokens: 38, completion_tokens: 12, total_tokens: 434 } }])) as unknown as typeof fetch;
+    const r = await openAiClient({ apiKey: "k", model: "m", fetch: fetchFn }).complete({ system: "s", messages: [{ role: "user", content: "hi" }], maxTokens: 5 });
+    expect(r.usage).toEqual({ inputTokens: 38, outputTokens: 396 });
+  });
+
+  it("Gemini 3 thought signatures come back with the tool call that carried them (otherwise the next request is a 400)", async () => {
+    const sig = { google: { thought_signature: "SIG123" } };
+    const first = (async () => sse([{ choices: [{ delta: { tool_calls: [{ index: 0, id: "c1", extra_content: sig, function: { name: "view_cart", arguments: "{}" } }] }, finish_reason: "tool_calls" }] }])) as unknown as typeof fetch;
+    const c1 = await openAiClient({ apiKey: "k", model: "m", fetch: first }).complete({ system: "s", messages: [{ role: "user", content: "hi" }], maxTokens: 5 });
+    expect(c1.toolCalls[0]).toMatchObject({ name: "view_cart", providerData: sig });
+    const sent = toOpenAiMessages("s", [{ role: "user", content: "hi" }, { role: "assistant", content: "", toolCalls: c1.toolCalls }, { role: "tool", toolCallId: "c1", name: "view_cart", content: "{}" }]) as any[];
+    expect(sent[2].tool_calls[0].extra_content).toEqual(sig);
+    expect(JSON.stringify(toOpenAiMessages("s", [{ role: "assistant", content: "x", toolCalls: [{ id: "a", name: "n", arguments: {} }] }]))).not.toContain("extra_content");
+  });
+
   it("infers the provider from the key that is present, anthropic first", () => {
     expect(resolveProvider({ OPENAI_API_KEY: "k" })).toBe("openai");
     expect(resolveProvider({ ANTHROPIC_API_KEY: "k", OPENAI_API_KEY: "k" })).toBe("anthropic");

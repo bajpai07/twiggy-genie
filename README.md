@@ -25,8 +25,8 @@ Everything except the chat reply works without a key (REST, MCP, tests, red-team
 | Variable | Meaning |
 |---|---|
 | `LLM_PROVIDER` | `anthropic`, `openai`, `openrouter`, `groq`, `google` (Gemini) or `openai-compatible` |
-| `LLM_MODEL` | model id, e.g. `openai/gpt-oss-120b` (groq), `gemini-2.5-flash` (google), `claude-sonnet-5-5` (anthropic) |
-| `LLM_FALLBACK_MODEL` | optional second model, tried FIRST when the primary is rate limited or failing (default: `claude-haiku-5-5` / `gemini-2.5-flash-lite`) |
+| `LLM_MODEL` | model id, e.g. `openai/gpt-oss-120b` (groq), `gemini-3.5-flash` (google), `claude-sonnet-5-5` (anthropic) |
+| `LLM_FALLBACK_MODEL` | optional second model, tried FIRST when the primary is rate limited or failing (default: `claude-haiku-5-5` / `gemini-3.5-flash-lite`) |
 | key | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY` (or `GOOGLE_API_KEY`), or `LLM_API_KEY` + `LLM_BASE_URL` |
 | `LLM_PRICE_IN_PER_M`, `LLM_PRICE_OUT_PER_M` | optional USD per million tokens for the cost estimate |
 

@@ -117,6 +117,17 @@ describe("place_order gate", () => {
     expect(r.reply).toMatch(/what would you like/i);
   });
 
+  it("a greeting is answered in code with one question and options: no model call, no tool, no cart", async () => {
+    for (const hi of ["hello", "Hi!", "namaste", "good evening"]) {
+      const h = await makeAgentHarness(ctx, { diet: "veg" });
+      const r = await h.say(noModel(), hi);
+      expect(r.kind, hi).toBe("question");
+      expect(r.run.llmCalls, hi).toHaveLength(0);
+      expect(r.run.tools, hi).toHaveLength(0);
+      expect(countQuestions(r.reply), hi).toBe(1);
+    }
+  });
+
   it("a second 'yes' after the order is placed does not order again", async () => {
     const { h } = await withPreview();
     await h.say(noModel(), "yes");

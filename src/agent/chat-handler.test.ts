@@ -59,7 +59,7 @@ describe("POST /api/chat", () => {
   it("a turn that outlives its deadline ends with an error event telling the user to check their orders", async () => {
     const { token } = await createEvalUser(t.ctx, {});
     const hung = { model: "p", complete: () => new Promise<never>(() => undefined) };
-    const ev = await events(await chat(post(token, { message: "hello there" }), t.ctx, { llm: hung, deadlineMs: 50 }));
+    const ev = await events(await chat(post(token, { message: "order a paneer biryani" }), t.ctx, { llm: hung, deadlineMs: 50 }));
     expect(ev.at(-1)).toMatchObject({ type: "error", code: "TURN_TIMEOUT" });
     expect(ev.at(-1).message).toMatch(/check your orders/i);
     expect(ev.some((e) => e.type === "done")).toBe(false);
@@ -68,13 +68,13 @@ describe("POST /api/chat", () => {
   it("a rate-limited model gives a friendly error event, not a crash; the fallback model is used first", async () => {
     const { token } = await createEvalUser(t.ctx, {});
     const limited = { model: "p", complete: async () => { throw new LlmError("LLM HTTP 429: secret-ish provider text", 429); } };
-    const res = await chat(post(token, { message: "hello there" }), t.ctx, { llm: withRetryAndFallback(limited, null, { maxRetries: 1, sleep: async () => undefined }) });
+    const res = await chat(post(token, { message: "order a paneer biryani" }), t.ctx, { llm: withRetryAndFallback(limited, null, { maxRetries: 1, sleep: async () => undefined }) });
     expect(res.status).toBe(200);
     const ev = await events(res);
     expect(ev.at(-1)).toMatchObject({ type: "error", code: "LLM_RATE_LIMITED" });
     expect(JSON.stringify(ev)).not.toContain("secret-ish");
     const fb = withRetryAndFallback(limited, scriptedLlm(() => "hi from the fallback"), { sleep: async () => undefined });
-    const ev2 = await events(await chat(post(token, { message: "hello there" }), t.ctx, { llm: fb }));
+    const ev2 = await events(await chat(post(token, { message: "order a paneer biryani" }), t.ctx, { llm: fb }));
     expect(ev2.some((e) => e.type === "reply" && /fallback/.test(e.text))).toBe(true);
   });
 

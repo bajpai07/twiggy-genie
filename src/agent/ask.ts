@@ -34,8 +34,12 @@ const TARGET = new RegExp(`\\b(${TARGET_WORDS.join("|").replace(/ /g, "\\s")})\\
 export function isTargetless(text: string): boolean {
   const t = text.trim();
   if (!t) return false;
+  if (SMALL_TALK.test(t)) return true; // a greeting names nothing to order: ask what they want, never invent an order
   return VAGUE.test(t) && !TARGET.test(t) && !ABOUT_ORDER.test(t);
 }
+
+/** Greetings, thanks and "what can you do": the whole message, nothing else. */
+const SMALL_TALK = /^\s*(?:hi+|hello+|hey+(?:\s+there)?|hi\s+there|hello\s+there|hola|yo|namaste|namaskar|good\s+(?:morning|afternoon|evening|night)|howdy|sup|thanks?(?:\s+a\s+lot)?|thank\s+you|thx|test(?:ing)?|help|who\s+are\s+you|what\s+can\s+you\s+do)\s*[!.?]*\s*$/i;
 
 const REFERENCE = /^\s*(?:(?:please\s+)?(?:make\s+(?:it|that|this)|change\s+(?:it|that)\s+to|set\s+(?:it|that)\s+to|add\s+(?:one\s+|1\s+)?more|one\s+more|another(?:\s+one)?|same(?:\s+again)?|the\s+same|that\s+one|this\s+one|remove\s+(?:it|that|this)|delete\s+(?:it|that)|cancel\s+that|swap\s+(?:it|that)|make\s+that|double\s+(?:it|that)|twice|thrice)|(?:isko|ise|usko|use)\s+\w+|(?:do|teen|ek|2|3|two|three)\s*(?:kar\s*do|karo|kardo)?)\b/i;
 

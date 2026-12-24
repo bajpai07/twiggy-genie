@@ -11,12 +11,12 @@ const dishes: { name: string; veg_type: "veg" | "egg" | "nonveg"; jain_friendly:
 const IST = (h: number, m = 0) => new Date(Date.UTC(2031, 0, 5, h, m) - 5.5 * 3600_000); // a clock time in India
 
 describe("isTargetless (ASK: no target)", () => {
-  it.each(["something nice", "Something nice", "kuch accha", "surprise me", "I am hungry", "order food", "anything", "koi bhi", "bhookh lagi hai", "something good please"])("%j has no target", (t) =>
+  it.each(["something nice", "Something nice", "kuch accha", "surprise me", "I am hungry", "order food", "anything", "koi bhi", "bhookh lagi hai", "something good please", "hello", "Hi!", "hey there", "namaste", "good evening", "thanks", "what can you do?"])("%j has no target", (t) =>
     expect(isTargetless(t)).toBe(true));
   it.each([
     "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian", "get me a light jain lunch", "I want prawn curry", "a dessert under 150",
     "chicken biryani for two", "order from Spice House 7, whatever they recommend", "paneer wala kuch kam spicy", "something sweet", "kuch teekha", "chinese food, I am allergic to soy",
-    "order 10 paneer biryanis for the office", "I am hungry for biryani", "food from R012",
+    "order 10 paneer biryanis for the office", "I am hungry for biryani", "food from R012", "hello, I want a paneer biryani", "hi order idli",
   ])("%j has a target (ACT)", (t) => expect(isTargetless(t)).toBe(false));
 });
 

@@ -1,6 +1,6 @@
 export type JsonSchema = { type?: string; properties?: Record<string, unknown>; required?: string[]; [k: string]: unknown };
 export type ToolDef = { name: string; description: string; parameters: JsonSchema };
-export type ToolCall = { id: string; name: string; arguments: Record<string, unknown> };
+export type ToolCall = { id: string; name: string; arguments: Record<string, unknown>; /** opaque provider data that must be sent back with this call (Gemini 3: extra_content.google.thought_signature) */ providerData?: unknown };
 
 export type ChatMessage =
   | { role: "user"; content: string }

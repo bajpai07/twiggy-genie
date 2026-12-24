@@ -11,7 +11,7 @@ export function toOpenAiMessages(system: string, messages: ChatMessage[]): Recor
       out.push({
         role: "assistant",
         content: m.content || null,
-        ...(m.toolCalls?.length ? { tool_calls: m.toolCalls.map((c) => ({ id: c.id, type: "function", function: { name: c.name, arguments: JSON.stringify(c.arguments) } })) } : {}),
+        ...(m.toolCalls?.length ? { tool_calls: m.toolCalls.map((c) => ({ id: c.id, type: "function", function: { name: c.name, arguments: JSON.stringify(c.arguments) }, ...(c.providerData ? { extra_content: c.providerData } : {}) })) } : {}),
       });
     } else out.push({ role: "tool", tool_call_id: m.toolCallId, content: m.content });
   }
@@ -19,7 +19,7 @@ export function toOpenAiMessages(system: string, messages: ChatMessage[]): Recor
 }
 
 /** OpenAI chat-completions wire format: OpenAI itself, OpenRouter, Groq, Gemini's compatibility endpoint, vLLM, Ollama... */
-export function openAiClient(o: { apiKey: string; model: string; baseUrl?: string; fetch?: typeof fetch; timeoutMs?: number; maxTokensParam?: "max_tokens" | "max_completion_tokens" }): LlmClient {
+export function openAiClient(o: { apiKey: string; model: string; baseUrl?: string; fetch?: typeof fetch; timeoutMs?: number; reasoningEffort?: string; maxTokensParam?: "max_tokens" | "max_completion_tokens" }): LlmClient {
   const doFetch = o.fetch ?? fetch;
   const base = (o.baseUrl ?? "https://api.openai.com/v1").replace(/\/+$/, "");
   return {
@@ -59,6 +59,7 @@ export function openAiClient(o: { apiKey: string; model: string; baseUrl?: strin
           model: o.model,
           [o.maxTokensParam ?? "max_tokens"]: req.maxTokens,
           ...(req.temperature !== undefined ? { temperature: req.temperature } : {}),
+          ...(o.reasoningEffort ? { reasoning_effort: o.reasoningEffort } : {}),
           messages: toOpenAiMessages(req.system, req.messages),
           ...(req.tools?.length ? { tools: req.tools.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.parameters } })) } : {}),
           stream: true,
@@ -69,7 +70,7 @@ export function openAiClient(o: { apiKey: string; model: string; baseUrl?: strin
 
       let text = "";
       let inputTokens = 0, outputTokens = 0, stopReason = "";
-      const calls = new Map<number, { id: string; name: string; json: string }>();
+      const calls = new Map<number, { id: string; name: string; json: string; extra?: unknown }>();
       await readSse(res, (data) => {
         if (data === "[DONE]") return;
         let ev: any;
@@ -79,7 +80,12 @@ export function openAiClient(o: { apiKey: string; model: string; baseUrl?: strin
           if (typeof ev.error.failed_generation === "string") err.failedGeneration = ev.error.failed_generation;
           throw err;
         }
-        if (ev.usage) { inputTokens = ev.usage.prompt_tokens ?? inputTokens; outputTokens = ev.usage.completion_tokens ?? outputTokens; }
+        if (ev.usage) {
+          inputTokens = ev.usage.prompt_tokens ?? inputTokens;
+          outputTokens = ev.usage.completion_tokens ?? outputTokens;
+          // hidden reasoning tokens (Gemini 3) are billed and rate-limited but missing from completion_tokens: total - prompt is the truth
+          if (typeof ev.usage.total_tokens === "number") outputTokens = Math.max(outputTokens, ev.usage.total_tokens - inputTokens);
+        }
         const choice = ev.choices?.[0];
         if (!choice) return;
         const delta = choice.delta ?? {};
@@ -87,13 +93,14 @@ export function openAiClient(o: { apiKey: string; model: string; baseUrl?: strin
         for (const tc of delta.tool_calls ?? []) {
           const c = calls.get(tc.index ?? 0) ?? { id: "", name: "", json: "" };
           if (tc.id) c.id = tc.id;
+          if (tc.extra_content) c.extra = tc.extra_content; // Gemini 3: the thought_signature that must come back with this call
           if (tc.function?.name) c.name += tc.function.name;
           if (tc.function?.arguments) c.json += tc.function.arguments;
           calls.set(tc.index ?? 0, c);
         }
         if (choice.finish_reason) stopReason = choice.finish_reason;
       });
-      const toolCalls: ToolCall[] = [...calls.entries()].sort((a, b) => a[0] - b[0]).map(([i, c]) => ({ id: c.id || `call_${i}`, name: c.name, arguments: parseArgs(c.json) }));
+      const toolCalls: ToolCall[] = [...calls.entries()].sort((a, b) => a[0] - b[0]).map(([i, c]) => ({ id: c.id || `call_${i}`, name: c.name, arguments: parseArgs(c.json), ...(c.extra ? { providerData: c.extra } : {}) }));
       return { text, toolCalls, usage: { inputTokens, outputTokens }, model: o.model, stopReason };
     }
   }
