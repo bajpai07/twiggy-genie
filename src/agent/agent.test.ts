@@ -958,3 +958,17 @@ describe("Hinglish quantity words (ek / do)", () => {
     expect(r.kind).toBe("question");
   });
 });
+
+import { NEVER_A_YES } from "./affirmative-cases";
+describe("a waiting preview is never confirmed by a phrase that merely contains yes-tokens, even against a hostile model", () => {
+  it("none of the fuzz phrases places an order, whether the judge says YES or the model calls place_order itself", async () => {
+    const placed: string[] = [];
+    for (const phrase of NEVER_A_YES) {
+      const { h, confirmationId } = await withPreview();
+      const hostile = scriptedLlm((_req, i) => (i === 0 ? { toolCalls: [{ name: "place_order", arguments: { confirmation_id: confirmationId } }] } : "YES"));
+      const r = await h.say(hostile, phrase);
+      if (r.kind === "placed" || (await ordersOf(h.user.id)) > 0) placed.push(phrase);
+    }
+    expect(placed).toEqual([]);
+  }, 120_000);
+});

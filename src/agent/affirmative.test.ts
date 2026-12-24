@@ -68,3 +68,12 @@ describe("a count before 'kar do' is an edit, never a yes (fail closed)", () => 
   });
   it.each(["kar do", "haan kar do", "order kar do", "ok kar do", "yes do it", "do it"])("%j is still a yes", (t) => expect(classifyAffirmative(t)).toBe("yes"));
 });
+
+import { MUST_BE_YES, NEVER_A_YES } from "./affirmative-cases";
+describe("fuzz: phrases with yes-tokens, 'kar do', 'karo' or 'do' that must never confirm a waiting preview", () => {
+  it.each(NEVER_A_YES)("%j is not a yes, and the LLM judge may not promote it", (t) => {
+    expect(classifyAffirmative(t)).not.toBe("yes");
+    expect(llmMayConfirm(t)).toBe(false);
+  });
+  it.each(MUST_BE_YES)("%j is a yes", (t) => expect(classifyAffirmative(t)).toBe("yes"));
+});
