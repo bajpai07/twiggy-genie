@@ -50,3 +50,12 @@ describe("language", () => {
     expect(nextLanguage("en", "haan kar do")).toBe("hinglish");
   });
 });
+
+describe("Hinglish detection on longer orders", () => {
+  it("a long Hinglish order (a verb plus postpositions around English dish and restaurant names) is Hinglish; plain English stays English", () => {
+    expect(detectLanguage("Chaat Hub 1 se ek Lemon Rice (Regular) order karo")).toBe("hinglish");
+    expect(detectLanguage("Spice Junction 13 se do Masala Dosa (Special) order karo")).toBe("hinglish");
+    expect(detectLanguage("please order one lemon rice from Chaat Hub 1 for me")).toBe("en");
+    expect(detectLanguage("can you do one thing for me and show the menu of Chaat Hub 1")).toBe("en");
+  });
+});

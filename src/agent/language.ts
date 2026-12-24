@@ -17,7 +17,7 @@ export function detectLanguage(text: string): Lang {
   const words = text.toLowerCase().replace(/[^a-z\s]/g, " ").split(/\s+/).filter(Boolean);
   const strong = words.filter((w) => HINGLISH.has(w) && !WEAK.has(w)).length;
   const weak = words.filter((w) => WEAK.has(w)).length;
-  if (strong >= 2 || (strong >= 1 && weak >= 1 && words.length <= 8) || (strong >= 1 && words.length <= 3)) return "hinglish";
+  if (strong >= 2 || (strong >= 1 && weak >= 2) || (strong >= 1 && weak >= 1 && words.length <= 8) || (strong >= 1 && words.length <= 3)) return "hinglish";
   return "en";
 }
 
