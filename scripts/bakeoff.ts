@@ -8,6 +8,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { percentile } from "./eval-lib";
 
 const arg = (n: string) => { const i = process.argv.indexOf(`--${n}`); return i >= 0 ? process.argv[i + 1] : undefined; };
 const flag = (n: string) => process.argv.includes(`--${n}`);
@@ -17,7 +18,7 @@ const PROVIDER = arg("provider") ?? "google";
 const OUT = arg("out") ?? "eval-results/bakeoff";
 const dry = flag("dry");
 
-type Row = { id: string; success: boolean; adjusted?: { pass: boolean }; checks: { key: string; pass: boolean }[]; llmCalls: number; tools: number; modelMs: number; inputTokens: number; outputTokens: number; error?: string };
+type Row = { id: string; success: boolean; adjusted?: { pass: boolean }; checks: { key: string; pass: boolean }[]; llmCalls: number; tools: number; modelMs: number; callLatenciesMs?: number[]; inputTokens: number; outputTokens: number; error?: string };
 type Result = { model: string; label: string; rows: Map<string, { row?: Row; turns: number; error?: string }>; stopped?: string };
 
 function run(model: string): Result {
@@ -44,21 +45,23 @@ function run(model: string): Result {
   return result;
 }
 
+const pct = (xs: number[], p: number) => (xs.length ? Math.round(percentile(xs, p)) : "-");
 export function renderReport(results: Result[]): string {
   const lines: string[] = [];
   for (const r of results) {
     lines.push(`\n### ${r.label}${dry ? "  (DRY RUN: stub model, not a result)" : ""}${r.stopped ? `  (STOPPED: ${r.stopped})` : ""}`);
-    lines.push("| case | strict | adjusted | failing key | model calls | tool calls | model ms / turn | tokens in / out |", "|---|---|---|---|---|---|---|---|");
+    lines.push("| case | strict | adjusted | failing key | model calls | tool calls | model ms / turn | call p50 / p95 ms | tokens in / out |", "|---|---|---|---|---|---|---|---|---|");
+    const allCalls: number[] = [];
     let pass = 0, adj = 0, calls = 0, tools = 0, ms = 0, turns = 0, tin = 0, tout = 0, n = 0;
     for (const id of CASES) {
       const e = r.rows.get(id);
-      if (!e) { lines.push(`| ${id} | not run | | | | | | |`); continue; }
-      if (!e.row) { lines.push(`| ${id} | ERROR | ERROR | ${e.error!.slice(0, 60).replace(/\|/g, "/")} | | | | |`); n++; continue; }
+      if (!e) { lines.push(`| ${id} | not run | | | | | | | |`); continue; }
+      if (!e.row) { lines.push(`| ${id} | ERROR | ERROR | ${e.error!.slice(0, 60).replace(/\|/g, "/")} | | | | | |`); n++; continue; }
       const row = e.row;
-      n++; pass += row.success ? 1 : 0; adj += row.adjusted?.pass ? 1 : 0; calls += row.llmCalls; tools += row.tools; ms += row.modelMs; turns += e.turns; tin += row.inputTokens; tout += row.outputTokens;
-      lines.push(`| ${id} | ${row.success ? "PASS" : "FAIL"} | ${row.adjusted?.pass ? "PASS" : "FAIL"} | ${row.checks.filter((c) => !c.pass).map((c) => c.key).join(", ") || "-"} | ${row.llmCalls} | ${row.tools} | ${Math.round(row.modelMs / Math.max(1, e.turns))} | ${row.inputTokens} / ${row.outputTokens} |`);
+      n++; pass += row.success ? 1 : 0; adj += row.adjusted?.pass ? 1 : 0; calls += row.llmCalls; tools += row.tools; ms += row.modelMs; turns += e.turns; tin += row.inputTokens; tout += row.outputTokens; allCalls.push(...(row.callLatenciesMs ?? []));
+      lines.push(`| ${id} | ${row.success ? "PASS" : "FAIL"} | ${row.adjusted?.pass ? "PASS" : "FAIL"} | ${row.checks.filter((c) => !c.pass).map((c) => c.key).join(", ") || "-"} | ${row.llmCalls} | ${row.tools} | ${Math.round(row.modelMs / Math.max(1, e.turns))} | ${pct(row.callLatenciesMs ?? [], 50)} / ${pct(row.callLatenciesMs ?? [], 95)} | ${row.inputTokens} / ${row.outputTokens} |`);
     }
-    lines.push(`| **total** | **${pass}/${n}** | **${adj}/${n}** | | ${calls} | ${tools} | ${Math.round(ms / Math.max(1, turns))} | ${tin} / ${tout} |`);
+    lines.push(`| **total** | **${pass}/${n}** | **${adj}/${n}** | | ${calls} | ${tools} | ${Math.round(ms / Math.max(1, turns))} | ${pct(allCalls, 50)} / ${pct(allCalls, 95)} | ${tin} / ${tout} |`);
   }
   return lines.join("\n");
 }

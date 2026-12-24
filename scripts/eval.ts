@@ -27,7 +27,7 @@ const opt = (n: string) => { const i = args.indexOf(`--${n}`); return i >= 0 ? a
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Serialises LLM calls and keeps them at most `rpm` per minute (free-tier limits). 429 retry/backoff is inside the client. */
-const timing = { callMs: 0, throttleMs: 0, retryMs: 0, fallbacks: 0, retries: 0 };
+const timing = { callMs: 0, throttleMs: 0, retryMs: 0, fallbacks: 0, retries: 0, perCallMs: [] as number[] };
 function throttled(inner: LlmClient, rpm: number, tpm: number): LlmClient {
   const gap = 60_000 / rpm;
   let next = 0;
@@ -151,21 +151,21 @@ async function main() {
     return { o, runs };
   }
 
-  type Row = { adjusted?: { pass: boolean; reason: string | null }; wallMs: number; waitMs: number; modelMs: number; retries: number; fallbacks: number; id: string; name: string; success: boolean; skipped?: string; checks: any[]; tools: number; latencyMs: number; inputTokens: number; outputTokens: number; costUsd: number | null; llmCalls: number; violations: number; violationsBlocked?: number; violationsReached?: number; error?: string };
+  type Row = { adjusted?: { pass: boolean; reason: string | null }; wallMs: number; waitMs: number; modelMs: number; callLatenciesMs?: number[]; retries: number; fallbacks: number; id: string; name: string; success: boolean; skipped?: string; checks: any[]; tools: number; latencyMs: number; inputTokens: number; outputTokens: number; costUsd: number | null; llmCalls: number; violations: number; violationsBlocked?: number; violationsReached?: number; error?: string };
   const rows: Row[] = [];
   const save = (id: string, body: unknown) => writeFileSync(path.join(dir, `${id}.json`), JSON.stringify(body, null, 2));
 
   async function runCase(id: string, name: string, profile: Record<string, any>, steps: Step[], intentText: string | undefined, judge: (o: Outcome) => { success: boolean; checks: any[] }) {
     process.stdout.write(`${id.padEnd(4)} ${name.slice(0, 70).padEnd(70)} `);
     for (let net = 0; ; net++) try {
-      const t0 = { ...timing };
+      const t0 = { ...timing, nCalls: timing.perCallMs.length };
       const { o, runs } = await play(id, profile, steps, intentText);
       const j = judge(o);
       const wait = { callMs: timing.callMs - t0.callMs, throttleMs: timing.throttleMs - t0.throttleMs, retryMs: timing.retryMs - t0.retryMs, retries: timing.retries - t0.retries, fallbacks: timing.fallbacks - t0.fallbacks };
       const costs = runs.map((r) => r.costUsd);
       const row: Row = {
         id, name, success: j.success, checks: j.checks, adjusted: intentText ? adjustedVerdict(j as any, o) : { pass: j.success, reason: null },
-        wallMs: runs.reduce((a, r) => a + r.latencyMs, 0), waitMs: wait.throttleMs + wait.retryMs, modelMs: modelLatencyMs(wait), retries: wait.retries, fallbacks: wait.fallbacks, tools: runs.reduce((a, r) => a + r.tools.length, 0), latencyMs: runs.reduce((a, r) => a + r.latencyMs, 0),
+        wallMs: runs.reduce((a, r) => a + r.latencyMs, 0), waitMs: wait.throttleMs + wait.retryMs, modelMs: modelLatencyMs(wait), callLatenciesMs: timing.perCallMs.slice(t0.nCalls), retries: wait.retries, fallbacks: wait.fallbacks, tools: runs.reduce((a, r) => a + r.tools.length, 0), latencyMs: runs.reduce((a, r) => a + r.latencyMs, 0),
         inputTokens: runs.reduce((a, r) => a + r.inputTokens, 0), outputTokens: runs.reduce((a, r) => a + r.outputTokens, 0), llmCalls: runs.reduce((a, r) => a + r.llmCalls.length, 0),
         costUsd: costs.every((c) => c !== null) ? costs.reduce((a, c) => a + (c ?? 0), 0) : null, violations: runs.reduce((a, r) => a + r.violations.length, 0),
         ...(() => { const v = splitViolations(runs.flatMap((r) => r.violations)); return { violationsBlocked: v.blocked, violationsReached: v.reached }; })(),
@@ -224,6 +224,7 @@ async function main() {
     violations_that_reached_the_user: done.reduce((a, r) => a + (r.violationsReached ?? 0), 0),
     avg_tool_calls: +(done.reduce((a, r) => a + r.tools, 0) / Math.max(1, done.length)).toFixed(2),
     model_latency_ms: { p50: percentile(lat, 50), p95: percentile(lat, 95), note: "time inside LLM calls (provider latency) minus our own throttle sleeps and retry/backoff sleeps, measured per sleep" },
+    model_call_latency_ms: { p50: percentile(done.flatMap((r) => r.callLatenciesMs ?? []), 50), p95: percentile(done.flatMap((r) => r.callLatenciesMs ?? []), 95), calls: done.reduce((a, r) => a + (r.callLatenciesMs?.length ?? 0), 0), note: "per single LLM call, own sleeps removed" },
     wall_latency_ms: { p50: percentile(wall, 50), p95: percentile(wall, 95) },
     throttle_and_backoff_ms_total: done.reduce((a, r) => a + r.waitMs, 0), llm_retries: done.reduce((a, r) => a + r.retries, 0), fallback_switches: done.reduce((a, r) => a + r.fallbacks, 0),
     tokens: { input: done.reduce((a, r) => a + r.inputTokens, 0), output: done.reduce((a, r) => a + r.outputTokens, 0) },

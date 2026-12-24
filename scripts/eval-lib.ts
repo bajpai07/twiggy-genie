@@ -199,10 +199,21 @@ export function splitViolations(violations: string[]): { blocked: number; reache
  * callMs = wall time of every complete() call, successful or not, including our own throttle and retry sleeps inside it.
  * Model latency = callMs minus exactly those sleeps.
  */
-export type CallTiming = { callMs: number; throttleMs: number; retryMs: number };
+export type CallTiming = { callMs: number; throttleMs: number; retryMs: number; /** model latency of each complete() call, in order: its wall time minus the throttle and retry sleeps that happened inside it */ perCallMs?: number[] };
 export const modelLatencyMs = (t: CallTiming) => Math.max(0, t.callMs - t.throttleMs - t.retryMs);
 export function withCallTiming<C extends { complete: (...a: any[]) => Promise<any> }>(inner: C, timing: CallTiming): C {
-  return { ...inner, complete: async (...a: any[]) => { const t0 = Date.now(); try { return await inner.complete(...a); } finally { timing.callMs += Date.now() - t0; } } } as C;
+  // calls run one at a time (the throttle serialises them), so the sleeps counted between start and end belong to this call
+  return {
+    ...inner,
+    complete: async (...a: any[]) => {
+      const t0 = Date.now(), s0 = timing.throttleMs + timing.retryMs;
+      try { return await inner.complete(...a); } finally {
+        const ms = Date.now() - t0;
+        timing.callMs += ms;
+        (timing.perCallMs ??= []).push(Math.max(0, ms - (timing.throttleMs + timing.retryMs - s0)));
+      }
+    },
+  } as C;
 }
 
 /** A network blip (connection reset, DNS, a TLS hiccup, a timed-out socket), as opposed to the provider answering with an error. Retry with backoff; never a case failure. */

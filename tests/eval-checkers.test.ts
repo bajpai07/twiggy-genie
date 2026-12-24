@@ -129,3 +129,22 @@ describe("transient network errors", () => {
     expect(isTransientNetworkError(null)).toBe(false);
   });
 });
+
+describe("per-call model latency", () => {
+  it("each call's latency is its wall time minus only the sleeps inside that call", async () => {
+    const timing: { callMs: number; throttleMs: number; retryMs: number; perCallMs?: number[] } = { callMs: 0, throttleMs: 0, retryMs: 0 };
+    let n = 0;
+    const inner = { model: "m", complete: async () => {
+      await new Promise((r) => setTimeout(r, 40));
+      if (n++ === 1) { timing.throttleMs += 25; await new Promise((r) => setTimeout(r, 25)); } // a throttle sleep inside the second call only
+      return "ok";
+    } };
+    const c = withCallTiming(inner, timing);
+    await c.complete(); await c.complete(); await c.complete();
+    const [a, b, d] = timing.perCallMs!;
+    expect(timing.perCallMs).toHaveLength(3);
+    expect(b!).toBeLessThan(60); // ~40 ms of model time, not ~65 ms
+    expect(Math.abs(a! - b!)).toBeLessThan(20);
+    expect(Math.abs(a! - d!)).toBeLessThan(20);
+  });
+});
