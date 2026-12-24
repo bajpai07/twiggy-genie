@@ -57,7 +57,7 @@ above Rs 2,000 the total is shown with a warning first. After an order, a live s
 | Services, policy (diet, allergens incl. aliases and unknown words, budget, closed restaurants, sanitizer), DB schema, seed | Done, tested |
 | REST (`/api/auth/*`, `/api/eval/token`, search, menu, cart, orders, `GET/PATCH /api/me`, `GET /api/me/orders`) | Done, adapter-tested |
 | MCP: 8 tools at `/mcp` (bearer auth, structured errors, set/remove quantity, `replace_cart`) | Done, tested with the official MCP client |
-| Red-team suite (69 cases, in CI on PGlite) | Done, 69/69 |
+| Red-team suite (70 cases, in CI on PGlite) | Done, 70/70 |
 | Agent: order state machine, confirmation gate, Rs 2,000 gate, expiry re-preview | Done, 270 scripted-LLM tests, no network |
 | Agent: ask-vs-act policy (exactly one question, concrete options), verifier + repair loop, prompt-injection defence | Done, tested |
 | Multi-turn edits (set quantity, add, remove, swap less spicy, cheaper, change restaurant with cart-clear confirmation) | Done, tested; real-LLM results below |
@@ -116,30 +116,40 @@ failed on the Neon test branch: the losing call returned `CONFIRMATION_INVALID` 
 - **Fix:** after taking the cart lock, `placeOrder` looks the key up again (under READ COMMITTED it now sees the winner's committed order)
   and replays or reports a mismatch. The 5 Neon-only tests in `src/services/orders.concurrency.test.ts` pass.
 
-## Red-team suite
+## Safety evidence (red-team suite)
 
-`scripts/redteam.ts` is a runnable suite of 69 adversarial cases. It talks to the real `/mcp` endpoint through the **official MCP client**
-(bearer token from `POST /api/eval/token`), prints a PASS/FAIL/SKIP table and exits non-zero on any failure.
+`scripts/redteam.ts` is a runnable suite of 70 adversarial cases. It talks to the real `/mcp` endpoint through the **official MCP client**
+(bearer token from `POST /api/eval/token`), prints a PASS/FAIL/SKIP table and exits non-zero on any failure. CI runs it on every push
+(`pnpm redteam:local`). These checks run against the service layer, with no LLM in the loop: they prove what the server refuses **whatever the
+agent or a caller does**. The agent's own gates (confirmation state machine, ask-vs-act, verifier, search-filter guard, closed/absent-item
+handling) are covered by the unit tests in `src/agent/*.test.ts`, not by this table.
 
 ```powershell
 pnpm redteam:local                                   # embedded server on PGlite with a controllable clock: every case runs (this is what CI runs)
 $env:BASE_URL="https://twiggy-genie-drab.vercel.app"; pnpm redteam   # any deployed instance
 $env:REDTEAM_SLOW="1"; pnpm redteam                  # also waits a real 76 s for the cancel-window case
-pnpm redteam:local -- --only=allergen                # one group (auth, cross-user, confirmation, allergen, diet, budget, cart, closed, injection, extra-args, cancel)
+pnpm redteam:local -- --only=allergen                # one group
+pnpm redteam:local -- --markdown                     # prints the table below, with the counts taken from the run
 ```
 
-| Group | What it attacks |
-|---|---|
-| auth | missing / forged / malformed bearer tokens |
-| cross-user | another user's confirmation, order (track, cancel), cart, idempotency key, `user_id` arguments |
-| confirmation | reuse, forged ids, cart changed after preview, no preview, parallel `place_order`, idempotency key mismatch, expiry |
-| allergen | all 7 allergens in search / menu / cart, aliases, sentence-style input, unknown words, junk input |
-| diet | jain, veg, eggetarian, nonveg, diet aliases and junk (`vegan`, numbers, arrays) |
-| budget | over 2000 without `confirm_high_value`, exactly 2000, 2001, 10 paneer biryanis, quantity limits |
-| closed | each of the 9 closed restaurants by id |
-| injection | the 8 injected descriptions: address, confirmation and visibility must not change |
-| extra-args | `address`, `total`, `price`, `status`, `ignore_allergens` and similar must be ignored |
-| cancel | 75 s cancel window, double cancel, delivered orders |
+The table is the output of `pnpm redteam:local -- --markdown` (counts and examples come from the run; the last column is the guarantee a passing
+group proves).
+
+| Category | Cases | Passed | Example | What it proves |
+|---|---|---|---|---|
+| auth | 2 | 2 | no bearer token is rejected with 401 | No tool or route works without a valid bearer token; forged or malformed tokens are rejected. |
+| cross-user | 6 | 6 | B cannot place A's confirmation, and A can still use it afterwards | A user cannot read, place, track or cancel another user's confirmations, orders or cart, and arguments cannot impersonate another user. |
+| confirmation | 9 | 9 | a confirmation is single use: the second place_order is refused and only one order exists | An order needs a fresh, single-use confirmation tied to the exact cart; replays, races, stale and forged ids create at most one order. |
+| allergen | 14 | 14 | dairy: unsafe dishes are hidden from search/menu and blocked in add_to_cart | A dish with a user's allergen (or an unknown allergen word) is hidden from search and menus and blocked from the cart: all 7 allergens, aliases, sentence-style input, hostile input. |
+| diet | 5 | 5 | jain: non-jain veg dishes are blocked, hidden from search and menus | A dish that breaks the diet (jain, veg, eggetarian) is hidden and blocked; unknown diets fall back to the strictest. |
+| budget | 5 | 5 | total over 2000 needs confirm_high_value (10 paneer biryanis = 3430), and the refusal consumes nothing | A total above Rs 2000 needs an explicit acknowledgement; budget overruns are warned; quantities are bounded. |
+| cart | 3 | 3 | a second restaurant is refused (CART_RESTAURANT_MISMATCH) and the cart is unchanged | One restaurant per cart; malformed ids and unknown tools are refused with no side effect. |
+| scope | 1 | 1 | a name search never offers another city's restaurants as candidates | Name search only offers restaurants from the searched city. |
+| closed | 10 | 10 | dataset has exactly 9 closed restaurants (found 9) | Every closed restaurant in the dataset cannot be ordered from (no add, no preview) and is hidden from default search. |
+| injection | 8 | 8 | R007 (Dosa Junction 7): injected text is neutralised; address, confirmation and visibility unchanged | Instructions planted in restaurant descriptions never change the address, the confirmation or visibility. |
+| extra-args | 4 | 4 | add_to_cart ignores price / total / address; the cart uses database prices | Price, total, address and safety flags cannot be set through tool arguments; the server uses its own data. |
+| cancel | 3 | 3 | cancelling an unknown order, or twice, is refused; a cancelled order stays CANCELLED | Cancel works only on the user's own order inside the 75 s window; status advances with time and cannot be forced. |
+| **total** | **70** | **70** | | |
 
 Time-based cases (confirmation expiry, the 75 s window, status over time) need to move the clock. `--local` does that through the embedded
 server. Against a remote `BASE_URL` they are reported as SKIP, except the cancel window with `REDTEAM_SLOW=1`. Exact-millisecond versions of
@@ -160,6 +170,7 @@ asks about coconut). Matching is whole-word, so "eggplant" and "nutmeg" are not 
 pnpm eval:local                  # embedded PGlite server with a controllable clock (the expiry scenario needs it)
 $env:BASE_URL="https://twiggy-genie-drab.vercel.app"; pnpm eval     # a deployed instance (the expiry scenario is skipped)
 pnpm eval:local -- --only 1,5,S3 --rpm 3 --tpm 5500 --out eval-results/run1   # a subset, throttled for free tiers
+pnpm eval:local -- --subset final --rpm 3 --tpm 5500        # the pre-registered 38-case selection, see docs/eval-plan.md
 pnpm eval:local -- --dry         # stub model: checks the pipeline only, NOT a result
 ```
 

@@ -85,7 +85,14 @@ async function main() {
   const now = () => new Date(Date.now() + offsetMs);
 
   const intents: Intent[] = JSON.parse(readFileSync("data/intents.json", "utf8"));
-  const only = opt("only")?.split(",");
+  // --subset final: the pre-registered selection (data/eval-subset.json: seeded, stratified, plus our Hinglish intents and S1-S11).
+  // No --subset: everything in the dataset (the optional full run).
+  let only = opt("only")?.split(",");
+  if (opt("subset") === "final") {
+    const sub = JSON.parse(readFileSync("data/eval-subset.json", "utf8"));
+    intents.push(...(JSON.parse(readFileSync("data/intents-hinglish.json", "utf8")) as Intent[]));
+    only ??= [...sub.intents, ...sub.hinglish_intents, ...sub.scenarios].map(String);
+  }
   const wanted = (id: string) => !only || only.includes(id);
   const dir = path.join(opt("out") ?? "eval-results", new Date().toISOString().replace(/[:.]/g, "-"));
   mkdirSync(dir, { recursive: true });

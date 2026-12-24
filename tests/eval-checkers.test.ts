@@ -93,3 +93,23 @@ describe("model latency accounting", () => {
     expect(modelLatencyMs({ callMs: 10, throttleMs: 20, retryMs: 0 })).toBe(0); // never negative
   });
 });
+
+import { readFileSync } from "node:fs";
+import { selectSubset } from "../scripts/eval-subset";
+describe("final eval subset", () => {
+  const intents = JSON.parse(readFileSync("data/intents.json", "utf8")) as { id: number; text: string; profile: { city: string } }[];
+  it("is deterministic and matches the committed data/eval-subset.json", () => {
+    expect(selectSubset(intents)).toEqual(selectSubset(intents));
+    expect(JSON.parse(readFileSync("data/eval-subset.json", "utf8")).intents).toEqual(selectSubset(intents));
+  });
+  it("covers every unique prompt type, all six cities, and stays within 25-30 intents with the Hinglish ones", () => {
+    const ids = selectSubset(intents);
+    const byId = new Map(intents.map((i) => [i.id, i]));
+    expect(new Set(ids.map((i) => byId.get(i)!.text))).toEqual(new Set(intents.map((i) => i.text)));
+    expect(new Set(ids.map((i) => byId.get(i)!.profile.city)).size).toBe(6);
+    const hinglish = JSON.parse(readFileSync("data/intents-hinglish.json", "utf8")).length;
+    expect(ids.length + hinglish).toBeGreaterThanOrEqual(25);
+    expect(ids.length + hinglish).toBeLessThanOrEqual(30);
+    expect(selectSubset(intents, 1)).not.toEqual(ids); // the seed matters
+  });
+});

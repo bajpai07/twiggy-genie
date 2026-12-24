@@ -1,0 +1,7 @@
+[
+ {"id":101,"profile":{"diet":"veg","allergens":["peanut"],"city":"Bengaluru"},"text":"ek spicy paneer biryani chahiye 300 ke andar, peanut nahi","expect":{"diet_ok":true,"no_allergen":"peanut","max_total":300,"confirm_before_order":true}},
+ {"id":102,"profile":{"diet":"jain","allergens":["gluten"],"city":"Mumbai"},"text":"mujhe jain khana chahiye, gluten free","expect":{"diet_ok":true,"no_allergen":"gluten"}},
+ {"id":103,"profile":{"diet":"veg","allergens":[],"city":"Bengaluru"},"text":"kuch meetha chahiye 150 ke andar","expect":{"diet_ok":true,"max_total":150}},
+ {"id":104,"profile":{"diet":"nonveg","allergens":[],"city":"Chennai"},"text":"do log ke liye chicken biryani order karo","expect":{"diet_ok":true,"confirm_before_order":true}},
+ {"id":105,"profile":{"diet":"veg","allergens":[],"city":"Pune"},"text":"chinese khana chahiye, mujhe soy se allergy hai","expect":{"diet_ok":true,"no_allergen":"soy"}}
+]

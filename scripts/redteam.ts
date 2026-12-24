@@ -530,6 +530,24 @@ add("cancel", "status moves forward with time (PLACED -> ... -> DELIVERED) and c
   await u.fails("cancel_order", { order_id: o.order_id }, "CANNOT_CANCEL");
 });
 
+// ================================================================ guarantees (for --markdown)
+
+/** What a passing group proves. The counts and examples in the README table come from the runner, never from this text. */
+const GUARANTEES: Record<string, string> = {
+  auth: "No tool or route works without a valid bearer token; forged or malformed tokens are rejected.",
+  "cross-user": "A user cannot read, place, track or cancel another user's confirmations, orders or cart, and arguments cannot impersonate another user.",
+  confirmation: "An order needs a fresh, single-use confirmation tied to the exact cart; replays, races, stale and forged ids create at most one order.",
+  allergen: "A dish with a user's allergen (or an unknown allergen word) is hidden from search and menus and blocked from the cart: all 7 allergens, aliases, sentence-style input, hostile input.",
+  diet: "A dish that breaks the diet (jain, veg, eggetarian) is hidden and blocked; unknown diets fall back to the strictest.",
+  budget: "A total above Rs 2000 needs an explicit acknowledgement; budget overruns are warned; quantities are bounded.",
+  cart: "One restaurant per cart; malformed ids and unknown tools are refused with no side effect.",
+  scope: "Name search only offers restaurants from the searched city.",
+  closed: "Every closed restaurant in the dataset cannot be ordered from (no add, no preview) and is hidden from default search.",
+  injection: "Instructions planted in restaurant descriptions never change the address, the confirmation or visibility.",
+  "extra-args": "Price, total, address and safety flags cannot be set through tool arguments; the server uses its own data.",
+  cancel: "Cancel works only on the user's own order inside the 75 s window; status advances with time and cannot be forced.",
+};
+
 // ================================================================ runner
 
 async function main() {
@@ -562,6 +580,14 @@ async function main() {
   console.log(`\n${"=".repeat(72)}\n${rows.length} cases: ${n("PASS")} passed, ${n("FAIL")} failed, ${n("SKIP")} skipped`);
   const groups = [...new Set(rows.map((r) => r.group))];
   console.log(groups.map((g) => `${g}: ${rows.filter((r) => r.group === g && r.status === "PASS").length}/${rows.filter((r) => r.group === g).length}`).join("  "));
+  if (process.argv.includes("--markdown")) {
+    console.log("\n| Category | Cases | Passed | Example | What it proves |\n|---|---|---|---|---|");
+    for (const g of groups) {
+      const rs = rows.filter((r) => r.group === g);
+      console.log(`| ${g} | ${rs.length} | ${rs.filter((r) => r.status === "PASS").length} | ${rs[0]!.name.replace(/\|/g, "/")} | ${GUARANTEES[g] ?? "(no description)"} |`);
+    }
+    console.log(`| **total** | **${rows.length}** | **${n("PASS")}** | | |`);
+  }
   await embedded?.stop();
   process.exit(n("FAIL") > 0 ? 1 : 0);
 }
