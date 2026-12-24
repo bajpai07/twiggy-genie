@@ -25,6 +25,8 @@ export const MAX_TOKENS_PER_TURN = 20_000;
 
 /** The route's maxDuration is 60 s; the turn gets less, so we can still tell the client when it ran out of time. */
 export const TURN_DEADLINE_MS = 50_000;
+/** One provider attempt in the chat path. A call that hangs is cut here (and retried / sent to the fallback) instead of eating the turn. */
+export const CHAT_CALL_TIMEOUT_MS = 20_000;
 export type ChatDeps = { llm?: LlmClient; model?: string; history?: (ctx: Ctx, user: User) => Promise<PastOrder[]>; deadlineMs?: number };
 class TurnTimeoutError extends Error {}
 
@@ -66,7 +68,7 @@ export function chat(req: Request, ctx: Ctx, deps: ChatDeps = {}): Promise<Respo
     let llm = deps.llm;
     if (!llm) {
       try {
-        llm = createLlmFromEnv().client;
+        llm = createLlmFromEnv(process.env, { callTimeoutMs: CHAT_CALL_TIMEOUT_MS }).client;
       } catch (e) {
         if (e instanceof MissingLlmConfigError) {
           return json({ error: { code: "LLM_NOT_CONFIGURED", message: e.message, details: { env: e.envVar } } }, 503);
@@ -85,10 +87,11 @@ export function chat(req: Request, ctx: Ctx, deps: ChatDeps = {}): Promise<Respo
         let closed = false;
         const send = (o: unknown) => { if (!closed) controller.enqueue(enc.encode(JSON.stringify(o) + "\n")); };
         let timer: ReturnType<typeof setTimeout> | undefined;
-        const deadline = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new TurnTimeoutError()), deps.deadlineMs ?? TURN_DEADLINE_MS); });
+        const turn = new AbortController();
+        const deadline = new Promise<never>((_, reject) => { timer = setTimeout(() => { turn.abort(); reject(new TurnTimeoutError()); }, deps.deadlineMs ?? TURN_DEADLINE_MS); });
         try {
           const res = await Promise.race([deadline, runTurn(
-            { mcp, llm: llm!, profile, history, now: () => ctx.now(), onEvent: (e: AgentEvent) => send(e), maxTokensPerCall: MAX_TOKENS_PER_CALL, maxTokensPerTurn: MAX_TOKENS_PER_TURN },
+            { mcp, llm: llm!, profile, history, now: () => ctx.now(), onEvent: (e: AgentEvent) => send(e), maxTokensPerCall: MAX_TOKENS_PER_CALL, maxTokensPerTurn: MAX_TOKENS_PER_TURN, signal: turn.signal },
             session, message,
           )]);
           send({ type: "done", session: res.session, run: { steps: res.run.steps, tools: res.run.tools.length, inputTokens: res.run.inputTokens, outputTokens: res.run.outputTokens, latencyMs: res.run.latencyMs, costUsd: res.run.costUsd } });

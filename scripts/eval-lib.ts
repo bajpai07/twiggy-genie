@@ -204,3 +204,17 @@ export const modelLatencyMs = (t: CallTiming) => Math.max(0, t.callMs - t.thrott
 export function withCallTiming<C extends { complete: (...a: any[]) => Promise<any> }>(inner: C, timing: CallTiming): C {
   return { ...inner, complete: async (...a: any[]) => { const t0 = Date.now(); try { return await inner.complete(...a); } finally { timing.callMs += Date.now() - t0; } } } as C;
 }
+
+/** A network blip (connection reset, DNS, a TLS hiccup, a timed-out socket), as opposed to the provider answering with an error. Retry with backoff; never a case failure. */
+const TRANSIENT_CODES = new Set(["ECONNRESET", "ECONNREFUSED", "ETIMEDOUT", "ENOTFOUND", "EAI_AGAIN", "EPIPE", "ENETUNREACH", "EHOSTUNREACH", "SELF_SIGNED_CERT_IN_CHAIN", "UNABLE_TO_VERIFY_LEAF_SIGNATURE", "ERR_TLS_CERT_ALTNAME_INVALID", "UND_ERR_SOCKET", "UND_ERR_CONNECT_TIMEOUT", "UND_ERR_HEADERS_TIMEOUT", "UND_ERR_BODY_TIMEOUT"]);
+export function isTransientNetworkError(e: unknown): boolean {
+  const err = e as { name?: string; message?: string; code?: string; status?: number; cause?: { code?: string; message?: string } } | null;
+  if (!err) return false;
+  if (typeof err.status === "number") return err.status === 408; // the provider answered: only a timeout counts as a network problem
+  if (err.code && TRANSIENT_CODES.has(err.code)) return true;
+  if (err.cause?.code && TRANSIENT_CODES.has(err.cause.code)) return true;
+  return err.name === "TypeError" && /fetch failed|network|socket|terminated/i.test(err.message ?? "");
+}
+export class NetworkDownError extends Error {
+  constructor(readonly caseId: string) { super(`network unavailable while running case ${caseId}; the run was stopped, nothing was recorded as a failure`); }
+}

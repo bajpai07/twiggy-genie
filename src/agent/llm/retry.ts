@@ -1,4 +1,4 @@
-import { type CompleteOptions, type LlmClient, LlmError, type LlmRequest, type LlmResponse } from "./types";
+import { type CompleteOptions, type LlmClient, LlmError, TurnAbortedError, type LlmRequest, type LlmResponse } from "./types";
 
 export type RetryOptions = {
   maxRetries?: number; baseDelayMs?: number; maxDelayMs?: number;
@@ -12,6 +12,7 @@ const MALFORMED_TOOL_JSON = /failed to parse tool call|tool_use_failed|invalid t
 export const isMalformedToolJson = (e: unknown): boolean => e instanceof LlmError && MALFORMED_TOOL_JSON.test(e.message);
 
 export const retryable = (e: unknown) => {
+  if (e instanceof TurnAbortedError) return false;
   if (e instanceof LlmError) return e.status === undefined || e.status === 429 || e.status === 408 || e.status >= 500 || (e.status === 400 && MALFORMED_TOOL_JSON.test(e.message));
   return e instanceof TypeError; // fetch network failure
 };
@@ -55,6 +56,7 @@ export function withRetryAndFallback(primary: LlmClient, fallback: LlmClient | n
         const waits: number[] = [];
         for (const [i, client] of [primary, fallback].entries()) {
           if (!client) continue;
+          if (req.signal?.aborted) throw new TurnAbortedError(); // no new attempt once the turn is over
           try {
             return await once(client, req, opts, attempt, last);
           } catch (e) {
@@ -71,6 +73,7 @@ export function withRetryAndFallback(primary: LlmClient, fallback: LlmClient | n
         const waitMs = Math.min(o.maxDelayMs ?? 30_000, Math.max(250, Math.min(...waits)));
         o.onRetry?.({ model: primary.model, attempt: attempt + 1, status: last instanceof LlmError ? last.status : undefined, waitMs, reason: "retry" });
         await sleep(waitMs);
+        if (req.signal?.aborted) throw new TurnAbortedError();
       }
     },
   };

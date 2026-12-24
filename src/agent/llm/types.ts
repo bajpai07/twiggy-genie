@@ -26,6 +26,10 @@ export class LlmError extends Error {
     this.name = "LlmError";
   }
 }
+/** The turn's deadline passed while a call was in flight (or before it started). Never retried. */
+export class TurnAbortedError extends Error {
+  constructor() { super("turn aborted: deadline reached"); this.name = "TurnAbortedError"; }
+}
 export class MissingLlmConfigError extends Error {
   constructor(message: string, readonly envVar: string) {
     super(message);

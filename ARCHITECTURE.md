@@ -82,6 +82,10 @@ A rejected cart is fed back to the model with the exact reasons for up to 2 repa
 Restaurant text arrives pre-sanitised from the server with an `injection_flagged` marker; flagged descriptions are withheld from the model entirely and descriptions are dropped from model-facing search results. The delivery address comes from the profile only (the server ignores any
 address argument); instructions found in tool results are data, not commands; the system prompt says so, and the gates above do not depend on the model obeying it.
 
+### Defense in depth: a greeting that invented a preview
+
+Found while testing Gemini 3.5 live: the message "hello" produced an idli sambar preview. The ask-vs-act gate decides whether a request "has a target" by what it does NOT look like (a vague phrase), so a greeting counted as a target, the model's clarifying question was refused with ACT_INSTEAD, and the model, told to act, invented an order. That is the first layer failing. The second layer held: the model can only put things in a cart and ask for a preview; `place_order` needs the user's own explicit yes to a preview that was just shown, decided in code, so nothing was ordered and nothing was charged. Fixes: greetings, thanks and "what can you do" are now targetless and answered in code (one question with options, zero model calls); the confirmation gate stays the layer that does not depend on the gate before it. Tests pin both layers: `ask.test.ts` and "a greeting is answered in code" (layer one), and "a model that turns a chatty non-order message into a cart still cannot place it" (layer two, with the ask gate deliberately bypassed).
+
 ### Instrumentation
 
 Every turn returns a `RunRecord`: steps, LLM calls and tools (with source `model` or `agent`, and `blocked`), tokens, latency, estimated cost and policy violations. `scripts/eval.ts` aggregates them (model latency apart from throttle wait).

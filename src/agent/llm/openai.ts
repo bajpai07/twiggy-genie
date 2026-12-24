@@ -1,7 +1,7 @@
 import { httpError, parseArgs } from "./anthropic";
 import { readSse } from "./sse";
 import { repairToolCalls } from "./repair";
-import { type ChatMessage, type CompleteOptions, type LlmClient, LlmError, type LlmRequest, type LlmResponse, type ToolCall } from "./types";
+import { type ChatMessage, type CompleteOptions, type LlmClient, LlmError, type LlmRequest, type LlmResponse, type ToolCall, TurnAbortedError } from "./types";
 
 export function toOpenAiMessages(system: string, messages: ChatMessage[]): Record<string, unknown>[] {
   const out: Record<string, unknown>[] = [{ role: "system", content: system }];
@@ -44,7 +44,8 @@ export function openAiClient(o: { apiKey: string; model: string; baseUrl?: strin
     try {
       return await attemptOnce(req, opts, req.signal ? AbortSignal.any([req.signal, limit]) : limit);
     } catch (e) {
-      if (limit.aborted && !req.signal?.aborted) throw new LlmError(`LLM request timed out after ${o.timeoutMs ?? 90_000} ms`, 408);
+      if (limit.aborted && !req.signal?.aborted) throw new LlmError(`LLM request timed out after ${o.timeoutMs ?? 90_000} ms`, 408); // retryable: the next attempt may be quick
+      if (req.signal?.aborted) throw new TurnAbortedError(); // the whole turn ran out of time: nothing to retry
       throw e;
     }
   }

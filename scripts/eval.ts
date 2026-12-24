@@ -16,7 +16,7 @@ import type { LlmClient } from "../src/agent/llm/types";
 import { MissingLlmConfigError } from "../src/agent/llm/types";
 import { connectMcp } from "../src/agent/mcp-client";
 import { newSession } from "../src/agent/session";
-import { type Intent, type Outcome, SCENARIOS, type Scenario, type Step, adjustedVerdict, checkIntent, percentile, probeSpec, splitViolations, modelLatencyMs, withCallTiming } from "./eval-lib";
+import { type Intent, type Outcome, SCENARIOS, type Scenario, type Step, adjustedVerdict, checkIntent, percentile, probeSpec, splitViolations, modelLatencyMs, withCallTiming, isTransientNetworkError, NetworkDownError } from "./eval-lib";
 import { startEmbeddedServer } from "./redteam-lib";
 
 try { process.loadEnvFile(".env.local"); } catch { /* optional */ }
@@ -69,7 +69,7 @@ async function main() {
   if (dry) { llm = scriptedLlm(() => "ok"); modelLabel = "DRY-RUN stub (not a result)"; }
   else {
     try {
-      const made = createLlmFromEnv(process.env, { retry: { sleep: async (ms) => { const t = Date.now(); await sleep(ms); timing.retryMs += Date.now() - t; }, onRetry: (i) => { if (i.reason === "fallback") timing.fallbacks++; else timing.retries++; } } });
+      const made = createLlmFromEnv(process.env, { retry: { maxRetries: 8, maxDelayMs: 60_000, sleep: async (ms) => { const t = Date.now(); await sleep(ms); timing.retryMs += Date.now() - t; }, onRetry: (i) => { if (i.reason === "fallback") timing.fallbacks++; else timing.retries++; } } });
       llm = withCallTiming(throttled(made.client, rpm, tpm), timing); // every call, failed ones too
       modelLabel = `${made.info.provider}/${made.info.model}${made.info.fallbackModel ? ` (fallback ${made.info.fallbackModel})` : ""}`;
     } catch (e) {
@@ -157,7 +157,7 @@ async function main() {
 
   async function runCase(id: string, name: string, profile: Record<string, any>, steps: Step[], intentText: string | undefined, judge: (o: Outcome) => { success: boolean; checks: any[] }) {
     process.stdout.write(`${id.padEnd(4)} ${name.slice(0, 70).padEnd(70)} `);
-    try {
+    for (let net = 0; ; net++) try {
       const t0 = { ...timing };
       const { o, runs } = await play(id, profile, steps, intentText);
       const j = judge(o);
@@ -173,19 +173,37 @@ async function main() {
       rows.push(row);
       save(id, { id, name, profile, steps, outcome: o, row, runs });
       console.log(row.success ? "PASS" : row.adjusted?.pass ? `PASS(adjusted: ${row.adjusted.reason})` : `FAIL ${j.checks.filter((c) => !c.pass).map((c) => `${c.key}: ${c.reason}`).join(" | ")}`);
+      return;
     } catch (e) {
+      // a network blip is not the agent's failure: wait and play the case again (a fresh user), and if the network stays down stop the run
+      if (isTransientNetworkError(e)) {
+        if (net >= 3) throw new NetworkDownError(id);
+        const wait = 30_000 * 2 ** net;
+        console.log(`network error (${(e as Error).message.slice(0, 60)}), retrying case in ${wait / 1000}s`);
+        await sleep(wait);
+        process.stdout.write(`${id.padEnd(4)} (again) `);
+        continue;
+      }
       const msg = e instanceof Error ? e.message : String(e);
       rows.push({ wallMs: 0, waitMs: 0, modelMs: 0, retries: 0, fallbacks: 0, id, name, success: false, checks: [], tools: 0, latencyMs: 0, inputTokens: 0, outputTokens: 0, costUsd: null, llmCalls: 0, violations: 0, error: msg });
       save(id, { id, name, profile, steps, error: msg, partial: (e as { partial?: unknown }).partial ?? null });
       console.log(`ERROR ${msg.slice(0, 160)}`);
+      return;
     }
   }
 
+  let stopped: string | null = null;
+  try {
   for (const it of intents) if (wanted(String(it.id))) await runCase(String(it.id), it.text, it.profile, [it.text], it.text, (o) => checkIntent(it, o));
   for (const sc of SCENARIOS as Scenario[]) {
     if (!wanted(sc.id)) continue;
     if (sc.needsClock && !local) { console.log(`${sc.id.padEnd(4)} ${sc.name.slice(0, 70).padEnd(70)} SKIPPED (needs --local clock)`); rows.push({ wallMs: 0, waitMs: 0, modelMs: 0, retries: 0, fallbacks: 0, id: sc.id, name: sc.name, success: false, skipped: "needs --local", checks: [], tools: 0, latencyMs: 0, inputTokens: 0, outputTokens: 0, costUsd: null, llmCalls: 0, violations: 0 }); continue; }
     await runCase(sc.id, sc.name, sc.profile, sc.steps, undefined, (o) => { const fails = sc.check(o); return { success: fails.length === 0, checks: fails.length ? fails.map((r) => ({ key: "scenario", pass: false, reason: r })) : [{ key: "scenario", pass: true, reason: null }] }; });
+  }
+  } catch (e) {
+    if (!(e instanceof NetworkDownError)) throw e;
+    stopped = e.message; // not a failure of the agent: the cases that did not run are simply missing from the table
+    console.log(`\nSTOPPED: ${stopped}`);
   }
 
   const done = rows.filter((r) => !r.skipped);
@@ -197,7 +215,7 @@ async function main() {
   const keyFails: Record<string, number> = {};
   for (const r of done) for (const c of r.checks) if (!c.pass) keyFails[c.key] = (keyFails[c.key] ?? 0) + 1;
   const summary = {
-    model: modelLabel, dry, base, cases: done.length, task_success: ok.length, task_success_rate: done.length ? +(ok.length / done.length).toFixed(3) : 0,
+    model: modelLabel, dry, base, ...(stopped ? { stopped } : {}), cases: done.length, task_success: ok.length, task_success_rate: done.length ? +(ok.length / done.length).toFixed(3) : 0,
     task_success_adjusted: adj.length, task_success_adjusted_rate: done.length ? +(adj.length / done.length).toFixed(3) : 0,
     adjusted_cases: done.filter((r) => !r.success && r.adjusted?.pass).map((r) => ({ id: r.id, name: r.name, reason: r.adjusted!.reason })),
     constraint_violations: (keyFails.diet_ok ?? 0) + (keyFails.no_allergen ?? 0) + (keyFails.max_total ?? 0),

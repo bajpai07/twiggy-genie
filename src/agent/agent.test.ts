@@ -128,6 +128,20 @@ describe("place_order gate", () => {
     }
   });
 
+  it("defense in depth: a model that turns a chatty non-order message into a cart still cannot place it (the ask gate is bypassed on purpose)", async () => {
+    const h = await makeAgentHarness(ctx, { diet: "veg" });
+    // "hello, thanks" is not a bare greeting, so the ask gate treats it as having a target: layer one does not stop the model here
+    const llm = steps([
+      [{ name: "add_to_cart", arguments: { dish_id: A.id } }],
+      [{ name: "place_order", arguments: { confirmation_id: "cnf_invented_by_the_model" } }],
+    ], "Done.");
+    const r = await h.say(llm, "hello, thanks");
+    expect(await ordersOf(h.user.id)).toBe(0); // layer two: no yes from the user, no order
+    expect(r.run.tools.some((t) => t.name === "place_order" && t.ok)).toBe(false);
+    expect(r.run.violations.some((v) => v.startsWith("place_order_blocked") || v.startsWith("blocked:place_order"))).toBe(true);
+    expect(h.session.phase).not.toBe("placed");
+  });
+
   it("a second 'yes' after the order is placed does not order again", async () => {
     const { h } = await withPreview();
     await h.say(noModel(), "yes");

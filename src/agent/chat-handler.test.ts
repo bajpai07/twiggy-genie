@@ -4,7 +4,9 @@ import { addToCart, addToCartInput } from "../services/cart";
 import { placeOrder, placeOrderInput, previewOrder } from "../services/orders";
 import type { User } from "../services/context";
 import { makeTestCtx } from "../../tests/helpers/test-ctx";
-import { chat, CHAT_LIMIT_PER_USER_PER_HOUR, MAX_MESSAGE_CHARS } from "./chat-handler";
+import { CHAT_CALL_TIMEOUT_MS, chat, CHAT_LIMIT_PER_USER_PER_HOUR, MAX_MESSAGE_CHARS, TURN_DEADLINE_MS } from "./chat-handler";
+import { createLlmFromEnv } from "./llm/config";
+import { openAiClient } from "./llm/openai";
 import { scriptedLlm } from "./llm/fake";
 import { LlmError } from "./llm/types";
 import { withRetryAndFallback } from "./llm/retry";
@@ -63,6 +65,34 @@ describe("POST /api/chat", () => {
     expect(ev.at(-1)).toMatchObject({ type: "error", code: "TURN_TIMEOUT" });
     expect(ev.at(-1).message).toMatch(/check your orders/i);
     expect(ev.some((e) => e.type === "done")).toBe(false);
+  });
+
+  it("a hanging provider cannot eat the turn: each call is cut at the call limit, and the turn ends with an error event at its deadline, aborting in-flight calls", async () => {
+    const { token } = await createEvalUser(t.ctx, {});
+    let started = 0, aborted = 0;
+    const hang = ((_u: string, init: RequestInit) => new Promise((_r, rej) => { started++; init.signal!.addEventListener("abort", () => { aborted++; rej(new DOMException("aborted", "AbortError")); }); })) as unknown as typeof fetch;
+    const mk = (model: string) => openAiClient({ apiKey: "k", model, fetch: hang, timeoutMs: 60 });
+    const llm = withRetryAndFallback(mk("primary"), mk("fallback"), { sleep: async () => undefined, maxRetries: 50 });
+    const t0 = Date.now();
+    const ev = await events(await chat(post(token, { message: "order a paneer biryani" }), t.ctx, { llm, deadlineMs: 500 }));
+    const took = Date.now() - t0;
+    expect(ev.at(-1)).toMatchObject({ type: "error", code: "TURN_TIMEOUT" });
+    expect(took).toBeLessThan(500 + 400); // the deadline, not a retry loop
+    expect(started).toBeGreaterThanOrEqual(4); // calls were cut at 60 ms and retried / sent to the fallback several times first
+    await new Promise((r) => setTimeout(r, 250));
+    const settled = started;
+    await new Promise((r) => setTimeout(r, 250));
+    expect(started).toBe(settled); // nothing new starts once the turn is over
+    expect(aborted).toBe(started); // and nothing is left hanging
+  });
+
+  it("the chat path's per-call limit is far below the turn deadline; the eval driver keeps the 90 s default", async () => {
+    expect(CHAT_CALL_TIMEOUT_MS).toBeLessThanOrEqual(20_000);
+    expect(CHAT_CALL_TIMEOUT_MS * 2).toBeLessThan(TURN_DEADLINE_MS);
+    const hang = ((_u: string, init: RequestInit) => new Promise((_r, rej) => init.signal!.addEventListener("abort", () => rej(new DOMException("aborted", "AbortError"))))) as unknown as typeof fetch;
+    const { client } = createLlmFromEnv({ LLM_PROVIDER: "groq", GROQ_API_KEY: "k", LLM_MODEL: "m", LLM_FALLBACK_MODEL: "m" }, { fetch: hang, callTimeoutMs: 30, retry: { maxRetries: 0 } });
+    const err = await client.complete({ system: "s", messages: [{ role: "user", content: "x" }], maxTokens: 5 }).catch((e) => e);
+    expect(err).toMatchObject({ status: 408 });
   });
 
   it("a rate-limited model gives a friendly error event, not a crash; the fallback model is used first", async () => {

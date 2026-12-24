@@ -31,7 +31,7 @@ export function resolveProvider(env: Env): string {
   throw new MissingLlmConfigError("No LLM configured. Set LLM_PROVIDER (anthropic | openai | openrouter | groq | google | openai-compatible) and its API key, for example ANTHROPIC_API_KEY.", "LLM_PROVIDER");
 }
 
-function build(provider: string, model: string, env: Env, fetchImpl?: typeof fetch): LlmClient {
+function build(provider: string, model: string, env: Env, fetchImpl?: typeof fetch, timeoutMs?: number): LlmClient {
   if (provider === "anthropic") {
     const apiKey = env.ANTHROPIC_API_KEY;
     if (!apiKey) throw new MissingLlmConfigError("ANTHROPIC_API_KEY is not set (needed because LLM_PROVIDER=anthropic).", "ANTHROPIC_API_KEY");
@@ -45,13 +45,13 @@ function build(provider: string, model: string, env: Env, fetchImpl?: typeof fet
   // Gemini 3 models think before answering and bill those tokens against max_tokens: "minimal" keeps tool-calling turns fast and cheap.
   // LLM_REASONING_EFFORT overrides it (minimal | low | medium | high); "default" sends nothing and uses the provider's own default.
   const effort = (env.LLM_REASONING_EFFORT ?? (provider === "gemini" ? "minimal" : "default")).trim().toLowerCase();
-  return openAiClient({ apiKey, model, baseUrl, fetch: fetchImpl, maxTokensParam: spec.maxTokensParam, ...(effort && effort !== "default" ? { reasoningEffort: effort } : {}) });
+  return openAiClient({ apiKey, model, baseUrl, fetch: fetchImpl, maxTokensParam: spec.maxTokensParam, ...(timeoutMs ? { timeoutMs } : {}), ...(effort && effort !== "default" ? { reasoningEffort: effort } : {}) });
 }
 
 export type LlmInfo = { provider: string; model: string; fallbackModel: string | null };
 
 /** The one LLM the app and the eval script use: LLM_PROVIDER / LLM_MODEL, optional LLM_FALLBACK_MODEL, 429 retry built in. */
-export function createLlmFromEnv(env: Env = process.env, opts: { fetch?: typeof fetch; retry?: RetryOptions } = {}): { client: LlmClient; info: LlmInfo } {
+export function createLlmFromEnv(env: Env = process.env, opts: { fetch?: typeof fetch; retry?: RetryOptions; /** per provider attempt; default 90 s (the eval driver). The chat path passes a much smaller one. */ callTimeoutMs?: number } = {}): { client: LlmClient; info: LlmInfo } {
   if (env.LLM_PROVIDER?.trim().toLowerCase() === "mock") {
     // test-only: never on Vercel, never without the explicit switch
     if (env.E2E_MOCK_LLM !== "1" || env.VERCEL) throw new MissingLlmConfigError("LLM_PROVIDER=mock is only for the browser smoke test (E2E_MOCK_LLM=1, not on Vercel).", "LLM_PROVIDER");
@@ -61,7 +61,7 @@ export function createLlmFromEnv(env: Env = process.env, opts: { fetch?: typeof 
   const model = env.LLM_MODEL?.trim() || DEFAULT_MODEL[provider];
   if (!model) throw new MissingLlmConfigError(`LLM_MODEL is not set (needed for LLM_PROVIDER=${provider}).`, "LLM_MODEL");
   const fallbackModel = env.LLM_FALLBACK_MODEL?.trim() || DEFAULT_FALLBACK[provider] || null;
-  const primary = build(provider, model, env, opts.fetch);
-  const fallback = fallbackModel && fallbackModel !== model ? build(provider, fallbackModel, env, opts.fetch) : null;
+  const primary = build(provider, model, env, opts.fetch, opts.callTimeoutMs);
+  const fallback = fallbackModel && fallbackModel !== model ? build(provider, fallbackModel, env, opts.fetch, opts.callTimeoutMs) : null;
   return { client: withRetryAndFallback(primary, fallback, opts.retry), info: { provider, model, fallbackModel: fallback ? fallbackModel : null } };
 }

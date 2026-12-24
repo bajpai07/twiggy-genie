@@ -57,6 +57,8 @@ export type AgentDeps = {
   maxTokensPerCall?: number;
   maxTokensPerTurn?: number;
   cancelWindowSeconds?: number;
+  /** aborted when the turn's deadline passes: stops in-flight and future LLM calls (tools already running finish normally) */
+  signal?: AbortSignal;
 };
 
 export type ToolTrace = { id: string; name: string; args: unknown; ok: boolean; errorCode?: string; summary: string; ms: number; source: "model" | "agent"; blocked?: boolean; step: number };
@@ -416,7 +418,7 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
     emit({ type: "step" });
     const req: LlmRequest = {
       system: systemPrompt({ profile: effectiveProfile(), extraAllergens: s.extraAllergens, limits: s.limits, lang: s.lang, daypart: dp, usual, lastOrderId: s.lastOrderId, cartSummary: cartSummary(), notes: turnState.notes }),
-      messages: compactToolResults(s.messages), tools, maxTokens: deps.maxTokensPerCall ?? 1024, temperature: 0.2,
+      messages: compactToolResults(s.messages), tools, maxTokens: deps.maxTokensPerCall ?? 1024, temperature: 0.2, signal: deps.signal,
     };
     const t1 = Date.now();
     let resp: Awaited<ReturnType<typeof deps.llm.complete>>;

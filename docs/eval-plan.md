@@ -55,3 +55,9 @@ Per-case means come from every transcript measured so far (cases answered in cod
 Run on the primary model only (`openai/gpt-oss-120b`); letting the fallback share the load would halve the days but mixes two models in one
 table. The fallback stays on for errors. Keep 20% of the daily tokens in reserve and stop when the headers say so; the token limit is the
 binding one. The prompt trimming above saves roughly 5% of these numbers, which is inside the margin and not counted.
+
+## Model bake-off (prepared, not run)
+
+`pnpm exec tsx scripts/bakeoff.ts --rpm <n> --tpm <n>` runs S4, S6, S8, #23, #15 and #37 on `gemini-3.5-flash` and then `gemini-3.5-flash-lite`, each
+without a fallback so a number never mixes two models, and prints pass/fail (strict and adjusted), model calls, tool calls, model latency per turn
+and tokens side by side. `--dry` checks the pipeline with the stub model and spends nothing. Run it only after the provider's daily limits are known.

@@ -113,3 +113,19 @@ describe("final eval subset", () => {
     expect(selectSubset(intents, 1)).not.toEqual(ids); // the seed matters
   });
 });
+
+import { isTransientNetworkError } from "../scripts/eval-lib";
+describe("transient network errors", () => {
+  const tls = Object.assign(new TypeError("fetch failed"), { cause: { code: "SELF_SIGNED_CERT_IN_CHAIN" } });
+  it("fetch failed, resets, DNS and TLS hiccups are network blips; provider answers are not (except a timeout)", () => {
+    expect(isTransientNetworkError(new TypeError("fetch failed"))).toBe(true);
+    expect(isTransientNetworkError(tls)).toBe(true);
+    expect(isTransientNetworkError(Object.assign(new Error("x"), { code: "ECONNRESET" }))).toBe(true);
+    expect(isTransientNetworkError(Object.assign(new Error("x"), { cause: { code: "EAI_AGAIN" } }))).toBe(true);
+    expect(isTransientNetworkError(Object.assign(new Error("LLM request timed out"), { status: 408 }))).toBe(true);
+    expect(isTransientNetworkError(Object.assign(new Error("LLM HTTP 429"), { status: 429 }))).toBe(false);
+    expect(isTransientNetworkError(Object.assign(new Error("LLM HTTP 400"), { status: 400 }))).toBe(false);
+    expect(isTransientNetworkError(new Error("Failed to parse tool call arguments as JSON"))).toBe(false);
+    expect(isTransientNetworkError(null)).toBe(false);
+  });
+});
