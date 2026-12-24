@@ -191,6 +191,10 @@ The free Groq tier (`openai/gpt-oss-120b`, fallback `openai/gpt-oss-20b`) allows
 - **After the fixes**, re-runs of the failed cases: #13, #14, #16, #27, #36 and S2 pass; #5 and #6 are adjusted passes with the server's proof printed (`paneer biryani` returns 0 dishes in Pune; `Spice House 7` has no exact match). Not yet measured on the fixed code: #9, #15, #20, #21, #23, #29, #30, #34, #37, S1, S3 to S8, S10 and S11.
 - Full strict and adjusted tables, p50/p95 model latency (reported apart from throttle and backoff wait), tokens and cost will be added here after the run.
 
+### Known limitations
+
+- **Markdown and the rupee sign in model-written replies.** The prompt asks for plain text, but a model can still answer a search request with bold text, numbered lists and `₹` (seen on `gemini-3.5-flash-lite`). Replies built in code (previews, orders, refusals) never do. There is deliberately no code that rewrites the model's text, so it is shown as written. It is a style issue only: it cannot change a cart, a price or an order, which the gates and the server control.
+
 ### Failures the eval found, and the fixes (kept as real examples)
 
 1. **The model invented search filters.** For "order 10 paneer biryanis" with a default budget of Rs 400 it searched with `max_price: 40` (the budget divided by 10); for "dessert under 150" it added `min_rating: 3`. Valid dishes were hidden. Fix: a gate (`src/agent/search-guard.ts`) lets only filters the user actually stated reach the server.
