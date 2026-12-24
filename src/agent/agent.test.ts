@@ -844,3 +844,96 @@ describe("the LLM judge can never unlock place_order by accident", () => {
     expect((await h.say(noModel(), "yes")).kind).toBe("placed");
   });
 });
+
+describe("act nudge (a request with a target must not end in prose with an empty cart)", () => {
+  const nudges = (r: { run: { violations: string[] } }) => r.run.violations.filter((v) => v === "talked_instead_of_acting").length;
+  const sawNudge = (req: { messages: { role: string; content: string }[] }) => req.messages.some((m) => m.role === "user" && m.content.startsWith("[system] The user's request names something to order"));
+
+  it("fires once on a prose-only end, then the model acts and the normal preview gate follows", async () => {
+    const h = await makeAgentHarness(ctx);
+    const llm = scriptedLlm((req, i) => (i === 0 ? "Here are some options: Idli, Dosa." : sawNudge(req) && i === 1 ? { toolCalls: [{ name: "add_to_cart", arguments: { dish_id: A.id } }] } : "done"));
+    const r = await h.say(llm, "order a paneer biryani");
+    expect(nudges(r)).toBe(1);
+    expect(r.kind).toBe("preview");
+    expect(h.session.phase).toBe("awaiting_confirmation");
+    expect(await ordersOf(h.user.id)).toBe(0); // the nudge placed nothing: the user still has to say yes
+  });
+  it("never fires twice: a second prose answer ends the turn as text", async () => {
+    const h = await makeAgentHarness(ctx);
+    let calls = 0;
+    const r = await h.say(scriptedLlm(() => { calls += 1; return "I could list some dishes."; }), "order a paneer biryani");
+    expect(nudges(r)).toBe(1);
+    expect(calls).toBe(2);
+    expect(r.kind).toBe("text");
+    expect(r.reply).toBe("I could list some dishes.");
+  });
+  it("does not fire for a targetless request", async () => {
+    const h = await makeAgentHarness(ctx);
+    let calls = 0;
+    await h.say(scriptedLlm(() => { calls += 1; return "What are you in the mood for?"; }), "I am hungry");
+    expect(calls).toBe(0); // answered in code
+  });
+  it("fires once when the model asks in plain prose without ask_user; the act then follows the normal gates", async () => {
+    const h = await makeAgentHarness(ctx);
+    const llm = scriptedLlm((req, i) => (i === 0 ? "Would you like Idli or Dosa?" : sawNudge(req) && i === 1 ? { toolCalls: [{ name: "add_to_cart", arguments: { dish_id: A.id } }] } : "done"));
+    const r = await h.say(llm, "order a paneer biryani");
+    expect(nudges(r)).toBe(1);
+    expect(r.kind).toBe("preview");
+    expect(await ordersOf(h.user.id)).toBe(0);
+  });
+  it("a prose question after the nudge ends the turn as text (never twice)", async () => {
+    const h = await makeAgentHarness(ctx);
+    let calls = 0;
+    const r = await h.say(scriptedLlm(() => { calls += 1; return "Do you want veg or non-veg?"; }), "order a paneer biryani");
+    expect(calls).toBe(2);
+    expect(nudges(r)).toBe(1);
+    expect(r.kind).toBe("text");
+  });
+  it("restaurant-name candidates still ask (code question), no nudge", async () => {
+    const h = await makeAgentHarness(ctx, { city: "Hyderabad" });
+    const r = await h.say(steps([[{ name: "search_restaurants", arguments: { query: "Spice House 7" } }]], "Which one did you mean?"), "order from Spice House 7, whatever they recommend");
+    expect(r.kind).toBe("question");
+    expect(r.reply).toMatch(/did you mean/i);
+    expect(nudges(r)).toBe(0);
+  });
+  it("a budget-relaxation ask still asks (code question), no nudge", async () => {
+    const h = await makeAgentHarness(ctx, { diet: "veg" });
+    const r = await h.say(steps([[{ name: "search_restaurants", arguments: { query: "idli", max_price: TIGHT } }]], "Anything else?"), `a idli under ${TIGHT}`);
+    expect(r.session.pending?.kind).toBe("relaxation");
+    expect(nudges(r)).toBe(0);
+  });
+  it("does not fire after ask_user ran", async () => {
+    const h = await makeAgentHarness(ctx);
+    let calls = 0;
+    const r = await h.say(scriptedLlm(() => { calls += 1; return { toolCalls: [{ name: "ask_user", arguments: { question: "Which one?" } }] }; }), "order a paneer biryani");
+    expect(nudges(r)).toBe(0);
+    expect(calls).toBeLessThanOrEqual(2);
+  });
+  it("does not fire on the closed-restaurant code path", async () => {
+    const h = await makeAgentHarness(ctx, { diet: "nonveg", city: "Bengaluru" });
+    const llm = steps([[{ name: "search_restaurants", arguments: { query: rest("R013").name, open_only: true } }]], "unused");
+    const r = await h.say(llm, `order Dabeli from ${rest("R013").name}`);
+    expect(r.reply).toMatch(/is closed/);
+    expect(nudges(r)).toBe(0);
+  });
+  it("does not fire for a greeting or a bare yes (answered in code, no model call)", async () => {
+    const a = await (await makeAgentHarness(ctx)).say(noModel(), "hello");
+    const b = await (await makeAgentHarness(ctx)).say(noModel(), "yes");
+    expect(nudges(a) + nudges(b)).toBe(0);
+  });
+  it("does not fire while a preview is waiting (an edit or question about it)", async () => {
+    const { h } = await withPreview();
+    let calls = 0;
+    const r = await h.say(scriptedLlm(() => { calls += 1; return "It has 1 item."; }), "what is in it");
+    expect(nudges(r)).toBe(0);
+    expect(calls).toBe(1);
+  });
+  it("does not fire when the cart already has items, for a question about an order, or for a cancel", async () => {
+    const h = await makeAgentHarness(ctx);
+    let calls = 0;
+    const say = (t: string) => h.say(scriptedLlm(() => { calls += 1; return "Your order is on the way."; }), t);
+    const r = await say("where is my order");
+    expect(nudges(r)).toBe(0);
+    expect(calls).toBe(1);
+  });
+});

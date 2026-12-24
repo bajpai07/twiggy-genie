@@ -12,7 +12,7 @@ import { randomUUID } from "node:crypto";
 import { normaliseAllergens } from "../policy/allergens";
 import { classifyAffirmative, llmMayConfirm } from "./affirmative";
 import {
-  type Question, buildOptions, countQuestions, isContextlessReference, isTargetless, oneQuestion, questionCandidates, questionNoContext, questionNoTarget,
+  type Question, buildOptions, countQuestions, ABOUT_ORDER, isContextlessReference, isTargetless, oneQuestion, questionCandidates, questionNoContext, questionNoTarget,
   questionRelaxation, questionSwitchRestaurant, questionUnknownAllergen, usualFrom, type Relaxation,
 } from "./ask";
 import { nextLanguage } from "./language";
@@ -110,6 +110,9 @@ const MODEL_DESCRIPTIONS: Record<string, string> = {
 /** null = drop this property's description: it repeats the tool description above. */
 const MODEL_PROPERTY_NOTES: Record<string, null> = { "add_to_cart.quantity": null, "add_to_cart.mode": null };
 
+/** The one-time nudge for a turn that ended in prose on a request with a target. Pinned in prompt.test.ts. */
+export const ACT_NUDGE = "[system] The user's request names something to order, and you have not added anything to the cart. Do not answer with a list. Pick the best match (search with the stated limits, rating, then ETA), add it with add_to_cart, then call preview_order. If nothing fits, say so in one sentence.";
+
 const PSEUDO_TOOLS: ToolDef[] = [
   {
     name: "ask_user",
@@ -134,7 +137,7 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
   const run: RunRecord = {
     turn: 0, userText, reply: "", kind: "text", steps: 0, llmCalls: [], tools: [], inputTokens: 0, outputTokens: 0, latencyMs: 0, costUsd: null, violations: [], phaseAfter: s.phase,
   };
-  const turnState = { answeredPending: false, mutated: false, repairs: 0, askedByModel: 0, verdict: null as ReturnType<typeof classifyAffirmative> | "yes" | null, notes: [] as string[], step: 0, profileQuestionRejected: false, askRejected: 0, emptyNudges: 0, badJson: 0, named: null as { id: string; name: string; city?: string } | null, cartAtStart: s.cart?.items.length ?? 0 };
+  const turnState = { answeredPending: false, mutated: false, repairs: 0, askedByModel: 0, verdict: null as ReturnType<typeof classifyAffirmative> | "yes" | null, notes: [] as string[], step: 0, profileQuestionRejected: false, askRejected: 0, emptyNudges: 0, actNudges: 0, badJson: 0, named: null as { id: string; name: string; city?: string } | null, cartAtStart: s.cart?.items.length ?? 0 };
 
   s.turn += 1;
   run.turn = s.turn;
@@ -411,6 +414,10 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
   const dp = buildOptions({ diet: deps.profile.diet, now: deps.now() }).daypart;
   const cartSummary = () => (s.cart ? `${s.cart.items.map((i: any) => `${i.quantity}x ${i.name} (${i.dish_id}, Rs ${i.unit_price})`).join(", ")} from ${s.cart.restaurant?.name} (${s.cart.restaurant?.id}), total Rs ${s.cart.total}` : "empty");
   let turnTokens = 0;
+  const shouldNudgeAct = (text: string) =>
+    !isTargetless(userText) && !ABOUT_ORDER.test(userText) && !wantsCancel(userText) && !hadPreview && !turnState.answeredPending && !turnState.mutated &&
+    !s.cart?.items.length && turnState.cartAtStart === 0 && turnState.askedByModel === 0 && turnState.askRejected === 0 &&
+    text.trim() !== ""; // a prose question counts too (the model asked without ask_user: askedByModel === 0), same single nudge
 
   for (let step = 0; step < maxSteps; step++) {
     turnState.step = step;
@@ -449,6 +456,14 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
         turnState.emptyNudges += 1;
         run.violations.push("empty_model_reply");
         s.messages.push({ role: "user", content: "[system] You gave no answer. Act on the user's request with the tools (search, then add_to_cart), or reply in words. Do not return nothing." });
+        continue;
+      }
+      // One "act" nudge: a request with a target that ends in prose (a statement or a question that skipped ask_user) with an empty cart and no preview is the model
+      // talking instead of acting. It only re-prompts the model; every gate (preview, explicit yes, cart hash) stays as it was.
+      if (shouldNudgeAct(resp.text) && turnState.actNudges < 1 && turnState.emptyNudges < 1 && step < maxSteps - 1) {
+        turnState.actNudges += 1;
+        run.violations.push("talked_instead_of_acting");
+        s.messages.push({ role: "user", content: ACT_NUDGE });
         continue;
       }
       return finish({ kind: "text", text: resp.text.trim() || (s.lang === "en" ? "Sorry, I did not catch that. What would you like to eat?" : "Maaf kijiye, samajh nahi aaya. Kya khayenge?") });

@@ -18,7 +18,7 @@ export type Question = { kind: AskKind; text: string; options: string[] };
 
 const VAGUE = /\b(something|anything|kuch|koi bhi|surprise me|whatever|hungry|bhookh|bhuk|order food|get (?:me )?food|food chahiye|khana chahiye)\b/i;
 /** Questions about an order that already exists are not requests for a new dish. */
-const ABOUT_ORDER = /\b(where|status|track|kahan|kab|when|how long|eta|cancel|my order)\b/i;
+export const ABOUT_ORDER = /\b(where|status|track|kahan|kab|when|how long|eta|cancel|my order)\b/i;
 const TARGET_WORDS = [
   // dishes and dish families
   "biryani", "dosa", "idli", "vada", "upma", "paneer", "pizza", "burger", "pasta", "noodles", "rice", "thali", "paratha", "roll", "sandwich", "salad", "soup", "curry",
