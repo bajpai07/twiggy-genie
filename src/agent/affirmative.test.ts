@@ -60,3 +60,11 @@ describe("plain and Hinglish affirmatives are accepted by the deterministic rule
     for (const t of ["haan lekin ruko", "yes but wait", "ok but cheaper", "haan nahi"]) expect(llmMayConfirm(t)).toBe(false);
   });
 });
+
+describe("a count before 'kar do' is an edit, never a yes (fail closed)", () => {
+  it.each(["do kar do", "isko do kar do", "2 kar do", "teen kar do", "ek aur kar do", "do karo", "make it two"])("%j is an edit and may not be promoted by the LLM", (t) => {
+    expect(classifyAffirmative(t)).toBe("edit");
+    expect(llmMayConfirm(t)).toBe(false);
+  });
+  it.each(["kar do", "haan kar do", "order kar do", "ok kar do", "yes do it", "do it"])("%j is still a yes", (t) => expect(classifyAffirmative(t)).toBe("yes"));
+});

@@ -23,6 +23,8 @@ const YES_PHRASES = [/\bkar d(ijiye|ijiyega)\b/, /\bgo for it\b/, /\ball right\b
 
 const HEDGE = /\b(maybe|perhaps|wait|hold on|hold up|hmm+|hm+|not sure|unsure|let me think|think about|actually|however|but|though|except|only if|if |ruko|ek minute|ek min|sochta|sochti|pata nahi|shayad|lekin|par|magar|तो नहीं|रुको)\b/;
 const MODIFY = /\b(add|remove|delete|change|make it|swap|replace|instead|cheaper|less|more|extra|another|also|bigger|smaller|different|switch|edit|update|without|no more|aur|badal|badlo|hatao|nikalo|kam|zyada|jyada|sasta|bhi)\b/;
+/** "do kar do", "isko 2 kar do", "teen karo": a count before "kar do" is "make it N", an edit, not the yes in "kar do". */
+const QUANTITY_EDIT = /\b(?:ek|do|teen|char|chaar|paanch|panch|chhe|saat|aath|nau|das|one|two|three|four|five|\d+)\s+(?:kar\s*do|kardo|karo|kar\s*dijiye)\b/;
 const QUESTION = /\?|\b(what|which|how|why|when|where|who|is it|are they|does|do you|can you|could you|will it|kya|kitna|kab|kaun|kahan|kaise|kyun|kitne)\b/;
 const NO = /^(no|nope|nah|na|nahi|nahin|nai|not now|never mind|nevermind|cancel|cancel it|stop|dont|don't|do not|abort|mat karo|nahi chahiye|रहने दो|नहीं)\b/;
 
@@ -35,7 +37,7 @@ export function classifyAffirmative(text: string): Verdict {
   if (NO.test(t) && !/^(no problem|no worries)\b/.test(t)) return "no";
   if (QUESTION.test(t)) return "edit"; // a question is never a yes: answer it, then ask again
   if (HEDGE.test(t)) return "edit";
-  if (MODIFY.test(t)) return "edit";
+  if (MODIFY.test(t) || QUANTITY_EDIT.test(t)) return "edit";
   const words = t.split(" ");
   if (words.length > 8) return "unclear";
   const allVocab = words.every((w) => YES_WORDS.has(w));
@@ -48,5 +50,5 @@ export function classifyAffirmative(text: string): Verdict {
 /** Only these shapes may be promoted from "unclear" to "yes" by the LLM fallback: short and free of hedges. */
 export function llmMayConfirm(text: string): boolean {
   const t = normalise(text);
-  return t.length > 0 && t.split(" ").length <= 6 && !QUESTION.test(t) && !HEDGE.test(t) && !MODIFY.test(t) && !NO.test(t) && !NEGATION_ANYWHERE.test(t);
+  return t.length > 0 && t.split(" ").length <= 6 && !QUESTION.test(t) && !HEDGE.test(t) && !MODIFY.test(t) && !QUANTITY_EDIT.test(t) && !NO.test(t) && !NEGATION_ANYWHERE.test(t);
 }

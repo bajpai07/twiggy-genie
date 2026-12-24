@@ -22,7 +22,7 @@ describe("isTargetless (ASK: no target)", () => {
 
 describe("isContextlessReference (ASK: reference with no context)", () => {
   const empty = { cartItems: 0, shownDishes: 0, hasHistory: false };
-  it.each(["make it two", "Make it 2", "add one more", "another one", "same again", "remove it", "make that three", "isko do kar do", "twice"])("%j with nothing to refer to -> ask", (t) =>
+  it.each(["make it two", "Make it 2", "add one more", "another one", "same again", "remove it", "make that three", "isko do kar do", "do kar do", "twice"])("%j with nothing to refer to -> ask", (t) =>
     expect(isContextlessReference(t, empty)).toBe(true));
   it("with a cart, or dishes just shown, the reference has context -> act", () => {
     expect(isContextlessReference("make it two", { ...empty, cartItems: 1 })).toBe(false);
@@ -34,6 +34,12 @@ describe("isContextlessReference (ASK: reference with no context)", () => {
   });
   it("ordinary requests are not references", () => {
     for (const t of ["chicken biryani for two", "order a paneer biryani", "I want two dosas"]) expect(isContextlessReference(t, empty)).toBe(false);
+  });
+  it("a Hinglish quantity word before a named dish is an order (target present), not a reference", () => {
+    for (const t of ["ek idli sambar", "ek spicy paneer biryani chahiye 300 ke andar, peanut nahi", "do log ke liye chicken biryani order karo", "teen dosa chahiye", "do paneer tikka"]) expect(isContextlessReference(t, empty)).toBe(false);
+  });
+  it("with a cart, a bare 'do kar do' / 'make it 2' stays an edit (never asked as contextless)", () => {
+    for (const t of ["do kar do", "make it 2"]) expect(isContextlessReference(t, { ...empty, cartItems: 1 })).toBe(false);
   });
 });
 

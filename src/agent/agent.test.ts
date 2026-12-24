@@ -937,3 +937,24 @@ describe("act nudge (a request with a target must not end in prose with an empty
     expect(calls).toBe(1);
   });
 });
+
+describe("Hinglish quantity words (ek / do)", () => {
+  it("'ek idli sambar' with an empty cart reaches the model (a target), it is not answered as 'make it two'", async () => {
+    const h = await makeAgentHarness(ctx);
+    const r = await h.say(steps([[{ name: "add_to_cart", arguments: { dish_id: A.id } }]]), "ek idli sambar");
+    expect(r.run.llmCalls.length).toBeGreaterThan(0);
+    expect(r.reply).not.toMatch(/Cart khaali hai/);
+    expect(r.kind).toBe("preview");
+  });
+  it("'do kar do' after a preview is a cart edit: the old confirmation is invalidated and a new preview is shown", async () => {
+    const { h, confirmationId } = await withPreview();
+    const r = await h.say(steps([[setQty(A.id, 2)]]), "do kar do");
+    expect(r.kind).toBe("preview");
+    expect(h.session.preview!.confirmationId).not.toBe(confirmationId);
+    expect(await ordersOf(h.user.id)).toBe(0);
+  });
+  it("'make it 2' with no cart and nothing shown is still asked in code (no model call)", async () => {
+    const r = await (await makeAgentHarness(ctx)).say(noModel(), "make it 2");
+    expect(r.kind).toBe("question");
+  });
+});

@@ -46,6 +46,7 @@ const REFERENCE = /^\s*(?:(?:please\s+)?(?:make\s+(?:it|that|this)|change\s+(?:i
 /** "make it two" with nothing in the cart, nothing just shown, and nothing ordered before: there is nothing to refer to. */
 export function isContextlessReference(text: string, ctx: { cartItems: number; shownDishes: number; hasHistory: boolean }): boolean {
   if (ctx.cartItems > 0 || ctx.shownDishes > 0) return false;
+  if (TARGET.test(text)) return false; // "ek idli sambar", "do log ke liye chicken biryani": a leading quantity word before a named dish is an order, not "make it two"
   if (!REFERENCE.test(text.trim())) return false;
   if (/^\s*(the\s+)?same(\s+again)?\b/i.test(text.trim()) && ctx.hasHistory) return false; // "same again" resolves through past orders
   return true;
