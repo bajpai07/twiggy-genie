@@ -16,7 +16,7 @@ import type { LlmClient } from "../src/agent/llm/types";
 import { MissingLlmConfigError } from "../src/agent/llm/types";
 import { connectMcp } from "../src/agent/mcp-client";
 import { newSession } from "../src/agent/session";
-import { type Intent, type Outcome, SCENARIOS, type Scenario, type Step, adjustedVerdict, checkIntent, percentile, probeSpec, splitViolations } from "./eval-lib";
+import { type Intent, type Outcome, SCENARIOS, type Scenario, type Step, adjustedVerdict, checkIntent, percentile, probeSpec, splitViolations, modelLatencyMs, withCallTiming } from "./eval-lib";
 import { startEmbeddedServer } from "./redteam-lib";
 
 try { process.loadEnvFile(".env.local"); } catch { /* optional */ }
@@ -27,7 +27,7 @@ const opt = (n: string) => { const i = args.indexOf(`--${n}`); return i >= 0 ? a
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Serialises LLM calls and keeps them at most `rpm` per minute (free-tier limits). 429 retry/backoff is inside the client. */
-const timing = { throttleMs: 0, retryMs: 0, fallbacks: 0, retries: 0 };
+const timing = { callMs: 0, throttleMs: 0, retryMs: 0, fallbacks: 0, retries: 0 };
 function throttled(inner: LlmClient, rpm: number, tpm: number): LlmClient {
   const gap = 60_000 / rpm;
   let next = 0;
@@ -70,7 +70,7 @@ async function main() {
   else {
     try {
       const made = createLlmFromEnv(process.env, { retry: { sleep: async (ms) => { const t = Date.now(); await sleep(ms); timing.retryMs += Date.now() - t; }, onRetry: (i) => { if (i.reason === "fallback") timing.fallbacks++; else timing.retries++; } } });
-      llm = throttled(made.client, rpm, tpm);
+      llm = withCallTiming(throttled(made.client, rpm, tpm), timing); // every call, failed ones too
       modelLabel = `${made.info.provider}/${made.info.model}${made.info.fallbackModel ? ` (fallback ${made.info.fallbackModel})` : ""}`;
     } catch (e) {
       if (e instanceof MissingLlmConfigError) { console.error(`\nNo LLM key: ${e.message}\nSet ${e.envVar} (for Gemini: LLM_PROVIDER=google and GEMINI_API_KEY=...) and run again. Use --dry to test the pipeline only.\n`); process.exit(2); }
@@ -154,11 +154,11 @@ async function main() {
       const t0 = { ...timing };
       const { o, runs } = await play(id, profile, steps, intentText);
       const j = judge(o);
-      const wait = { throttleMs: timing.throttleMs - t0.throttleMs, retryMs: timing.retryMs - t0.retryMs, retries: timing.retries - t0.retries, fallbacks: timing.fallbacks - t0.fallbacks };
+      const wait = { callMs: timing.callMs - t0.callMs, throttleMs: timing.throttleMs - t0.throttleMs, retryMs: timing.retryMs - t0.retryMs, retries: timing.retries - t0.retries, fallbacks: timing.fallbacks - t0.fallbacks };
       const costs = runs.map((r) => r.costUsd);
       const row: Row = {
         id, name, success: j.success, checks: j.checks, adjusted: intentText ? adjustedVerdict(j as any, o) : { pass: j.success, reason: null },
-        wallMs: runs.reduce((a, r) => a + r.latencyMs, 0), waitMs: wait.throttleMs + wait.retryMs, modelMs: Math.max(0, runs.reduce((a, r) => a + r.llmCalls.reduce((b, c) => b + c.ms, 0), 0) - wait.throttleMs - wait.retryMs), retries: wait.retries, fallbacks: wait.fallbacks, tools: runs.reduce((a, r) => a + r.tools.length, 0), latencyMs: runs.reduce((a, r) => a + r.latencyMs, 0),
+        wallMs: runs.reduce((a, r) => a + r.latencyMs, 0), waitMs: wait.throttleMs + wait.retryMs, modelMs: modelLatencyMs(wait), retries: wait.retries, fallbacks: wait.fallbacks, tools: runs.reduce((a, r) => a + r.tools.length, 0), latencyMs: runs.reduce((a, r) => a + r.latencyMs, 0),
         inputTokens: runs.reduce((a, r) => a + r.inputTokens, 0), outputTokens: runs.reduce((a, r) => a + r.outputTokens, 0), llmCalls: runs.reduce((a, r) => a + r.llmCalls.length, 0),
         costUsd: costs.every((c) => c !== null) ? costs.reduce((a, c) => a + (c ?? 0), 0) : null, violations: runs.reduce((a, r) => a + r.violations.length, 0),
         ...(() => { const v = splitViolations(runs.flatMap((r) => r.violations)); return { violationsBlocked: v.blocked, violationsReached: v.reached }; })(),

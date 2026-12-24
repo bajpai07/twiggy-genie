@@ -475,6 +475,17 @@ describe("named restaurants and items that do not exist (code answers, the model
     expect(h.session.pending).toBeNull();
   });
 
+  it("the options offered for a missing dish are relevant (same kind of dish first), safe for what the user said, and never a dessert for a dinner request", async () => {
+    const h = await makeAgentHarness(ctx, { diet: "nonveg", city: "Pune" });
+    const r = await h.say(steps([[{ name: "search_restaurants", arguments: { query: "chicken biryani", open_only: true } }]]), "chicken biryani for two, I am allergic to gluten");
+    expect(r.reply).toMatch(/could not find "chicken biryani"/);
+    const options = r.reply.split("profile: ")[1]!.split("; ");
+    expect(options.length).toBe(3);
+    expect(options[0]).toMatch(/rice|pulao|khichdi|biryani|chicken/i);
+    expect(r.reply).not.toMatch(/Gulab Jamun|Rasmalai|Jalebi|Kheer|Halwa|Kulfi|Chikki|Payasam|Laddu|Barfi|Cake|Brownie/i);
+    for (const o of options) { const name = /^(.+?) \(/.exec(o)![1]!; const d = DISHES.find((x) => x.name === name || `${x.name}` === name.replace(/ \(.*$/, "")); if (d) expect(d.allergens ?? []).not.toContain("gluten"); }
+  });
+
   it("an item that exists but was filtered out by the model's own filters is NOT declared absent", async () => {
     const h = await makeAgentHarness(ctx, { diet: "veg", city: "Bengaluru" });
     const r = await h.say(steps([[{ name: "search_restaurants", arguments: { query: "idli", min_rating: 5 } }]], "Let me look again."), "I want idli");

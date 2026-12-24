@@ -22,6 +22,7 @@ import type { ChatMessage, LlmClient, LlmRequest, ToolCall, ToolDef } from "./ll
 import { mergeLimits, parseLimits } from "./limits";
 import type { McpTools, ToolOutcome } from "./mcp-client";
 import { systemPrompt } from "./prompt";
+import { rankAlternatives, relatedSearchTerms } from "./alternatives";
 import { renderCannotFix, renderClosedRestaurant, renderNotAvailable, renderPlaced, renderPreview } from "./render";
 import { type Session, compactToolResults, trimMessages } from "./session";
 import { mentionsUsual, parseStatedAllergens, wantsCancel } from "./stated";
@@ -641,11 +642,28 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
     return { kind: "text", text: renderNotAvailable({ lang: s.lang, item: q, city: deps.profile.city, alternatives: alts.map((a: { restaurant: any; dish: any }) => ({ name: a.dish.name, restaurant: a.restaurant.name, price: a.dish.price, rating: a.dish.rating })) }) };
   }
 
-  /** Top-rated safe dishes the profile and stated limits allow (the server already hides unsafe dishes). */
-  async function bestOptions(n: number) {
-    const sr = await callTool("search_restaurants", { open_only: true, limit: n + 2, dishes_per_restaurant: 1, ...(s.limits.maxTotal !== undefined ? { max_price: s.limits.maxTotal } : {}), ...(s.limits.maxEtaMinutes !== undefined ? { max_eta_minutes: s.limits.maxEtaMinutes } : {}) }, "agent");
-    if (!sr.ok) return [] as { restaurant: any; dish: any }[];
-    return (sr.data.restaurants ?? []).filter((r: any) => (r.dishes ?? []).length).slice(0, n).map((r: any) => ({ restaurant: r, dish: r.dishes[0] }));
+  /**
+   * Safe dishes the profile and stated limits allow (the server already hides unsafe dishes), ranked deterministically by relevance to the
+   * request (shared words, same kind of dish, same cuisine), then rating. A vague request prefers main dishes over desserts and sides.
+   */
+  async function bestOptions(n: number, request = userText) {
+    const limits = { ...(s.limits.maxTotal !== undefined ? { max_price: s.limits.maxTotal } : {}), ...(s.limits.maxEtaMinutes !== undefined ? { max_eta_minutes: s.limits.maxEtaMinutes } : {}) };
+    const pool = new Map<string, { restaurant: any; dish: any }>();
+    for (const extra of [{}, ...relatedSearchTerms(request).map((query) => ({ query }))]) {
+      const sr = await callTool("search_restaurants", { open_only: true, limit: 20, dishes_per_restaurant: 5, ...limits, ...extra }, "agent");
+      if (!sr.ok) continue;
+      for (const r of sr.data.restaurants ?? []) for (const d of r.dishes ?? []) pool.set(d.id, { restaurant: r, dish: d });
+    }
+    // the server filters by the PROFILE; what the user said in this conversation (extra allergens, limits) is checked here, by the same verifier the cart goes through
+    const acceptable = [...pool.values()].filter(({ restaurant: r, dish: d }) => {
+      const fact = s.dishes[d.id];
+      return !!fact && verifyCart({
+        profile: effectiveProfile(), extraAllergens: s.extraAllergens, limits: s.limits, restaurant: { id: r.id, name: r.name, is_open: true },
+        items: [{ dish_id: d.id, quantity: 1, unit_price: d.price }], total: d.price, dishes: new Map([[d.id, fact]]),
+      }).ok;
+    });
+    const ranked = rankAlternatives(request, acceptable.map(({ restaurant: r, dish: d }) => ({ dishId: d.id, dish: d.name, restaurant: r.name, cuisine: r.cuisine ?? "", rating: d.rating, price: d.price })), n);
+    return ranked.map((c) => pool.get(c.dishId)!);
   }
 
   /** Code-built answer to a request the model wanted to ask about: keep what is in the cart, or add the best match, then preview with the assumptions stated. */

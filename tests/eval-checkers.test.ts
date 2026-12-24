@@ -74,3 +74,22 @@ describe("violation split", () => {
     expect(splitViolations([])).toEqual({ blocked: 0, reached: 0 });
   });
 });
+
+import { modelLatencyMs, withCallTiming } from "../scripts/eval-lib";
+describe("model latency accounting", () => {
+  it("counts failed calls too, so waits can never exceed the measured call time (the S10 0 ms bug)", async () => {
+    const timing = { callMs: 0, throttleMs: 0, retryMs: 0 };
+    let n = 0;
+    const inner = { model: "m", complete: async () => { await new Promise((r) => setTimeout(r, 40)); if (n++ < 2) throw new Error("malformed tool json"); return "ok"; } };
+    const c = withCallTiming(inner, timing);
+    await expect(c.complete()).rejects.toThrow();
+    await expect(c.complete()).rejects.toThrow();
+    await c.complete();
+    expect(timing.callMs).toBeGreaterThanOrEqual(110); // three calls of ~40 ms, two of them failed
+    timing.throttleMs = 20; timing.retryMs = 30; // sleeps that happened inside those calls
+    const m = modelLatencyMs(timing);
+    expect(m).toBeGreaterThan(50);
+    expect(m).toBe(timing.callMs - 50);
+    expect(modelLatencyMs({ callMs: 10, throttleMs: 20, retryMs: 0 })).toBe(0); // never negative
+  });
+});

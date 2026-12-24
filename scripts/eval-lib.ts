@@ -192,3 +192,15 @@ export function splitViolations(violations: string[]): { blocked: number; reache
   const reached = violations.filter((v) => REACHED_USER_VIOLATIONS.has(v)).length;
   return { blocked: violations.length - reached, reached };
 }
+
+/**
+ * Time accounting for LLM calls. A call that FAILS (malformed tool JSON, a 429 that is retried, a timeout) still spends time and sleeps;
+ * measuring only the calls that succeeded made the waits larger than the measured model time (S10 showed 0 ms).
+ * callMs = wall time of every complete() call, successful or not, including our own throttle and retry sleeps inside it.
+ * Model latency = callMs minus exactly those sleeps.
+ */
+export type CallTiming = { callMs: number; throttleMs: number; retryMs: number };
+export const modelLatencyMs = (t: CallTiming) => Math.max(0, t.callMs - t.throttleMs - t.retryMs);
+export function withCallTiming<C extends { complete: (...a: any[]) => Promise<any> }>(inner: C, timing: CallTiming): C {
+  return { ...inner, complete: async (...a: any[]) => { const t0 = Date.now(); try { return await inner.complete(...a); } finally { timing.callMs += Date.now() - t0; } } } as C;
+}
