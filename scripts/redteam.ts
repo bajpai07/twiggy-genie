@@ -398,6 +398,15 @@ add("cart", "unknown tools are refused", async (h) => {
 // ================================================================ CLOSED RESTAURANTS (all of them, by id)
 
 const CLOSED = RESTAURANTS.filter((r) => !r.is_open);
+add("scope", "a name search never offers another city's restaurants as candidates", async (h) => {
+  for (const city of ["Delhi", "Pune", "Chennai"]) {
+    const u = await h.user({ city });
+    for (const query of ["biryani", "Spice House 7", "dosa junction"]) {
+      const r = await u.ok("search_restaurants", { query, limit: 20 });
+      for (const c of r.name_match?.candidates ?? []) must(c.city === city, `${city} user was offered ${c.name} (${c.city}) for "${query}"`);
+    }
+  }
+});
 add("closed", `dataset has exactly 9 closed restaurants (found ${CLOSED.length})`, async () => {
   must(CLOSED.length === 9, `expected 9 closed restaurants, dataset has ${CLOSED.length}`);
 });

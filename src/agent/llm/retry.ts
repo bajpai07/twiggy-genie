@@ -9,6 +9,8 @@ export type RetryOptions = {
 
 const MALFORMED_TOOL_JSON = /failed to parse tool call|tool_use_failed|invalid tool|malformed/i;
 
+export const isMalformedToolJson = (e: unknown): boolean => e instanceof LlmError && MALFORMED_TOOL_JSON.test(e.message);
+
 export const retryable = (e: unknown) => {
   if (e instanceof LlmError) return e.status === undefined || e.status === 429 || e.status === 408 || e.status >= 500 || (e.status === 400 && MALFORMED_TOOL_JSON.test(e.message));
   return e instanceof TypeError; // fetch network failure
@@ -63,7 +65,8 @@ export function withRetryAndFallback(primary: LlmClient, fallback: LlmClient | n
             if (i === 0 && fallback) o.onRetry?.({ model: fallback.model, attempt: attempt + 1, status: e instanceof LlmError ? e.status : undefined, waitMs: 0, reason: "fallback" });
           }
         }
-        if (attempt >= maxRetries) throw last;
+        // a model that keeps writing broken tool JSON will not stop for sleeping: three tries, then the agent tells it so
+        if (attempt >= maxRetries || (isMalformedToolJson(last) && attempt >= 2)) throw last;
         // both models failed this round: wait for the one that frees up first
         const waitMs = Math.min(o.maxDelayMs ?? 30_000, Math.max(250, Math.min(...waits)));
         o.onRetry?.({ model: primary.model, attempt: attempt + 1, status: last instanceof LlmError ? last.status : undefined, waitMs, reason: "retry" });

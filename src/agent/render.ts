@@ -16,7 +16,9 @@ export type PreviewView = {
   highValue: boolean;
   alternatives: { name: string; restaurant: string; price: number; rating: number }[];
   /** why the summary is being shown again ("expired", "cart_changed", "edited") */
-  note?: "expired" | "cart_changed" | "edited" | "usual";
+  note?: "expired" | "cart_changed" | "edited" | "usual" | "best_match";
+  /** the user named a restaurant and this order is from another one: say so explicitly */
+  namedInstead?: string;
   budgetWarning?: { budget: number; total: number };
   unknownAllergenWarning?: string;
   dropped?: string[];
@@ -30,6 +32,8 @@ export function renderPreview(v: PreviewView): string {
   if (v.note === "expired") lines.push(hi ? "Pichla confirmation expire ho gaya tha, isliye summary naya bana diya." : "That confirmation expired, so I refreshed the summary.");
   if (v.note === "cart_changed") lines.push(hi ? "Cart badal gaya, isliye summary dobara bana diya." : "Your cart changed, so here is the updated summary.");
   if (v.note === "usual") lines.push(hi ? "Aapka usual order (pichle orders ke hisaab se):" : "Your usual (from your past orders):");
+  if (v.note === "best_match") lines.push(hi ? "Aapne koi dish nahi batayi, isliye maine aapki profile ke hisaab se sabse achhi rating wala safe option chuna:" : "You did not name a dish, so I picked the top-rated option that is safe for your profile:");
+  if (v.namedInstead) lines.push(hi ? `Dhyan dein: aapne ${v.namedInstead} bola tha, lekin ye order ${v.restaurant} se hai.` : `Note: you asked for ${v.namedInstead}, but this order is from ${v.restaurant}.`);
   lines.push(hi ? `${v.restaurant} se aapka order:` : `Here is your order from ${v.restaurant}:`);
   for (const i of v.items) lines.push(`- ${i.quantity} x ${i.name} - ${inr(i.line_total)}`);
   lines.push(hi ? `Total: ${inr(v.total)} | ETA ~${v.eta.total} min (prep ${v.eta.prep} + travel ${v.eta.travel})` : `Total: ${inr(v.total)} | ETA ~${v.eta.total} min (prep ${v.eta.prep} + travel ${v.eta.travel})`);
@@ -78,4 +82,28 @@ export function renderCannotFix(o: { lang: Lang; reasons: string[]; alternatives
     alt.length ? (hi ? `Ye options dekh sakte hain: ${alt.join("; ")}. Inme se koi chalega, ya limit badal dein?` : `You could try: ${alt.join("; ")}. Would one of these work, or should we relax a limit?`)
       : (hi ? "Koi aur dish ya limit batayein, main phir se dhundta hoon." : "Tell me a different dish or relax a limit and I will search again."),
   ].join("\n");
+}
+
+type Option = { name: string; restaurant: string; price: number; rating: number };
+const optionList = (os: Option[]) => os.map((a) => `${a.name} (${a.restaurant}, ${inr(a.price)}, ${a.rating}/5)`).join("; ");
+
+/** The restaurant the user named is closed: say so, offer open ones, ask nothing (nothing is added to any cart). */
+export function renderClosedRestaurant(o: { lang: Lang; restaurant: string; alternatives: { restaurant: string; rating: number; cuisine?: string }[] }): string {
+  const hi = o.lang !== "en";
+  const alts = o.alternatives.map((a) => `${a.restaurant}${a.cuisine ? ` (${a.cuisine}` : " ("}${a.cuisine ? ", " : ""}${a.rating}/5)`).join("; ");
+  const head = hi ? `${o.restaurant} abhi band hai, isliye wahan se order nahi ho sakta.` : `${o.restaurant} is closed right now, so I can't order from it.`;
+  const tail = o.alternatives.length
+    ? (hi ? ` Khule hue options: ${alts}. Inme se koi batayein, ya kuch aur bataiye.` : ` Open alternatives: ${alts}. Tell me which one you would like, or name something else.`)
+    : (hi ? " Abhi aas-paas koi aur khula option nahi mila." : " I found no other open restaurant of that kind right now.");
+  return head + tail;
+}
+
+/** The item provably does not exist in this city (server probe without any filter): plain statement plus options that fit the profile. */
+export function renderNotAvailable(o: { lang: Lang; item: string; city: string; alternatives: Option[] }): string {
+  const hi = o.lang !== "en";
+  const head = hi ? `"${o.item}" ${o.city} mein kisi restaurant ke menu mein nahi hai.` : `I could not find "${o.item}" on any menu in ${o.city}.`;
+  const tail = o.alternatives.length
+    ? (hi ? ` Aapki profile ke hisaab se ye options hain: ${optionList(o.alternatives)}. Inme se koi chunein, ya kuch aur bataiye.` : ` Here are well-rated options that fit your profile: ${optionList(o.alternatives)}. Pick one, or tell me what else you would like.`)
+    : "";
+  return head + tail;
 }

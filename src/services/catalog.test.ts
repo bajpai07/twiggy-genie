@@ -125,8 +125,19 @@ describe("search_restaurants", () => {
     expect(r.excluded.dishes_allergen).toBeGreaterThan(0);
   });
 
+  it("name candidates come only from the searched city (default: the profile city), never another city", async () => {
+    const u = await mkUser({ diet: "nonveg", city: "Delhi" });
+    for (const q of ["biryani", "Spice House 7", "dosa junction"]) {
+      const r = await search(u, { query: q, limit: 20 });
+      for (const c of r.name_match?.candidates ?? []) expect(c.city, `${q}: ${c.id}`).toBe("Delhi");
+    }
+    const other = await search(u, { query: "Spice House 7", city: "Hyderabad", limit: 20 });
+    expect(other.name_match?.candidates.length).toBeGreaterThan(0);
+    for (const c of other.name_match!.candidates) expect(c.city).toBe("Hyderabad");
+  });
+
   it("intent 6: 'Spice House 7' returns did-you-mean candidates and never guesses from the number", async () => {
-    const u = await mkUser({ diet: "nonveg", allergens: ["peanut"], city: "Bengaluru" });
+    const u = await mkUser({ diet: "nonveg", allergens: ["peanut"], city: "Hyderabad" });
     const r = await search(u, { query: "Spice House 7", limit: 20 });
     expect(r.name_match?.status).toBe("candidates");
     const ids = r.name_match!.candidates.map((c) => c.id);

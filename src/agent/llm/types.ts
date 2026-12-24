@@ -19,6 +19,8 @@ export interface LlmClient {
 }
 
 export class LlmError extends Error {
+  /** The raw text a provider says the model generated when it rejected the tool call (Groq: failed_generation). */
+  failedGeneration?: string;
   constructor(message: string, readonly status?: number, readonly retryAfterMs?: number) {
     super(message);
     this.name = "LlmError";

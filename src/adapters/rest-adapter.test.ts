@@ -161,7 +161,7 @@ describe("search and menu", () => {
   });
 
   it("name search returns did-you-mean candidates (intent 6)", async () => {
-    const r = await call(rest.search, "GET", "/api/restaurants/search?query=Spice%20House%207", { token: await evalUser() });
+    const r = await call(rest.search, "GET", "/api/restaurants/search?query=Spice%20House%207&city=Hyderabad", { token: await evalUser() });
     expect(r.status).toBe(200);
     expect(r.body.name_match.status).toBe("candidates");
     expect(r.body.name_match.candidates.map((c: Body) => c.id)).not.toContain("R007");

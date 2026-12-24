@@ -203,7 +203,7 @@ describe("happy path with a real MCP client", () => {
   });
 
   it("intent 6: a name with the wrong number gives did-you-mean candidates, never R007", async () => {
-    const c = await connect(await evalToken({ city: "Bengaluru" }));
+    const c = await connect(await evalToken({ city: "Hyderabad" }));
     const r = await ok(c, "search_restaurants", { query: "Spice House 7" });
     expect(r.name_match.status).toBe("candidates");
     expect(r.name_match.candidates.map((x: any) => x.id)).not.toContain("R007");

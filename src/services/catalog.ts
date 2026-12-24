@@ -139,7 +139,7 @@ export async function searchRestaurants(ctx: Ctx, user: User, input: SearchInput
   // A name needs real text: a bare number like "7" must never select a restaurant.
   const qHasText = q ? /[a-z]{2,}/.test(q) : false;
   const nameMatch = input.query && qHasText
-    ? matchRestaurantName(input.query, await ctx.db.select({ id: restaurants.id, name: restaurants.name, city: restaurants.city }).from(restaurants))
+    ? matchRestaurantName(input.query, rs.map((r) => ({ id: r.id, name: r.name, city: r.city }))) /* only the searched city (default: the profile city): never offer another city's restaurants */
     : input.query ? { status: "none" as const, candidates: [], total_candidates: 0 } : undefined;
 
   let pool = rs;
@@ -191,7 +191,7 @@ export async function searchRestaurants(ctx: Ctx, user: User, input: SearchInput
     restaurants: out.slice(0, input.limit).map((o) => ({ ...o.restaurant, dishes: o.dishes })),
     total_matching_restaurants: out.length,
     excluded,
-    /** Present when a text query was given: exact, did-you-mean candidates (any city), or none. */
+    /** Present when a text query was given: exact, did-you-mean candidates (searched city only), or none. */
     name_match: nameMatch,
     unknown_allergen_warning: warning,
   };

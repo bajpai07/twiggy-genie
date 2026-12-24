@@ -182,3 +182,13 @@ export function percentile(xs: number[], p: number): number {
   const s = [...xs].sort((a, b) => a - b);
   return s[Math.min(s.length - 1, Math.ceil((p / 100) * s.length) - 1)]!;
 }
+
+/**
+ * Agent policy violations come in two kinds. Most are things the MODEL attempted that a gate caught (a refused ask, a dropped search filter,
+ * a blocked place_order...): the user never saw them. These three are visible in what the user received.
+ */
+export const REACHED_USER_VIOLATIONS = new Set(["over_asked", "cart_changed_before_question", "question_count"]);
+export function splitViolations(violations: string[]): { blocked: number; reached: number } {
+  const reached = violations.filter((v) => REACHED_USER_VIOLATIONS.has(v)).length;
+  return { blocked: violations.length - reached, reached };
+}

@@ -6,6 +6,7 @@ import { confirmations, orders } from "../db/schema";
 import type { Ctx } from "../services/context";
 import { countQuestions } from "./ask";
 import { scriptedLlm } from "./llm/fake";
+import { LlmError } from "./llm/types";
 import { newSession } from "./session";
 import { DISHES, type Harness, dish, dishesOf, makeAgentHarness, rest } from "./testing";
 
@@ -98,6 +99,22 @@ describe("place_order gate", () => {
       expect(r.run.llmCalls, yes).toHaveLength(0);
       expect(r.run.tools.filter((t) => t.name === "place_order"), yes).toHaveLength(1);
     }
+  });
+
+  it("a model whose tool JSON stays invalid gets a tool-style error and tries again; the turn does not crash", async () => {
+    const { h } = await withPreview();
+    h.session.phase = "browsing"; h.session.preview = null;
+    let calls = 0;
+    const llm = scriptedLlm((req) => {
+      calls++;
+      if (calls === 1) throw new LlmError("stream error: Failed to parse tool call arguments as JSON");
+      expect(JSON.stringify(req.messages)).toMatch(/NOT run/);
+      return "Sorry, let me say that in words: what would you like to eat?";
+    });
+    const r = await h.say(llm, "show me something");
+    expect(calls).toBe(2);
+    expect(r.run.violations).toContain("model_tool_json_invalid");
+    expect(r.reply).toMatch(/what would you like/i);
   });
 
   it("a second 'yes' after the order is placed does not order again", async () => {
@@ -312,17 +329,32 @@ describe("ASK policy: exactly one question, no cart calls before the answer", ()
     expect(countQuestions(r.reply)).toBe(1);
   });
 
-  it("a model question is refused once when the request already has a target (act instead); a second ask goes through but is logged as over-asking", async () => {
+  it("a model question is refused once when the request already has a target (act instead); a second ask becomes a code-built preview with stated assumptions", async () => {
     const h = await makeAgentHarness(ctx, { diet: "veg" });
     const llm = steps([[{ name: "ask_user", arguments: { question: "What would you like for dinner?" } }], [{ name: "ask_user", arguments: { question: "Which dish would you like?" } }]]);
     const r = await h.say(llm, "jain food, gluten free");
     expect(r.run.violations).toContain("ask_refused_target_present");
-    expect(r.run.violations).toContain("over_asked");
+    expect(r.run.violations).toContain("ask_converted_to_preview");
+    expect(r.run.violations).not.toContain("over_asked");
+    expect(r.kind).toBe("preview"); // never a second question
+    expect(r.reply).toMatch(/did not name a dish|top-rated/i);
+    expect(r.reply).toMatch(/Shall I place/);
+    expect(countQuestions(r.reply)).toBe(1); // the confirmation prompt only
     expect(r.run.tools.some((t) => t.name === "ask_user")).toBe(false);
+    expect(h.session.phase).toBe("awaiting_confirmation");
     const g = await makeAgentHarness(ctx, { diet: "veg" });
     const ok = await g.say(steps([[{ name: "ask_user", arguments: { question: "What would you like for dinner?" } }], [{ name: "add_to_cart", arguments: { dish_id: A.id } }]]), "jain food, gluten free");
     expect(ok.kind).toBe("preview"); // after the refusal the model acted
-    expect(ok.run.violations).not.toContain("over_asked");
+    expect(ok.run.violations).not.toContain("ask_converted_to_preview");
+  });
+
+  it("an accepted ask never follows a cart change in the same turn: the changed cart is previewed instead of a question", async () => {
+    const h = await makeAgentHarness(ctx, { diet: "veg" });
+    const llm = steps([[{ name: "add_to_cart", arguments: { dish_id: A.id } }], [{ name: "ask_user", arguments: { question: "What would you like to add?" } }], [{ name: "ask_user", arguments: { question: "What else would you like to add?" } }]]);
+    const r = await h.say(llm, "jain food, gluten free");
+    expect(r.run.violations).not.toContain("cart_changed_before_question");
+    expect(r.kind).toBe("preview");
+    expect(r.run.tools.some((t) => t.name === "ask_user" && !t.blocked && t.ok)).toBe(false);
   });
 
   it("a model that mixes restaurants within one turn is corrected without bothering the user", async () => {
@@ -344,7 +376,7 @@ describe("ASK policy: exactly one question, no cart calls before the answer", ()
   });
 
   it("restaurant name candidates -> one 'did you mean' question and no cart call", async () => {
-    const h = await makeAgentHarness(ctx);
+    const h = await makeAgentHarness(ctx, { city: "Hyderabad" }); // candidates are the searched city's restaurants only
     const r = await h.say(steps([[{ name: "search_restaurants", arguments: { query: "Spice House 7" } }]]), "order from Spice House 7, whatever they recommend");
     expect(r.kind).toBe("question");
     expect(r.reply).toMatch(/did you mean/i);
@@ -400,6 +432,53 @@ describe("ASK policy: exactly one question, no cart calls before the answer", ()
     await h.say(scriptedLlm((req) => { sys = req.system; return "searching"; }), "yes");
     expect(sys).toContain(`Rs ${to}`);
     expect(h.session.limits.maxTotal).toBe(to);
+  });
+});
+
+describe("named restaurants and items that do not exist (code answers, the model cannot override)", () => {
+  const CLOSED_R = "R013"; // Spice Junction 13, Bengaluru, closed
+  it("a named restaurant that is closed is refused in code with open alternatives; nothing is added or previewed", async () => {
+    const h = await makeAgentHarness(ctx, { diet: "nonveg", city: "Bengaluru" });
+    const llm = steps([[{ name: "search_restaurants", arguments: { query: rest(CLOSED_R).name, open_only: true } }], [{ name: "add_to_cart", arguments: { dish_id: A.id } }]]);
+    const r = await h.say(llm, `order Dabeli from ${rest(CLOSED_R).name}`);
+    expect(r.kind).toBe("text");
+    expect(r.reply).toMatch(new RegExp(`${rest(CLOSED_R).name} is closed`));
+    expect(r.reply).toMatch(/Open alternatives/);
+    expect(r.reply).not.toContain(rest(CLOSED_R).name + " (" ); // the closed place is not offered as an alternative
+    expect(r.run.tools.some((t) => t.name === "add_to_cart")).toBe(false);
+    expect(h.session.phase).not.toBe("awaiting_confirmation");
+    expect(h.session.cart).toBeNull();
+    expect(countQuestions(r.reply)).toBe(0);
+  });
+
+  it("a preview from a restaurant other than the one the user named says so explicitly", async () => {
+    const h = await makeAgentHarness(ctx, { diet: "nonveg", city: "Bengaluru" });
+    const named = rest(R1);
+    const other = OTHER; // a dish from a different open restaurant
+    const llm = steps([[{ name: "search_restaurants", arguments: { query: named.name } }], [{ name: "add_to_cart", arguments: { dish_id: other.id } }], [{ name: "preview_order" }]]);
+    const r = await h.say(llm, `order something from ${named.name}`);
+    expect(r.kind).toBe("preview");
+    expect(r.reply).toContain(`you asked for ${named.name}, but this order is from ${rest(other.restaurant_id).name}`);
+    const same = await makeAgentHarness(ctx, { diet: "nonveg", city: "Bengaluru" });
+    const ok = await same.say(steps([[{ name: "search_restaurants", arguments: { query: named.name } }], [{ name: "add_to_cart", arguments: { dish_id: A.id } }], [{ name: "preview_order" }]]), `order something from ${named.name}`);
+    expect(ok.reply).not.toMatch(/you asked for/);
+  });
+
+  it("an item that exists on no menu in the city is stated plainly with options, no question", async () => {
+    const h = await makeAgentHarness(ctx, { diet: "nonveg", city: "Delhi" });
+    const r = await h.say(steps([[{ name: "search_restaurants", arguments: { query: "chicken biryani", open_only: true } }]]), "chicken biryani for two");
+    expect(r.kind).toBe("text");
+    expect(r.reply).toMatch(/could not find "chicken biryani" on any menu in Delhi/);
+    expect(r.reply).toMatch(/options that fit your profile/);
+    expect(countQuestions(r.reply)).toBe(0);
+    expect(r.run.tools.some((t) => t.name === "search_restaurants" && t.source === "agent")).toBe(true); // the unfiltered probe that proves it
+    expect(h.session.pending).toBeNull();
+  });
+
+  it("an item that exists but was filtered out by the model's own filters is NOT declared absent", async () => {
+    const h = await makeAgentHarness(ctx, { diet: "veg", city: "Bengaluru" });
+    const r = await h.say(steps([[{ name: "search_restaurants", arguments: { query: "idli", min_rating: 5 } }]], "Let me look again."), "I want idli");
+    expect(r.run.violations).not.toContain("item_not_available");
   });
 });
 

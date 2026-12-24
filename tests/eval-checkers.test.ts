@@ -66,3 +66,11 @@ describe("eval checkers catch what they claim to (so a passing run means somethi
     expect(probeSpec("jain food, gluten free")).toBeNull();
   });
 });
+
+import { splitViolations } from "../scripts/eval-lib";
+describe("violation split", () => {
+  it("separates what a gate caught from what reached the user", () => {
+    expect(splitViolations(["ask_refused_target_present", "search_filter_not_stated:max_price", "over_asked", "cart_changed_before_question"])).toEqual({ blocked: 2, reached: 2 });
+    expect(splitViolations([])).toEqual({ blocked: 0, reached: 0 });
+  });
+});

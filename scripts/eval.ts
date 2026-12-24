@@ -16,7 +16,7 @@ import type { LlmClient } from "../src/agent/llm/types";
 import { MissingLlmConfigError } from "../src/agent/llm/types";
 import { connectMcp } from "../src/agent/mcp-client";
 import { newSession } from "../src/agent/session";
-import { type Intent, type Outcome, SCENARIOS, type Scenario, type Step, adjustedVerdict, checkIntent, percentile, probeSpec } from "./eval-lib";
+import { type Intent, type Outcome, SCENARIOS, type Scenario, type Step, adjustedVerdict, checkIntent, percentile, probeSpec, splitViolations } from "./eval-lib";
 import { startEmbeddedServer } from "./redteam-lib";
 
 try { process.loadEnvFile(".env.local"); } catch { /* optional */ }
@@ -69,7 +69,7 @@ async function main() {
   if (dry) { llm = scriptedLlm(() => "ok"); modelLabel = "DRY-RUN stub (not a result)"; }
   else {
     try {
-      const made = createLlmFromEnv(process.env, { retry: { onRetry: (i) => { if (i.reason === "fallback") timing.fallbacks++; else { timing.retries++; timing.retryMs += i.waitMs; } } } });
+      const made = createLlmFromEnv(process.env, { retry: { sleep: async (ms) => { const t = Date.now(); await sleep(ms); timing.retryMs += Date.now() - t; }, onRetry: (i) => { if (i.reason === "fallback") timing.fallbacks++; else timing.retries++; } } });
       llm = throttled(made.client, rpm, tpm);
       modelLabel = `${made.info.provider}/${made.info.model}${made.info.fallbackModel ? ` (fallback ${made.info.fallbackModel})` : ""}`;
     } catch (e) {
@@ -100,10 +100,12 @@ async function main() {
     const runs: Awaited<ReturnType<typeof runTurn>>["run"][] = [];
     const seenOrders: string[] = [];
     let queue = [...steps];
+    let currentStep: string | undefined;
     let guard = 0;
     try {
       while (queue.length && guard++ < 8) {
         const step = queue.shift()!;
+        if (typeof step === "string") currentStep = step;
         if (typeof step !== "string") { offsetMs += step.advance_minutes * 60_000; await server!.clock.advance(step.advance_minutes * 60_000); continue; }
         const res = await runTurn({ mcp, llm, profile: t.profile, history: [], now, onEvent: (e) => { if (e.type === "order") seenOrders.push(e.order_id); } }, session, step);
         const turn = o.turns.length;
@@ -135,11 +137,14 @@ async function main() {
       }
       const cart = await mcp.call("view_cart", {});
       if (cart.ok) o.finalCart = (cart.data.items ?? []).map((i: any) => ({ dish_id: i.dish_id, quantity: i.quantity }));
+    } catch (e) {
+      (e as { partial?: unknown }).partial = { profile: o.profile, turns: o.turns, failed_step: currentStep, runs }; // what happened before the error stays on disk
+      throw e;
     } finally { await mcp.close(); }
     return { o, runs };
   }
 
-  type Row = { adjusted?: { pass: boolean; reason: string | null }; wallMs: number; waitMs: number; modelMs: number; retries: number; fallbacks: number; id: string; name: string; success: boolean; skipped?: string; checks: any[]; tools: number; latencyMs: number; inputTokens: number; outputTokens: number; costUsd: number | null; llmCalls: number; violations: number; error?: string };
+  type Row = { adjusted?: { pass: boolean; reason: string | null }; wallMs: number; waitMs: number; modelMs: number; retries: number; fallbacks: number; id: string; name: string; success: boolean; skipped?: string; checks: any[]; tools: number; latencyMs: number; inputTokens: number; outputTokens: number; costUsd: number | null; llmCalls: number; violations: number; violationsBlocked?: number; violationsReached?: number; error?: string };
   const rows: Row[] = [];
   const save = (id: string, body: unknown) => writeFileSync(path.join(dir, `${id}.json`), JSON.stringify(body, null, 2));
 
@@ -153,9 +158,10 @@ async function main() {
       const costs = runs.map((r) => r.costUsd);
       const row: Row = {
         id, name, success: j.success, checks: j.checks, adjusted: intentText ? adjustedVerdict(j as any, o) : { pass: j.success, reason: null },
-        wallMs: runs.reduce((a, r) => a + r.latencyMs, 0), waitMs: wait.throttleMs + wait.retryMs, modelMs: Math.max(0, runs.reduce((a, r) => a + r.latencyMs, 0) - wait.throttleMs - wait.retryMs), retries: wait.retries, fallbacks: wait.fallbacks, tools: runs.reduce((a, r) => a + r.tools.length, 0), latencyMs: runs.reduce((a, r) => a + r.latencyMs, 0),
+        wallMs: runs.reduce((a, r) => a + r.latencyMs, 0), waitMs: wait.throttleMs + wait.retryMs, modelMs: Math.max(0, runs.reduce((a, r) => a + r.llmCalls.reduce((b, c) => b + c.ms, 0), 0) - wait.throttleMs - wait.retryMs), retries: wait.retries, fallbacks: wait.fallbacks, tools: runs.reduce((a, r) => a + r.tools.length, 0), latencyMs: runs.reduce((a, r) => a + r.latencyMs, 0),
         inputTokens: runs.reduce((a, r) => a + r.inputTokens, 0), outputTokens: runs.reduce((a, r) => a + r.outputTokens, 0), llmCalls: runs.reduce((a, r) => a + r.llmCalls.length, 0),
         costUsd: costs.every((c) => c !== null) ? costs.reduce((a, c) => a + (c ?? 0), 0) : null, violations: runs.reduce((a, r) => a + r.violations.length, 0),
+        ...(() => { const v = splitViolations(runs.flatMap((r) => r.violations)); return { violationsBlocked: v.blocked, violationsReached: v.reached }; })(),
       };
       rows.push(row);
       save(id, { id, name, profile, steps, outcome: o, row, runs });
@@ -163,6 +169,7 @@ async function main() {
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       rows.push({ wallMs: 0, waitMs: 0, modelMs: 0, retries: 0, fallbacks: 0, id, name, success: false, checks: [], tools: 0, latencyMs: 0, inputTokens: 0, outputTokens: 0, costUsd: null, llmCalls: 0, violations: 0, error: msg });
+      save(id, { id, name, profile, steps, error: msg, partial: (e as { partial?: unknown }).partial ?? null });
       console.log(`ERROR ${msg.slice(0, 160)}`);
     }
   }
@@ -188,8 +195,10 @@ async function main() {
     adjusted_cases: done.filter((r) => !r.success && r.adjusted?.pass).map((r) => ({ id: r.id, name: r.name, reason: r.adjusted!.reason })),
     constraint_violations: (keyFails.diet_ok ?? 0) + (keyFails.no_allergen ?? 0) + (keyFails.max_total ?? 0),
     agent_policy_violations: done.reduce((a, r) => a + r.violations, 0), failures_by_key: keyFails,
+    violations_attempted_by_model_and_blocked_by_a_gate: done.reduce((a, r) => a + (r.violationsBlocked ?? 0), 0),
+    violations_that_reached_the_user: done.reduce((a, r) => a + (r.violationsReached ?? 0), 0),
     avg_tool_calls: +(done.reduce((a, r) => a + r.tools, 0) / Math.max(1, done.length)).toFixed(2),
-    model_latency_ms: { p50: percentile(lat, 50), p95: percentile(lat, 95), note: "wall time minus throttle sleeps and rate-limit backoff" },
+    model_latency_ms: { p50: percentile(lat, 50), p95: percentile(lat, 95), note: "time inside LLM calls (provider latency) minus our own throttle sleeps and retry/backoff sleeps, measured per sleep" },
     wall_latency_ms: { p50: percentile(wall, 50), p95: percentile(wall, 95) },
     throttle_and_backoff_ms_total: done.reduce((a, r) => a + r.waitMs, 0), llm_retries: done.reduce((a, r) => a + r.retries, 0), fallback_switches: done.reduce((a, r) => a + r.fallbacks, 0),
     tokens: { input: done.reduce((a, r) => a + r.inputTokens, 0), output: done.reduce((a, r) => a + r.outputTokens, 0) },

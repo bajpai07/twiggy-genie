@@ -1,3 +1,4 @@
+import { repairJsonObject } from "./repair";
 import { readSse } from "./sse";
 import { type ChatMessage, type CompleteOptions, type LlmClient, LlmError, type LlmRequest, type LlmResponse, type ToolCall } from "./types";
 
@@ -72,13 +73,16 @@ export const parseArgs = (json: string): Record<string, unknown> => {
     const v = JSON.parse(json);
     return v && typeof v === "object" && !Array.isArray(v) ? v : {};
   } catch {
-    return {};
+    return repairJsonObject(json) ?? {}; // first balanced object, trailing text and trailing commas dropped
   }
 };
 
 export async function httpError(res: Response): Promise<LlmError> {
-  const body = (await res.text().catch(() => "")).slice(0, 300);
+  const full = await res.text().catch(() => "");
+  const body = full.slice(0, 300);
   const ra = res.headers.get("retry-after");
   const seconds = ra && /^\d+(\.\d+)?$/.test(ra) ? Number(ra) : undefined;
-  return new LlmError(`LLM HTTP ${res.status}: ${body}`, res.status, seconds !== undefined ? seconds * 1000 : undefined);
+  const err = new LlmError(`LLM HTTP ${res.status}: ${body}`, res.status, seconds !== undefined ? seconds * 1000 : undefined);
+  try { const fg = JSON.parse(full)?.error?.failed_generation; if (typeof fg === "string") err.failedGeneration = fg; } catch { /* not JSON */ }
+  return err;
 }

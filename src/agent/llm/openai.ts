@@ -1,5 +1,6 @@
 import { httpError, parseArgs } from "./anthropic";
 import { readSse } from "./sse";
+import { repairToolCalls } from "./repair";
 import { type ChatMessage, type CompleteOptions, type LlmClient, LlmError, type LlmRequest, type LlmResponse, type ToolCall } from "./types";
 
 export function toOpenAiMessages(system: string, messages: ChatMessage[]): Record<string, unknown>[] {
@@ -18,16 +19,42 @@ export function toOpenAiMessages(system: string, messages: ChatMessage[]): Recor
 }
 
 /** OpenAI chat-completions wire format: OpenAI itself, OpenRouter, Groq, Gemini's compatibility endpoint, vLLM, Ollama... */
-export function openAiClient(o: { apiKey: string; model: string; baseUrl?: string; fetch?: typeof fetch; maxTokensParam?: "max_tokens" | "max_completion_tokens" }): LlmClient {
+export function openAiClient(o: { apiKey: string; model: string; baseUrl?: string; fetch?: typeof fetch; timeoutMs?: number; maxTokensParam?: "max_tokens" | "max_completion_tokens" }): LlmClient {
   const doFetch = o.fetch ?? fetch;
   const base = (o.baseUrl ?? "https://api.openai.com/v1").replace(/\/+$/, "");
   return {
     model: o.model,
     async complete(req: LlmRequest, opts: CompleteOptions = {}): Promise<LlmResponse> {
+      try {
+        return await attempt(req, opts);
+      } catch (e) {
+        // the provider rejected the model's tool-call JSON but told us what it wrote: recover the call if it is unambiguous
+        if (e instanceof LlmError && e.failedGeneration && req.tools?.length) {
+          const toolCalls = repairToolCalls(e.failedGeneration, req.tools.map((t) => t.name));
+          if (toolCalls.length) return { text: "", toolCalls, usage: { inputTokens: 0, outputTokens: 0 }, model: o.model, stopReason: "tool_calls_repaired" };
+        }
+        throw e;
+      }
+    },
+  };
+
+  /** One provider call, with a hard time limit: a request that hangs for minutes is an error to retry, not latency to wait for. */
+  async function attempt(req: LlmRequest, opts: CompleteOptions): Promise<LlmResponse> {
+    const limit = AbortSignal.timeout(o.timeoutMs ?? 90_000);
+    try {
+      return await attemptOnce(req, opts, req.signal ? AbortSignal.any([req.signal, limit]) : limit);
+    } catch (e) {
+      if (limit.aborted && !req.signal?.aborted) throw new LlmError(`LLM request timed out after ${o.timeoutMs ?? 90_000} ms`, 408);
+      throw e;
+    }
+  }
+
+  async function attemptOnce(req: LlmRequest, opts: CompleteOptions, signal: AbortSignal): Promise<LlmResponse> {
+    {
       const res = await doFetch(`${base}/chat/completions`, {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${o.apiKey}` },
-        signal: req.signal,
+        signal,
         body: JSON.stringify({
           model: o.model,
           [o.maxTokensParam ?? "max_tokens"]: req.maxTokens,
@@ -47,7 +74,11 @@ export function openAiClient(o: { apiKey: string; model: string; baseUrl?: strin
         if (data === "[DONE]") return;
         let ev: any;
         try { ev = JSON.parse(data); } catch { return; }
-        if (ev.error) throw new LlmError(`stream error: ${ev.error.message ?? data}`);
+        if (ev.error) {
+          const err = new LlmError(`stream error: ${ev.error.message ?? data}`);
+          if (typeof ev.error.failed_generation === "string") err.failedGeneration = ev.error.failed_generation;
+          throw err;
+        }
         if (ev.usage) { inputTokens = ev.usage.prompt_tokens ?? inputTokens; outputTokens = ev.usage.completion_tokens ?? outputTokens; }
         const choice = ev.choices?.[0];
         if (!choice) return;
@@ -64,6 +95,6 @@ export function openAiClient(o: { apiKey: string; model: string; baseUrl?: strin
       });
       const toolCalls: ToolCall[] = [...calls.entries()].sort((a, b) => a[0] - b[0]).map(([i, c]) => ({ id: c.id || `call_${i}`, name: c.name, arguments: parseArgs(c.json) }));
       return { text, toolCalls, usage: { inputTokens, outputTokens }, model: o.model, stopReason };
-    },
-  };
+    }
+  }
 }
