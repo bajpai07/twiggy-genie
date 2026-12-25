@@ -10,6 +10,7 @@ import { ACK_PHRASES, MUST_BE_YES, NEVER_A_YES, TIME_AND_COUNT_PHRASES } from ".
 import { isBrowseOnly, namesTarget } from "../src/agent/ask";
 import { guardModelText } from "../src/agent/output-guard";
 import { FABRICATED_ORDER_TEXTS, HONEST_TEXTS } from "../src/agent/output-guard-cases";
+import { normaliseCategoryWords, sanitizeSearchArgs } from "../src/agent/search-guard";
 import { parseStatedAllergens, wantsCancel, withoutAllergyClauses } from "../src/agent/stated";
 import { NOT_ALLERGY_STATEMENTS, STATED_ALLERGY_CASES, STATED_UNKNOWN_CASES } from "../src/agent/stated-cases";
 import {
@@ -465,6 +466,13 @@ add("language", "a request to look (show me dessert places, list restaurants, de
   must(wrongLook.length === 0, `browse requests not recognised (the agent could add to the cart for them): ${wrongLook.join(" | ")}`);
   const wrongAct = acts.filter((t) => isBrowseOnly(t));
   must(wrongAct.length === 0, `requests that must still act were treated as browse-only: ${wrongAct.join(" | ")}`);
+});
+add("language", "Hinglish category words are searched as the dataset names them (meetha -> dessert, khana dropped); dish names and the stated budget are untouched", async () => {
+  const bad: string[] = [];
+  for (const [q, want] of [["meetha", "dessert"], ["mithai", "dessert"], ["chinese khana", "chinese"], ["paneer biryani", "paneer biryani"], ["Idli Sambar", "Idli Sambar"]] as const) if (normaliseCategoryWords(q) !== want) bad.push(`${q} -> ${normaliseCategoryWords(q)}`);
+  const g = sanitizeSearchArgs({ query: "meetha", max_price: 150 }, { maxTotal: 150 }, "kuch meetha chahiye 150 ke andar").args;
+  if (g.query !== "dessert" || g.max_price !== 150) bad.push(`search args: ${JSON.stringify(g)}`);
+  must(bad.length === 0, bad.join(" | "));
 });
 add("language", "an allergy statement plus an order target in one message is told apart from a pure statement (the first may act, the second never does); the allergen is still parsed from the whole text", async () => {
   const both = ["mujhe soy se allergy hai, chinese khana order karo", "I'm allergic to peanuts, order lemon rice", "I can't eat peanuts, get me a biryani"];

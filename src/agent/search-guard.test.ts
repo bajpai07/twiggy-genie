@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveVerbatimCandidate, sanitizeSearchArgs } from "./search-guard";
+import { normaliseCategoryWords, resolveVerbatimCandidate, sanitizeSearchArgs } from "./search-guard";
 
 describe("sanitizeSearchArgs: hard filters only come from what the user said", () => {
   it("drops a price derived from the default budget", () => {
@@ -39,5 +39,21 @@ describe("resolveVerbatimCandidate", () => {
     expect(resolveVerbatimCandidate({ status: "candidates", candidates: c }, "from Spice House 7")).toBeNull();
     expect(resolveVerbatimCandidate({ status: "exact", candidates: c }, "Spice Junction 13")).toBeNull();
     expect(resolveVerbatimCandidate(undefined, "x")).toBeNull();
+  });
+});
+
+describe("Hinglish category words", () => {
+  it.each([["meetha", "dessert"], ["Meetha", "dessert"], ["mithai", "dessert"], ["mithaai", "dessert"], ["chinese khana", "chinese"], ["khaana", ""], ["meetha khana", "dessert"]])("%j -> %j", (q, want) => {
+    expect(normaliseCategoryWords(q)).toBe(want);
+  });
+  it.each(["paneer biryani", "Idli Sambar (Large)", "Gulab Jamun", "dessert", "street food", "mithaiwala"])("%j is not rewritten (dish and restaurant names, English words, longer words)", (q) => {
+    expect(normaliseCategoryWords(q)).toBe(q);
+  });
+  it("applies to the query and the cuisine; an empty query is removed without being reported as an invented filter", () => {
+    expect(sanitizeSearchArgs({ query: "meetha", max_price: 150 }, { maxTotal: 150 }, "meetha 150").args).toEqual({ query: "dessert", max_price: 150 });
+    expect(sanitizeSearchArgs({ cuisine: "meetha" }, {}, "meetha").args).toEqual({ cuisine: "dessert" });
+    const g = sanitizeSearchArgs({ query: "khana", veg: true }, {}, "khana chahiye");
+    expect(g.args).toEqual({ veg: true });
+    expect(g.removed).toEqual([]);
   });
 });

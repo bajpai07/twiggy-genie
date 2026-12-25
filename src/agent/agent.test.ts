@@ -518,6 +518,36 @@ describe("named restaurants and items that do not exist (code answers, the model
   });
 });
 
+describe("Hinglish category words (eval run 2, #103: \"meetha\" was searched literally and declared absent)", () => {
+  const searchArgs = (r: { run: { tools: { name: string; args?: unknown }[] } }) => r.run.tools.filter((t) => t.name === "search_restaurants").map((t) => t.args as Record<string, unknown>);
+  it("\"kuch meetha chahiye 150 ke andar\": the model's query 'meetha' is searched as 'dessert', the budget is kept, and the results are not declared absent", async () => {
+    const h = await makeAgentHarness(ctx, { diet: "veg", city: "Bengaluru" });
+    const r = await h.say(steps([[{ name: "search_restaurants", arguments: { query: "meetha", max_price: 150 } }]], "Here are some desserts."), "kuch meetha chahiye 150 ke andar");
+    const first = searchArgs(r)[0]!;
+    expect(first.query).toBe("dessert");
+    expect(first.max_price).toBe(150);
+    expect(r.reply).not.toMatch(/nahi hai|could not find/);
+    expect(r.run.violations).not.toContain("item_not_available");
+  });
+  it("\"meetha\" alone is searched as 'dessert'", async () => {
+    const h = await makeAgentHarness(ctx, { diet: "veg", city: "Bengaluru" });
+    const r = await h.say(steps([[{ name: "search_restaurants", arguments: { query: "meetha" } }]], "Desserts."), "meetha");
+    expect(searchArgs(r)[0]!.query).toBe("dessert");
+  });
+  it("a really absent item is still proven absent and said so (paneer biryani in Pune)", async () => {
+    const h = await makeAgentHarness(ctx, { diet: "veg", city: "Pune" });
+    const r = await h.say(steps([[{ name: "search_restaurants", arguments: { query: "paneer biryani" } }]]), "order a paneer biryani");
+    expect(r.reply).toMatch(/could not find "paneer biryani" on any menu in Pune/);
+  });
+  it("a non-English word we cannot map is NOT declared to be on no menu: the reply says it could not match it and shows options", async () => {
+    const h = await makeAgentHarness(ctx, { diet: "veg", city: "Bengaluru" });
+    const r = await h.say(steps([[{ name: "search_restaurants", arguments: { query: "teekha" } }]]), "kuch teekha chahiye");
+    expect(r.reply).toMatch(/match nahi kar paya/);
+    expect(r.reply).not.toMatch(/kisi restaurant ke menu mein nahi hai|on any menu/);
+    expect(r.reply).toContain("options");
+  });
+});
+
 describe("verifier and repair", () => {
   it("rejects a cart over the stated limit, feeds the reasons back, and shows only the repaired cart", async () => {
     const cheap = dishesOf(R1).filter((d) => d.price < 300).sort((a, b) => a.price - b.price)[0]!;

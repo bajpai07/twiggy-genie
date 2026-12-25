@@ -9,6 +9,9 @@ const HINGLISH = new Set([
   "meetha", "garam", "thanda", "kya", "kitna", "kab", "kaun", "kahan", "ho", "hoga", "chahta", "chahti", "kardijiye", "dikhao", "batao",
 ]);
 
+/** True for a word of the Hinglish list (the agent has no dish or category of that name unless it is mapped to one). */
+export const isHinglishWord = (w: string): boolean => HINGLISH.has(w.toLowerCase()) && !WEAK.has(w.toLowerCase());
+
 /** Words that are only "Hinglish" when several of them show up together (they are also English or too short). */
 const WEAK = new Set(["do", "me", "ke", "ki", "ka", "kar", "ho", "se", "hai", "han", "ek"]);
 

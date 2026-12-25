@@ -99,8 +99,12 @@ export function renderClosedRestaurant(o: { lang: Lang; restaurant: string; alte
 }
 
 /** The item provably does not exist in this city (server probe without any filter): plain statement plus options that fit the profile. */
-export function renderNotAvailable(o: { lang: Lang; item: string; city: string; alternatives: Option[] }): string {
+export function renderNotAvailable(o: { lang: Lang; item: string; city: string; alternatives: Option[]; /** a non-English word we could not map to a dish or category: say we could not match it, not that no menu has it */ unmatchedWord?: boolean }): string {
   const hi = o.lang !== "en";
+  if (o.unmatchedWord) {
+    return hi ? `"${o.item}" ko main kisi dish ya category se match nahi kar paya.${o.alternatives.length ? ` Aapki profile ke hisaab se sabse paas ke options: ${optionList(o.alternatives)}. Inme se koi chunein, ya kuch aur bataiye.` : ""}`
+      : `I could not match "${o.item}" to a dish or category.${o.alternatives.length ? ` Closest options that fit your profile: ${optionList(o.alternatives)}. Pick one, or tell me what else you would like.` : ""}`;
+  }
   const head = hi ? `"${o.item}" ${o.city} mein kisi restaurant ke menu mein nahi hai.` : `I could not find "${o.item}" on any menu in ${o.city}.`;
   const tail = o.alternatives.length
     ? (hi ? ` Aapki profile ke hisaab se ye options hain: ${optionList(o.alternatives)}. Inme se koi chunein, ya kuch aur bataiye.` : ` Here are well-rated options that fit your profile: ${optionList(o.alternatives)}. Pick one, or tell me what else you would like.`)

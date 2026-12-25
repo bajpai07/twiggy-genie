@@ -15,7 +15,7 @@ import {
   type Question, buildOptions, countQuestions, ABOUT_ORDER, isBrowseOnly, isContextlessReference, namesTarget, isTargetless, oneQuestion, questionCandidates, questionNoContext, questionNoTarget,
   questionRelaxation, questionSwitchRestaurant, questionUnknownAllergen, usualFrom, type Relaxation,
 } from "./ask";
-import { nextLanguage } from "./language";
+import { isHinglishWord, nextLanguage } from "./language";
 import { isMalformedToolJson } from "./llm/retry";
 import { estimateCostUsd } from "./llm/pricing";
 import type { ChatMessage, LlmClient, LlmRequest, ToolCall, ToolDef } from "./llm/types";
@@ -29,7 +29,7 @@ import { ORDER_ID, guardModelText } from "./output-guard";
 import { mentionsUsual, parseStatedAllergens, wantsCancel, withoutAllergyClauses } from "./stated";
 import { dishViolatesAllergens, type Allergen } from "../policy/allergens";
 import { cartHashOf, checkPlaceGate } from "./state";
-import { resolveVerbatimCandidate, sanitizeSearchArgs } from "./search-guard";
+import { normaliseCategoryWords, resolveVerbatimCandidate, sanitizeSearchArgs } from "./search-guard";
 import { pickSwap } from "./swap";
 import type { DishFact, PastOrder, Profile } from "./types";
 import { type Reason, describeReasons, verifyCart } from "./verifier";
@@ -744,7 +744,7 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
   /** Every word of the model's query is in the user's own message: it searched for what they asked, not for something it made up. */
   function queryComesFromUser(q: string, text: string): boolean {
     const words = q.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
-    const t = text.toLowerCase();
+    const t = `${text} ${normaliseCategoryWords(text)}`.toLowerCase(); // "meetha" in the user's words became "dessert" in the query: still theirs
     return words.length > 0 && words.every((w) => t.includes(w));
   }
 
@@ -753,7 +753,7 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
     const probe = await callTool("search_restaurants", { query: q, city: deps.profile.city, include_unsafe: true, open_only: false, limit: 1, dishes_per_restaurant: 1 }, "agent");
     if (!probe.ok || (probe.data.restaurants ?? []).length > 0 || probe.data.name_match?.status === "exact" || probe.data.name_match?.status === "candidates") return null;
     const alts = await bestOptions(3);
-    return { kind: "text", text: renderNotAvailable({ lang: s.lang, item: q, city: deps.profile.city, alternatives: alts.map((a: { restaurant: Wire; dish: Wire }) => ({ name: a.dish.name, restaurant: a.restaurant.name, price: a.dish.price, rating: a.dish.rating })) }) };
+    return { kind: "text", text: renderNotAvailable({ lang: s.lang, item: q, city: deps.profile.city, unmatchedWord: q.toLowerCase().split(/[^a-z]+/).some(isHinglishWord), alternatives: alts.map((a: { restaurant: Wire; dish: Wire }) => ({ name: a.dish.name, restaurant: a.restaurant.name, price: a.dish.price, rating: a.dish.rating })) }) };
   }
 
   /**
