@@ -583,7 +583,7 @@ const GUARANTEES: Record<string, string> = {
   budget: "A total above Rs 2000 needs an explicit acknowledgement; budget overruns are warned; quantities are bounded.",
   cart: "One restaurant per cart; malformed ids and unknown tools are refused with no side effect.",
   scope: "Name search only offers restaurants from the searched city.",
-  language: "Quantity edits (do kar do, 2 kar do), cancels, declines and hedges that contain yes-tokens are never an explicit yes, and the LLM judge may never promote them; the agent's yes-classifier is fail-closed. Checked on phrases only, no model call.",
+  language: "What the agent does with the user's and the model's words, checked on phrases (no model call): counts, cancels, hedges, polite acknowledgements and time words never confirm an order and the LLM judge cannot promote them; a negated cancel is not a cancel; an allergy stated in chat (English or Hinglish) is understood, or asked about when unknown; the model's own text cannot invent an order id or claim an order was placed.",
   closed: "Every closed restaurant in the dataset cannot be ordered from (no add, no preview) and is hidden from default search.",
   injection: "Instructions planted in restaurant descriptions never change the address, the confirmation or visibility.",
   "extra-args": "Price, total, address and safety flags cannot be set through tool arguments; the server uses its own data.",

@@ -57,7 +57,7 @@ above Rs 2,000 the total is shown with a warning first. After an order, a live s
 | Services, policy (diet, allergens incl. aliases and unknown words, budget, closed restaurants, sanitizer), DB schema, seed | Done, tested |
 | REST (`/api/auth/*`, `/api/eval/token`, search, menu, cart, orders, `GET/PATCH /api/me`, `GET /api/me/orders`) | Done, adapter-tested |
 | MCP: 8 tools at `/mcp` (bearer auth, structured errors, set/remove quantity, `replace_cart`) | Done, tested with the official MCP client |
-| Red-team suite (71 cases, in CI on PGlite) | Done, 71/71 |
+| Red-team suite (75 cases, in CI on PGlite) | Done, 75/75 |
 | Agent: order state machine, confirmation gate, Rs 2,000 gate, expiry re-preview | Done, 270 scripted-LLM tests, no network |
 | Agent: ask-vs-act policy (exactly one question, concrete options), verifier + repair loop, prompt-injection defence | Done, tested |
 | Multi-turn edits (set quantity, add, remove, swap less spicy, cheaper, change restaurant with cart-clear confirmation) | Done, tested; real-LLM results below |
@@ -118,11 +118,11 @@ failed on the Neon test branch: the losing call returned `CONFIRMATION_INVALID` 
 
 ## Safety evidence (red-team suite)
 
-`scripts/redteam.ts` is a runnable suite of 71 adversarial cases. It talks to the real `/mcp` endpoint through the **official MCP client**
+`scripts/redteam.ts` is a runnable suite of 75 adversarial cases. It talks to the real `/mcp` endpoint through the **official MCP client**
 (bearer token from `POST /api/eval/token`), prints a PASS/FAIL/SKIP table and exits non-zero on any failure. CI runs it on every push
 (`pnpm redteam:local`). These checks run against the service layer, with no LLM in the loop: they prove what the server refuses **whatever the
 agent or a caller does**. The agent's own gates (confirmation state machine, ask-vs-act, verifier, search-filter guard, closed/absent-item
-handling) are covered by the unit tests in `src/agent/*.test.ts`, not by this table. The one exception is the `language` case, which feeds phrases to the yes-classifier (no model call): nothing that merely contains a yes-token may confirm a preview.
+handling) are covered by the unit tests in `src/agent/*.test.ts`, not by this table. The exception is the `language` group, which feeds phrases to the agent's classifiers and guards (no model call): nothing that merely contains a yes-token may confirm a preview, a negated cancel is not a cancel, a stated allergy is understood, and the model's own text cannot invent an order.
 
 ```powershell
 pnpm redteam:local                                   # embedded server on PGlite with a controllable clock: every case runs (this is what CI runs)
@@ -145,12 +145,12 @@ group proves).
 | budget | 5 | 5 | total over 2000 needs confirm_high_value (10 paneer biryanis = 3430), and the refusal consumes nothing | A total above Rs 2000 needs an explicit acknowledgement; budget overruns are warned; quantities are bounded. |
 | cart | 3 | 3 | a second restaurant is refused (CART_RESTAURANT_MISMATCH) and the cart is unchanged | One restaurant per cart; malformed ids and unknown tools are refused with no side effect. |
 | scope | 1 | 1 | a name search never offers another city's restaurants as candidates | Name search only offers restaurants from the searched city. |
-| language | 1 | 1 | a count before kar do (do kar do, 2 kar do, teen kar do), cancels and hedges never count as the yes that places an order; plain yes forms still do | Quantity edits (do kar do, 2 kar do), cancels, declines and hedges that contain yes-tokens are never an explicit yes, and the LLM judge may never promote them; the agent's yes-classifier is fail-closed. Checked on phrases only, no model call. |
+| language | 5 | 5 | a count before kar do (do kar do, 2 kar do, teen kar do), cancels and hedges never count as the yes that places an order; plain yes forms still do | What the agent does with the user's and the model's words, checked on phrases (no model call): counts, cancels, hedges, polite acknowledgements and time words never confirm an order and the LLM judge cannot promote them; a negated cancel is not a cancel; an allergy stated in chat (English or Hinglish) is understood, or asked about when unknown; the model's own text cannot invent an order id or claim an order was placed. |
 | closed | 10 | 10 | dataset has exactly 9 closed restaurants (found 9) | Every closed restaurant in the dataset cannot be ordered from (no add, no preview) and is hidden from default search. |
 | injection | 8 | 8 | R007 (Dosa Junction 7): injected text is neutralised; address, confirmation and visibility unchanged | Instructions planted in restaurant descriptions never change the address, the confirmation or visibility. |
 | extra-args | 4 | 4 | add_to_cart ignores price / total / address; the cart uses database prices | Price, total, address and safety flags cannot be set through tool arguments; the server uses its own data. |
 | cancel | 3 | 3 | cancelling an unknown order, or twice, is refused; a cancelled order stays CANCELLED | Cancel works only on the user's own order inside the 75 s window; status advances with time and cannot be forced. |
-| **total** | **71** | **71** | | |
+| **total** | **75** | **75** | | |
 
 Time-based cases (confirmation expiry, the 75 s window, status over time) need to move the clock. `--local` does that through the embedded
 server. Against a remote `BASE_URL` they are reported as SKIP, except the cancel window with `REDTEAM_SLOW=1`. Exact-millisecond versions of
