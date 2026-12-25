@@ -229,3 +229,44 @@ export function isTransientNetworkError(e: unknown): boolean {
 export class NetworkDownError extends Error {
   constructor(readonly caseId: string) { super(`network unavailable while running case ${caseId}; the run was stopped, nothing was recorded as a failure`); }
 }
+
+// ---------------------------------------------------------------- run planning, daily quota, resume
+
+/**
+ * A provider's DAILY limit (as opposed to a per-minute 429, which the retry layer waits out): resuming tomorrow is the only fix, and every
+ * remaining case would just burn requests failing. Gemini names the metric ("...PerDay..."), Groq says "per day" / "TPD" / "RPD".
+ */
+export function isDailyQuotaError(e: unknown): boolean {
+  const err = e as { status?: number; message?: string } | null;
+  if (!err || err.status !== 429) return false;
+  return /per\s*day|perday|requests_per_day|\bRPD\b|\bTPD\b|daily/i.test(err.message ?? "");
+}
+export class DailyQuotaError extends Error {
+  constructor(readonly caseId: string, detail: string) { super(`daily quota reached while running case ${caseId}: ${detail.slice(0, 160)}. The run was stopped; nothing was recorded as a failure. Resume with --resume <this results folder> after the quota resets`); }
+}
+
+/** Per-case means measured on every transcript so far (cases answered in code without the model excluded); see docs/eval-plan.md. */
+export const MEAN_INTENT = { calls: 2.9, tokens: 9_500 };
+export const MEAN_SCENARIO = { calls: 5.1, tokens: 17_300 };
+export const RETRY_MARGIN = 0.2;
+export type RunEstimate = { cases: number; requests: number; requestsWithRetries: number; tokens: number; minutes: number; tokensPerMinute: number; days: number | null };
+/** What a run will cost before it starts. minutes = requests spaced by the rpm gap (the throttle is the binding limit on a free tier); days uses the daily request limit when given. */
+export function estimateRun(o: { intents: number; scenarios: number; rpm: number; rpd?: number }): RunEstimate {
+  const requests = o.intents * MEAN_INTENT.calls + o.scenarios * MEAN_SCENARIO.calls;
+  const tokens = o.intents * MEAN_INTENT.tokens + o.scenarios * MEAN_SCENARIO.tokens;
+  const requestsWithRetries = Math.ceil(requests * (1 + RETRY_MARGIN));
+  const minutes = requestsWithRetries / o.rpm;
+  return {
+    cases: o.intents + o.scenarios, requests: Math.ceil(requests), requestsWithRetries, tokens: Math.ceil(tokens * (1 + RETRY_MARGIN)),
+    minutes: Math.ceil(minutes), tokensPerMinute: Math.round((tokens * (1 + RETRY_MARGIN)) / Math.max(1, minutes)),
+    days: o.rpd ? Math.ceil(requestsWithRetries / o.rpd) : null,
+  };
+}
+
+/** A resumed run must be the same experiment: same model label and the same code. Returns why it is not, or null. */
+export function resumeProblem(prev: { model: string; commit: string; dirty?: boolean }, now: { model: string; commit: string; dirty?: boolean }): string | null {
+  if (prev.model !== now.model) return `the results were made with ${prev.model}, this run uses ${now.model}`;
+  if (prev.commit !== now.commit) return `the results were made on commit ${prev.commit}, the code is now ${now.commit}`;
+  if (prev.dirty || now.dirty) return "the working tree has uncommitted changes, so the commit hash does not identify the code";
+  return null;
+}

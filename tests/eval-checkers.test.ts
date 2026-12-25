@@ -148,3 +148,43 @@ describe("per-call model latency", () => {
     expect(Math.abs(a! - d!)).toBeLessThan(20);
   });
 });
+
+import { DailyQuotaError, estimateRun, isDailyQuotaError, resumeProblem } from "../scripts/eval-lib";
+describe("daily quota stop", () => {
+  const e429 = (message: string) => Object.assign(new Error(message), { status: 429 });
+  it("recognises a per-day 429 (Gemini and Groq wording) and nothing else", () => {
+    expect(isDailyQuotaError(e429("Quota exceeded for metric generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 500 (PerDay)"))).toBe(true);
+    expect(isDailyQuotaError(e429("Rate limit reached for model in organization on requests per day (RPD): Limit 100"))).toBe(true);
+    expect(isDailyQuotaError(e429("tokens per day (TPD): Limit 200000"))).toBe(true);
+    expect(isDailyQuotaError(e429("Rate limit reached: requests per minute (RPM)"))).toBe(false); // the retry layer waits this one out
+    expect(isDailyQuotaError(Object.assign(new Error("per day"), { status: 500 }))).toBe(false);
+    expect(isDailyQuotaError(new Error("network down"))).toBe(false);
+    expect(isDailyQuotaError(null)).toBe(false);
+  });
+  it("the stop error says nothing was recorded as a failure and how to resume", () => {
+    const m = new DailyQuotaError("23", "PerDay limit: 500").message;
+    expect(m).toMatch(/case 23/);
+    expect(m).toMatch(/not.*failure|nothing was recorded as a failure/);
+    expect(m).toMatch(/--resume/);
+  });
+});
+
+describe("run estimate and resume guard", () => {
+  it("the full final set is 56 cases and fits one day of a 500-request quota", () => {
+    const e = estimateRun({ intents: 45, scenarios: 11, rpm: 12, rpd: 500 });
+    expect(e.cases).toBe(56);
+    expect(e.requests).toBe(187);
+    expect(e.requestsWithRetries).toBe(Math.ceil(186.6 * 1.2));
+    expect(e.minutes).toBe(Math.ceil(e.requestsWithRetries / 12));
+    expect(e.days).toBe(1);
+    expect(estimateRun({ intents: 45, scenarios: 11, rpm: 12 }).days).toBeNull();
+  });
+  it("a resumed run must be the same model on the same clean commit", () => {
+    const a = { model: "gemini/gemini-3.5-flash-lite", commit: "abc1234" };
+    expect(resumeProblem(a, { ...a })).toBeNull();
+    expect(resumeProblem(a, { ...a, model: "groq/openai/gpt-oss-120b" })).toMatch(/results were made with/);
+    expect(resumeProblem(a, { ...a, commit: "def5678" })).toMatch(/commit abc1234/);
+    expect(resumeProblem({ ...a, dirty: true }, a)).toMatch(/uncommitted/);
+    expect(resumeProblem(a, { ...a, dirty: true })).toMatch(/uncommitted/);
+  });
+});

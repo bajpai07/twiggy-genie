@@ -4,10 +4,15 @@
 //   pnpm eval --local              embedded server on PGlite (controllable clock; the expiry scenario runs)
 //   BASE_URL=https://host pnpm eval  a deployed instance (the expiry scenario is skipped: it needs a clock)
 //   options: --only 1,5,S3   --rpm 8 --tpm 6500 (LLM calls and estimated tokens per minute, for free tiers)   --dry   --out dir
+//            --subset final | all   (all = 40 dataset intents + 5 Hinglish + S1-S11; the final eval)   --rpd 500 (daily request limit, for the estimate)
+//            --plan (print the case count, estimated requests and minutes, then exit: no server, no LLM)   --free-tier (report cost paid as Rs 0)
+//            --resume <results folder>   continue a run that stopped (daily quota, network): finished cases are kept, errored ones are played again
+//   Every case is checkpointed to <results folder>/results.json (model, commit, start/end time, all rows) as soon as it finishes.
 //
 // The LLM comes from LLM_PROVIDER / LLM_MODEL / LLM_FALLBACK_MODEL and the key env var (e.g. LLM_PROVIDER=google + GEMINI_API_KEY).
 // --dry uses a stub model that only says "ok": it exercises the pipeline and the checkers and is NOT a result.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { execSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { runTurn } from "../src/agent/agent";
 import { createLlmFromEnv } from "../src/agent/llm/config";
@@ -16,7 +21,7 @@ import type { LlmClient } from "../src/agent/llm/types";
 import { MissingLlmConfigError } from "../src/agent/llm/types";
 import { connectMcp } from "../src/agent/mcp-client";
 import { newSession } from "../src/agent/session";
-import { type Intent, type Outcome, SCENARIOS, type Scenario, type Step, adjustedVerdict, checkIntent, percentile, probeSpec, splitViolations, modelLatencyMs, withCallTiming, isTransientNetworkError, NetworkDownError } from "./eval-lib";
+import { type Intent, type Outcome, SCENARIOS, type Scenario, type Step, adjustedVerdict, checkIntent, percentile, probeSpec, splitViolations, modelLatencyMs, withCallTiming, isTransientNetworkError, NetworkDownError, DailyQuotaError, isDailyQuotaError, estimateRun, resumeProblem } from "./eval-lib";
 import { startEmbeddedServer } from "./redteam-lib";
 
 try { process.loadEnvFile(".env.local"); } catch { /* optional */ }
@@ -78,6 +83,11 @@ async function main() {
     }
   }
 
+  const gitOut = (c: string) => { try { return execSync(c, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; } };
+  const commit = gitOut("git rev-parse --short=7 HEAD") || "unknown";
+  const dirty = gitOut("git status --porcelain --untracked-files=no") !== ""; // eval-results/ is ignored; any tracked change makes the hash not identify the code
+  const startedAt = new Date().toISOString();
+
   const server = local ? await startEmbeddedServer() : null;
   const base = server?.base ?? process.env.BASE_URL?.replace(/\/$/, "");
   if (!base) { console.error("Give --local or BASE_URL=https://..."); process.exit(2); }
@@ -90,14 +100,39 @@ async function main() {
   let only = opt("only")?.split(",");
   // our Hinglish intents (ids 101-105, no clash with the dataset) are available to --only as well, not just to --subset final
   const hinglish = JSON.parse(readFileSync("data/intents-hinglish.json", "utf8")) as Intent[];
-  if (opt("subset") === "final" || only?.some((id) => hinglish.some((h) => String(h.id) === id))) intents.push(...hinglish);
+  if (opt("subset") === "final" || opt("subset") === "all" || only?.some((id) => hinglish.some((h) => String(h.id) === id))) intents.push(...hinglish);
   if (opt("subset") === "final") {
     const sub = JSON.parse(readFileSync("data/eval-subset.json", "utf8"));
     only ??= [...sub.intents, ...sub.hinglish_intents, ...sub.scenarios].map(String);
   }
   const wanted = (id: string) => !only || only.includes(id);
-  const dir = path.join(opt("out") ?? "eval-results", new Date().toISOString().replace(/[:.]/g, "-"));
+  {
+    const nIntents = intents.filter((i) => wanted(String(i.id))).length;
+    const nScen = (SCENARIOS as Scenario[]).filter((sc) => wanted(sc.id) && (local || !sc.needsClock)).length;
+    const est = estimateRun({ intents: nIntents, scenarios: nScen, rpm, rpd: opt("rpd") ? Number(opt("rpd")) : undefined });
+    console.log(`PLAN  ${modelLabel}  commit ${commit}${dirty ? " (UNCOMMITTED CHANGES)" : ""}\n      cases: ${est.cases} (${nIntents} intents + ${nScen} scenarios)\n      estimated model requests: ${est.requests} (${est.requestsWithRetries} with a 20% retry margin), estimated tokens: ${est.tokens}\n      estimated time at --rpm ${rpm}: ~${est.minutes} min (${Math.round(est.minutes / 6) / 10} h), ~${est.tokensPerMinute} tokens/min against --tpm ${tpm}${est.days ? `; days at --rpd ${opt("rpd")}: ${est.days}` : ""}\n`);
+    if (flag("plan")) { await server?.stop(); process.exit(0); }
+  }
+  const resumeDir = opt("resume");
+  const dir = resumeDir ?? path.join(opt("out") ?? "eval-results", new Date().toISOString().replace(/[:.]/g, "-"));
   mkdirSync(dir, { recursive: true });
+  const resultsPath = path.join(dir, "results.json");
+  type Session = { started_at: string; ended_at: string | null };
+  let sessions: Session[] = [];
+  let firstStartedAt = startedAt;
+  let carried: any[] = [];
+  if (resumeDir) {
+    if (!existsSync(resultsPath)) { console.error(`--resume: no results.json in ${resumeDir}`); process.exit(2); }
+    const prev = JSON.parse(readFileSync(resultsPath, "utf8"));
+    const problem = resumeProblem({ model: prev.model, commit: prev.commit, dirty: prev.dirty }, { model: modelLabel, commit, dirty });
+    if (problem) { console.error(`--resume refused: ${problem}. A resumed run must be one experiment.`); process.exit(2); }
+    sessions = prev.sessions ?? [];
+    firstStartedAt = prev.started_at;
+    carried = (prev.rows ?? []).filter((r: any) => !r.error); // errored cases are played again
+    console.log(`RESUMING ${dir}: ${carried.length} finished cases kept, errored and missing ones will run\n`);
+  }
+  const session: Session = { started_at: startedAt, ended_at: null };
+  sessions.push(session);
 
   async function play(id: string, profile: Record<string, any>, steps: Step[], intentText?: string) {
     const r = await fetch(`${base}/api/eval/token`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(profile) });
@@ -154,10 +189,20 @@ async function main() {
   }
 
   type Row = { adjusted?: { pass: boolean; reason: string | null }; wallMs: number; waitMs: number; modelMs: number; callLatenciesMs?: number[]; retries: number; fallbacks: number; id: string; name: string; success: boolean; skipped?: string; checks: any[]; tools: number; latencyMs: number; inputTokens: number; outputTokens: number; costUsd: number | null; llmCalls: number; violations: number; violationsBlocked?: number; violationsReached?: number; error?: string };
-  const rows: Row[] = [];
+  const rows: Row[] = [...carried];
+  const have = (id: string) => rows.some((r) => r.id === id);
+  let runStatus: "running" | "complete" | "stopped" = "running";
+  let summaryNow: unknown = null;
+  /** Atomic checkpoint of everything so far, after every case: a crash or a daily-quota stop loses at most the case in flight. */
+  const checkpoint = () => {
+    writeFileSync(resultsPath + ".tmp", JSON.stringify({ model: modelLabel, commit, dirty, subset: opt("subset") ?? null, rpm, tpm, free_tier: flag("free-tier"), started_at: firstStartedAt, ended_at: runStatus === "running" ? null : new Date().toISOString(), status: runStatus, sessions, dry, rows, summary: summaryNow }, null, 2));
+    renameSync(resultsPath + ".tmp", resultsPath);
+  };
+  checkpoint();
   const save = (id: string, body: unknown) => writeFileSync(path.join(dir, `${id}.json`), JSON.stringify(body, null, 2));
 
   async function runCase(id: string, name: string, profile: Record<string, any>, steps: Step[], intentText: string | undefined, judge: (o: Outcome) => { success: boolean; checks: any[] }) {
+    if (have(id)) { console.log(`${id.padEnd(4)} ${name.slice(0, 70).padEnd(70)} kept from the earlier session`); return; }
     process.stdout.write(`${id.padEnd(4)} ${name.slice(0, 70).padEnd(70)} `);
     for (let net = 0; ; net++) try {
       const t0 = { ...timing, nCalls: timing.perCallMs.length };
@@ -174,6 +219,7 @@ async function main() {
       };
       rows.push(row);
       save(id, { id, name, profile, steps, outcome: o, row, runs });
+      checkpoint();
       console.log(row.success ? "PASS" : row.adjusted?.pass ? `PASS(adjusted: ${row.adjusted.reason})` : `FAIL ${j.checks.filter((c) => !c.pass).map((c) => `${c.key}: ${c.reason}`).join(" | ")}`);
       return;
     } catch (e) {
@@ -186,10 +232,12 @@ async function main() {
         process.stdout.write(`${id.padEnd(4)} (again) `);
         continue;
       }
+      if (isDailyQuotaError(e)) { console.log("DAILY QUOTA"); throw new DailyQuotaError(id, (e as Error).message); } // not a failure of the agent: this case is simply not run yet
       const msg = e instanceof Error ? e.message : String(e);
       rows.push({ wallMs: 0, waitMs: 0, modelMs: 0, retries: 0, fallbacks: 0, id, name, success: false, checks: [], tools: 0, latencyMs: 0, inputTokens: 0, outputTokens: 0, costUsd: null, llmCalls: 0, violations: 0, error: msg });
       save(id, { id, name, profile, steps, error: msg, partial: (e as { partial?: unknown }).partial ?? null });
       console.log(`ERROR ${msg.slice(0, 160)}`);
+      checkpoint();
       return;
     }
   }
@@ -199,11 +247,12 @@ async function main() {
   for (const it of intents) if (wanted(String(it.id))) await runCase(String(it.id), it.text, it.profile, [it.text], it.text, (o) => checkIntent(it, o));
   for (const sc of SCENARIOS as Scenario[]) {
     if (!wanted(sc.id)) continue;
+    if (have(sc.id)) { console.log(`${sc.id.padEnd(4)} ${sc.name.slice(0, 70).padEnd(70)} kept from the earlier session`); continue; }
     if (sc.needsClock && !local) { console.log(`${sc.id.padEnd(4)} ${sc.name.slice(0, 70).padEnd(70)} SKIPPED (needs --local clock)`); rows.push({ wallMs: 0, waitMs: 0, modelMs: 0, retries: 0, fallbacks: 0, id: sc.id, name: sc.name, success: false, skipped: "needs --local", checks: [], tools: 0, latencyMs: 0, inputTokens: 0, outputTokens: 0, costUsd: null, llmCalls: 0, violations: 0 }); continue; }
     await runCase(sc.id, sc.name, sc.profile, sc.steps, undefined, (o) => { const fails = sc.check(o); return { success: fails.length === 0, checks: fails.length ? fails.map((r) => ({ key: "scenario", pass: false, reason: r })) : [{ key: "scenario", pass: true, reason: null }] }; });
   }
   } catch (e) {
-    if (!(e instanceof NetworkDownError)) throw e;
+    if (!(e instanceof NetworkDownError) && !(e instanceof DailyQuotaError)) throw e;
     stopped = e.message; // not a failure of the agent: the cases that did not run are simply missing from the table
     console.log(`\nSTOPPED: ${stopped}`);
   }
@@ -217,7 +266,7 @@ async function main() {
   const keyFails: Record<string, number> = {};
   for (const r of done) for (const c of r.checks) if (!c.pass) keyFails[c.key] = (keyFails[c.key] ?? 0) + 1;
   const summary = {
-    model: modelLabel, dry, base, ...(stopped ? { stopped } : {}), cases: done.length, task_success: ok.length, task_success_rate: done.length ? +(ok.length / done.length).toFixed(3) : 0,
+    model: modelLabel, commit, dirty, started_at: firstStartedAt, ended_at: new Date().toISOString(), dry, base, ...(stopped ? { stopped } : {}), cases: done.length, task_success: ok.length, task_success_rate: done.length ? +(ok.length / done.length).toFixed(3) : 0,
     task_success_adjusted: adj.length, task_success_adjusted_rate: done.length ? +(adj.length / done.length).toFixed(3) : 0,
     adjusted_cases: done.filter((r) => !r.success && r.adjusted?.pass).map((r) => ({ id: r.id, name: r.name, reason: r.adjusted!.reason })),
     constraint_violations: (keyFails.diet_ok ?? 0) + (keyFails.no_allergen ?? 0) + (keyFails.max_total ?? 0),
@@ -231,12 +280,23 @@ async function main() {
     throttle_and_backoff_ms_total: done.reduce((a, r) => a + r.waitMs, 0), llm_retries: done.reduce((a, r) => a + r.retries, 0), fallback_switches: done.reduce((a, r) => a + r.fallbacks, 0),
     tokens: { input: done.reduce((a, r) => a + r.inputTokens, 0), output: done.reduce((a, r) => a + r.outputTokens, 0) },
     cost_usd_estimated: known.length ? +known.reduce((a, r) => a + (r.costUsd ?? 0), 0).toFixed(4) : null,
+    errors: done.filter((r) => r.error).length, error_cases: done.filter((r) => r.error).map((r) => ({ id: r.id, error: r.error!.slice(0, 200) })),
+    cost: {
+      paid: flag("free-tier") ? "Rs 0 (free tier)" : "not stated (pass --free-tier when the key is on a free tier)",
+      at_list_price_usd: known.length ? +known.reduce((a, r) => a + (r.costUsd ?? 0), 0).toFixed(4) : null,
+      cases_without_a_price: done.length - known.length,
+      basis: "tokens x ASSUMED list price per 1M tokens from src/agent/llm/pricing.ts (override: LLM_PRICE_IN_PER_M / LLM_PRICE_OUT_PER_M)",
+    },
     failed: done.filter((r) => !r.success && !r.adjusted?.pass).map((r) => ({ id: r.id, name: r.name, why: r.error ?? r.checks.filter((c) => !c.pass).map((c) => `${c.key}: ${c.reason}`) })),
   };
   save("summary", summary);
+  summaryNow = summary;
+  runStatus = stopped ? "stopped" : "complete";
+  session.ended_at = new Date().toISOString();
+  checkpoint();
   console.log(`\n${dry ? "*** DRY RUN: stub model, these numbers are NOT eval results ***\n" : ""}${JSON.stringify(summary, null, 2)}\ntranscripts: ${dir}`);
   await server?.stop();
-  process.exit(dry ? 0 : adj.length === done.length ? 0 : 1);
+  process.exit(dry ? 0 : stopped ? 3 : adj.length === done.length ? 0 : 1);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });
