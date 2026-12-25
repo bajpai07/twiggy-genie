@@ -171,7 +171,9 @@ asks about coconut). Matching is whole-word, so "eggplant" and "nutmeg" are not 
 pnpm eval:local                  # embedded PGlite server with a controllable clock (the expiry scenario needs it)
 $env:BASE_URL="https://twiggy-genie-drab.vercel.app"; pnpm eval     # a deployed instance (the expiry scenario is skipped)
 pnpm eval:local -- --only 1,5,S3 --rpm 3 --tpm 5500 --out eval-results/run1   # a subset, throttled for free tiers
-pnpm eval:local -- --subset final --rpm 3 --tpm 5500        # the pre-registered 38-case selection, see docs/eval-plan.md
+pnpm eval:local -- --subset all --rpm 12 --tpm 200000 --rpd 500 --free-tier   # the final run: all 56 cases (40 + 5 Hinglish + S1-S11), see docs/eval-plan.md
+pnpm eval:local -- --subset all --rpm 12 --tpm 200000 --rpd 500 --plan             # prints the case count, estimated requests and minutes, then exits (no LLM call)
+pnpm eval:local -- --subset all --rpm 12 --tpm 200000 --resume <results folder>    # continue a run that stopped (daily quota, network); same model and commit only
 pnpm eval:local -- --dry         # stub model: checks the pipeline only, NOT a result
 ```
 

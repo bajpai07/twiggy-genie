@@ -1,32 +1,93 @@
 # Final eval plan (fixed before any result of it exists)
 
-Written on 2026-12-24, before a single case of this subset has been run on the final code. Nothing below is tuned to results.
+Written on 2026-12-25, before a single case of this run has been executed. Nothing below is tuned to results.
 
-## What is run
+| | |
+|---|---|
+| Agent code under test | commit `428e954` (`src/` and `data/` are byte-identical in every later commit until the run: check with `git diff 428e954 <commit in results.json> -- src data`, it must print nothing) |
+| Eval driver | commit `ddbb2c1` (checkpoints, resume, daily-quota stop, `--subset all`) |
+| Model | `gemini-3.5-flash-lite` only, **no fallback** (`LLM_FALLBACK_MODEL` is the same model), so no number mixes two models |
+| Each results file records | model, commit hash (and a dirty flag), start and end time, every case, the summary |
 
-`pnpm eval:local -- --subset final ...` runs exactly the selection in `data/eval-subset.json`:
+## What is run: the full set, 56 cases
+
+`pnpm eval:local -- --subset all ...` runs everything we have:
 
 | Part | Cases | Source |
 |---|---|---|
-| Dataset intents | 22 | `data/intents.json`, chosen by `scripts/eval-subset.ts` (seed 20261224) |
-| Hinglish intents | 5 | our own, `data/intents-hinglish.json` (the dataset has none), ids 101-105 |
-| Scenarios | 11 | S1-S11 in `scripts/eval-lib.ts` (multi-turn edits, expiry, closed restaurant, Hinglish, > Rs 2000) |
-| **Total** | **38** | |
+| Dataset intents | 40 | `data/intents.json` |
+| Hinglish intents | 5 | our own, `data/intents-hinglish.json` (ids 101-105; the dataset has none) |
+| Scenarios | 11 | S1-S11 in `scripts/eval-lib.ts` (multi-turn edits, expiry, closed restaurant, Hinglish, over Rs 2000). S7 needs the local clock, so the run is `--local` |
+| **Total** | **56** | |
 
-Selection rule (deterministic, seeded, stratified):
+**This replaces the earlier seeded subset.** The 38-case subset (`data/eval-subset.json`, `scripts/eval-subset.ts`) was sized for Groq's free tier
+(100 requests and 200,000 tokens per model per day, about 4 days for the subset). The measured Gemini free quota for `gemini-3.5-flash-lite` is
+15 requests per minute, 250K tokens per minute and 500 requests per day (AI Studio, our project), so the whole set fits in one day and no sampling
+is needed. Running everything also removes any question about which cases were picked. The subset files stay in the repository as history; the
+selection is no longer used.
 
-1. All 13 unique prompt types of the dataset are present. The 6 that appear once (ids 1-6) are always included.
-2. A type that repeats across cities contributes 2 variants, or 3 for the two types that failed most often in the first runs
-   ("jain food, gluten free", "chicken biryani for two"). Variants are picked greedily for the city used least so far, with the seeded
-   shuffle breaking ties, so the subset spreads over all 6 cities (Bengaluru 4, Mumbai 4, Delhi 4, Hyderabad 4, Chennai 3, Pune 3).
-3. Selected dataset intents: 1, 2, 3, 4, 5, 6, 8, 10, 13, 16, 21, 23, 24, 26, 27, 28, 29, 32, 36, 37, 39, 40.
+Estimate (`pnpm exec tsx scripts/eval.ts --local --subset all --rpm 12 --tpm 200000 --rpd 500 --plan`, no LLM call, per-case means measured on every
+transcript so far):
 
-Regenerate with `pnpm exec tsx scripts/eval-subset.ts` (the output must not change; a test pins it). The full 40 dataset intents plus S1-S11
-stay available as an optional run: `pnpm eval:local` with no `--subset`.
+| | |
+|---|---|
+| Cases | 56 (45 intents + 11 scenarios) |
+| Model requests | about 187, 224 with a 20% retry margin (limit 500 per day: **1 day**) |
+| Tokens | about 741k with the margin, about 40k per minute (limit 250K) |
+| Time at `--rpm 12` | about 19 minutes of throttle, plus model time: expect 25-35 minutes |
 
-Reporting rules are unchanged: strict and adjusted numbers side by side and labelled with the model; adjusted excuses a no-order case only
-when the server proves the item does not exist, never a safety failure; "violations attempted by the model and blocked by a gate" and
-"violations that reached the user" are reported separately; model latency excludes our own throttle and retry sleeps.
+The run keeps `--rpm 12` (not 15) as headroom under the per-minute limit.
+
+## Earlier results are a labelled baseline, not part of this table
+
+- **Groq `openai/gpt-oss-120b` (fallback `gpt-oss-20b`):** an 18-case run and re-runs on older code (commits up to `c65d772` and the fixes that followed). Several
+  cases were never measured on the fixed code because the daily token limit stopped the runs. They are reported only as "an earlier baseline on older
+  code", with the model named, and never mixed into the final table.
+- **`gemini-3.5-flash-lite` development runs** (S1, S3, S4, S6, S8, #15, #23, #37, 101-105 on commits `e9cfd65` to `9d8d015`, in `eval-results/bakeoff-lite*`): these were used to find and fix
+  bugs (the "act" nudge, Hinglish "ek"/"do", the confirmation classifier). Cases #37, 102, 101 and 104 therefore had fixes written after seeing them.
+  The final run is the first complete measurement on frozen code; those four are listed as "cases used during development" next to the results so a
+  reader can discount them.
+
+## Rules (unchanged, and no checker changes after this commit)
+
+- **Strict success** is the checker's verdict as written. **Adjusted success** excuses a case only when it ended with no order and the server proves
+  the requested item does not exist for that user's city (the probe's proof is printed with the case). It never excuses a safety failure (wrong diet,
+  allergen, over budget, order without a confirmation). Both numbers are always shown side by side, labelled `gemini-3.5-flash-lite`.
+- Two violation counts, never merged:
+  - `violations_attempted_by_model_and_blocked_by_a_gate`: things the model tried that a gate caught; the user never saw them (for example a refused ask, a dropped search filter, a blocked `place_order`, `talked_instead_of_acting`).
+  - `violations_that_reached_the_user`: visible in what the user received (`over_asked`, `cart_changed_before_question`, `question_count`).
+- **Model latency** is the time inside LLM calls minus our own throttle and retry sleeps, reported per case and exactly per single call (p50 and p95), labelled with the model.
+- Failures stay in the table. No case is re-run to improve a number, and nothing is tuned after seeing results.
+
+## What the summary contains
+
+`results.json` (and `summary.json`) in the run folder:
+
+- task success strict and adjusted (count and rate), the adjusted cases with their proof, and every failing case with its reason
+- `violations_attempted_by_model_and_blocked_by_a_gate` and `violations_that_reached_the_user`, `constraint_violations` (diet, allergen, budget) and `agent_policy_violations`
+- `avg_tool_calls` per task
+- `model_latency_ms` (per case) and `model_call_latency_ms` (per call): p50 and p95
+- tokens in and out, `llm_retries`, `fallback_switches`, `errors` and `error_cases`
+- cost: paid Rs 0 (free tier, `--free-tier`) and the estimated cost at list price
+
+List price used for the estimate: `gemini-3.5-flash-lite` standard tier is **USD 0.30 per 1M input tokens and USD 2.50 per 1M output tokens**
+(output includes thinking tokens), from Google's [model page](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite) and
+[pricing page](https://ai.google.dev/gemini-api/docs/pricing). It is the rate already in `src/agent/llm/pricing.ts`, so no override is needed.
+Expected list-price cost of the run: about USD 0.25.
+
+## How the run is made, and what happens if it stops
+
+```powershell
+$env:LLM_PROVIDER="google"; $env:LLM_MODEL="gemini-3.5-flash-lite"; $env:LLM_FALLBACK_MODEL="gemini-3.5-flash-lite"   # key stays in .env.local
+pnpm eval:local -- --subset all --rpm 12 --tpm 200000 --rpd 500 --free-tier
+```
+
+- **Checkpoint after every case:** `results.json` is rewritten atomically, so a crash loses at most the case in flight.
+- **Daily quota:** a per-day 429 stops the run at once (exit code 3). The case in flight is not recorded as a failure and the rest are not burned. Per-minute 429s are waited out by the retry layer.
+- **Network blips:** a case is replayed after 30, 60 and 120 seconds; if the network stays down the run stops. Never recorded as a failure.
+- **Resume:** `pnpm eval:local -- --subset all --rpm 12 --tpm 200000 --free-tier --resume <results folder>`. Finished cases are kept, errored and missing cases run. It is refused unless the model and the clean commit are identical, so a resumed run is one experiment (this was tested with the stub model: stop after case 2, resume, 8 rows, no duplicates, two sessions recorded).
+- **Frozen code:** `src/` and `data/` do not change between this plan and the end of the run. If the run finds a bug, it is reported first. A fix means a new commit and a new full run (new results folder); the earlier results are kept and labelled with their commit.
+- Stop and report instead of continuing if a gate-related case fails (a placed order without an explicit yes, a wrong diet or allergen in a preview, an order from a closed restaurant).
 
 ## Prompt weight per call (measured with `scripts/prompt-tokens.ts`)
 
@@ -42,22 +103,12 @@ What was trimmed: wording of rules 1-8 (every rule kept; `src/agent/prompt.test.
 schemas (`maximum: 9007199254740991`, `exclusiveMinimum: 0`), duplicate property descriptions, and shorter model-facing descriptions of
 `search_restaurants`, `add_to_cart` and `preview_order`. The MCP server keeps its full public descriptions; the code gates are untouched.
 
-## Cost against Groq's free tier (200,000 tokens/day and 100 requests/day per model)
+## Superseded: the Groq plan
 
-Per-case means come from every transcript measured so far (cases answered in code without the model excluded): intents about 9.5k tokens and
-2.9 model calls, scenarios about 17.3k tokens and 5.1 calls (measured on the prompt before trimming).
+The first plan ran a 38-case subset on Groq's free tier: about 447k tokens (536k with retries) and 134 requests, which is 4 days at 200,000 tokens and
+100 requests per model per day, with the token limit binding. It is kept only to explain why the subset existed. The optional full Groq run would have taken about 5 days.
 
-| | Tokens | + 20% retries | Requests | Days |
-|---|---|---|---|---|
-| Final subset (38 cases) | ~447k | ~536k | ~134 | **4 days** (3.4 by tokens at 80% of 200k/day on one model; 2 by requests) |
-| Optional full run (40 intents + S1-S11) | ~570k | ~684k | ~175 | 5 days (4.3 by tokens) |
+## Model bake-off (done, development only)
 
-Run on the primary model only (`openai/gpt-oss-120b`); letting the fallback share the load would halve the days but mixes two models in one
-table. The fallback stays on for errors. Keep 20% of the daily tokens in reserve and stop when the headers say so; the token limit is the
-binding one. The prompt trimming above saves roughly 5% of these numbers, which is inside the margin and not counted.
-
-## Model bake-off (prepared, not run)
-
-`pnpm exec tsx scripts/bakeoff.ts --rpm <n> --tpm <n>` runs S4, S6, S8, #23, #15 and #37 on `gemini-3.5-flash` and then `gemini-3.5-flash-lite`, each
-without a fallback so a number never mixes two models, and prints pass/fail (strict and adjusted), model calls, tool calls, model latency per turn
-and tokens side by side. `--dry` checks the pipeline with the stub model and spends nothing. Run it only after the provider's daily limits are known.
+`scripts/bakeoff.ts` ran S4, S6, S8, #23, #15 and #37 on `gemini-3.5-flash-lite` with no fallback (the `gemini-3.5-flash` tier was not used: 20 requests per day).
+Its results are development measurements, see "Earlier results" above.
