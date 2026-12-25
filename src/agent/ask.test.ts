@@ -38,6 +38,10 @@ describe("isContextlessReference (ASK: reference with no context)", () => {
   it("a Hinglish quantity word before a named dish is an order (target present), not a reference", () => {
     for (const t of ["ek idli sambar", "ek spicy paneer biryani chahiye 300 ke andar, peanut nahi", "do log ke liye chicken biryani order karo", "teen dosa chahiye", "do paneer tikka"]) expect(isContextlessReference(t, empty)).toBe(false);
   });
+  it("a leading 'do' / 'ek' that is part of a sentence is not 'make it two' (\"do not cancel it\", \"ek aur chahiye\" with nothing to refer to is still asked only when it is the whole message)", () => {
+    for (const x of ["do not cancel it", "do you have biryani", "ek second", "teen baje order karna", "two minutes please"]) expect(isContextlessReference(x, empty)).toBe(false);
+    for (const x of ["do", "do kar do", "ek", "teen karo", "2", "two", "do!"]) expect(isContextlessReference(x, empty)).toBe(true);
+  });
   it("with a cart, a bare 'do kar do' / 'make it 2' stays an edit (never asked as contextless)", () => {
     for (const t of ["do kar do", "make it 2"]) expect(isContextlessReference(t, { ...empty, cartItems: 1 })).toBe(false);
   });

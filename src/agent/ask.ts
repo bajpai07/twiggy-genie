@@ -41,7 +41,7 @@ export function isTargetless(text: string): boolean {
 /** Greetings, thanks and "what can you do": the whole message, nothing else. */
 const SMALL_TALK = /^\s*(?:hi+|hello+|hey+(?:\s+there)?|hi\s+there|hello\s+there|hola|yo|namaste|namaskar|good\s+(?:morning|afternoon|evening|night)|howdy|sup|thanks?(?:\s+a\s+lot)?|thank\s+you|thx|test(?:ing)?|help|who\s+are\s+you|what\s+can\s+you\s+do)\s*[!.?]*\s*$/i;
 
-const REFERENCE = /^\s*(?:(?:please\s+)?(?:make\s+(?:it|that|this)|change\s+(?:it|that)\s+to|set\s+(?:it|that)\s+to|add\s+(?:one\s+|1\s+)?more|one\s+more|another(?:\s+one)?|same(?:\s+again)?|the\s+same|that\s+one|this\s+one|remove\s+(?:it|that|this)|delete\s+(?:it|that)|cancel\s+that|swap\s+(?:it|that)|make\s+that|double\s+(?:it|that)|twice|thrice)|(?:isko|ise|usko|use)\s+\w+|(?:do|teen|ek|2|3|two|three)\s*(?:kar\s*do|karo|kardo)?)\b/i;
+const REFERENCE = /^\s*(?:(?:please\s+)?(?:make\s+(?:it|that|this)|change\s+(?:it|that)\s+to|set\s+(?:it|that)\s+to|add\s+(?:one\s+|1\s+)?more|one\s+more|another(?:\s+one)?|same(?:\s+again)?|the\s+same|that\s+one|this\s+one|remove\s+(?:it|that|this)|delete\s+(?:it|that)|cancel\s+that|swap\s+(?:it|that)|make\s+that|double\s+(?:it|that)|twice|thrice)|(?:isko|ise|usko|use)\s+\w+|(?:do|teen|ek|2|3|two|three)\s*(?:kar\s*do|karo|kardo)?(?=\s*[.!?]*\s*$))\b/i;
 
 /** "make it two" with nothing in the cart, nothing just shown, and nothing ordered before: there is nothing to refer to. */
 export function isContextlessReference(text: string, ctx: { cartItems: number; shownDishes: number; hasHistory: boolean }): boolean {
