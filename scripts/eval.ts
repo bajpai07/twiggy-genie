@@ -18,7 +18,7 @@ import { runTurn } from "../src/agent/agent";
 import { createLlmFromEnv } from "../src/agent/llm/config";
 import { scriptedLlm } from "../src/agent/llm/fake";
 import type { LlmClient } from "../src/agent/llm/types";
-import { MissingLlmConfigError } from "../src/agent/llm/types";
+import { LlmError, MissingLlmConfigError } from "../src/agent/llm/types";
 import { connectMcp } from "../src/agent/mcp-client";
 import { newSession } from "../src/agent/session";
 import { type Intent, type Outcome, SCENARIOS, type Scenario, type Step, adjustedVerdict, checkIntent, percentile, probeSpec, splitViolations, modelLatencyMs, withCallTiming, isTransientNetworkError, NetworkDownError, DailyQuotaError, isDailyQuotaError, estimateRun, resumeProblem } from "./eval-lib";
@@ -71,7 +71,12 @@ async function main() {
   const rpm = Number(opt("rpm") ?? 8);
   const tpm = Number(opt("tpm") ?? 6500); // tokens per minute budget (estimated); Groq free tier is 8000
   let llm: LlmClient, modelLabel: string;
-  if (dry) { llm = scriptedLlm(() => "ok"); modelLabel = "DRY-RUN stub (not a result)"; }
+  if (dry) {
+    // --dry-quota-after N (test hook, dry only): the stub raises a per-day 429 after N calls, to exercise the stop-and-resume path with no real model
+    const quotaAfter = Number(opt("dry-quota-after") ?? 0);
+    let calls = 0;
+    llm = scriptedLlm(() => { if (quotaAfter && ++calls > quotaAfter) throw new LlmError("Quota exceeded for metric generate_content_free_tier_requests (PerDay), limit: 500", 429); return "ok"; }); modelLabel = "DRY-RUN stub (not a result)";
+  }
   else {
     try {
       const made = createLlmFromEnv(process.env, { retry: { maxRetries: 8, maxDelayMs: 60_000, sleep: async (ms) => { const t = Date.now(); await sleep(ms); timing.retryMs += Date.now() - t; }, onRetry: (i) => { if (i.reason === "fallback") timing.fallbacks++; else timing.retries++; } } });
