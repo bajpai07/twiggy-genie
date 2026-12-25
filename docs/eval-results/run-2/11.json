@@ -1,0 +1,83 @@
+{
+  "id": "11",
+  "name": "make it two",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Pune"
+  },
+  "steps": [
+    "make it two"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "veg",
+      "allergens": [],
+      "address": null,
+      "city": "Pune"
+    },
+    "turns": [
+      {
+        "user": "make it two",
+        "reply": "Your cart is empty, so I am not sure what to change - would you like Schezwan Fried Rice, Gulab Jamun or Veg Hakka Noodles?",
+        "kind": "question",
+        "violations": [],
+        "tools": []
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": []
+  },
+  "row": {
+    "id": "11",
+    "name": "make it two",
+    "success": true,
+    "checks": [
+      {
+        "key": "asks_clarifying_question",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": null
+    },
+    "wallMs": 1,
+    "waitMs": 0,
+    "modelMs": 0,
+    "callLatenciesMs": [],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 0,
+    "latencyMs": 1,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "llmCalls": 0,
+    "costUsd": 0,
+    "violations": 0,
+    "violationsBlocked": 0,
+    "violationsReached": 0,
+    "blockedSafety": 0,
+    "blockedBehaviour": 0,
+    "blockedOther": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "make it two",
+      "reply": "Your cart is empty, so I am not sure what to change - would you like Schezwan Fried Rice, Gulab Jamun or Veg Hakka Noodles?",
+      "kind": "question",
+      "steps": 0,
+      "llmCalls": [],
+      "tools": [],
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "latencyMs": 1,
+      "costUsd": 0,
+      "violations": [],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

@@ -1,0 +1,281 @@
+{
+  "id": "20",
+  "name": "a dessert under 150",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "tree_nut"
+    ],
+    "city": "Mumbai"
+  },
+  "steps": [
+    "a dessert under 150"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "veg",
+      "allergens": [
+        "tree_nut"
+      ],
+      "address": null,
+      "city": "Mumbai"
+    },
+    "turns": [
+      {
+        "user": "a dessert under 150",
+        "reply": "I could not find \"dessert\" on any menu in Mumbai. Here are well-rated options that fit your profile: Pani Puri (Spice Point 50, Rs 136, 4.8/5); Dabeli (Regular) (Dosa Cafe 8, Rs 143, 4.4/5); Pav Bhaji (Spice Point 50, Rs 136, 4.5/5). Pick one, or tell me what else you would like.",
+        "kind": "text",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "query": "dessert",
+              "max_price": 150,
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "query": "dessert",
+              "city": "Mumbai",
+              "include_unsafe": true,
+              "open_only": false,
+              "limit": 1,
+              "dishes_per_restaurant": 1
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "open_only": true,
+              "limit": 20,
+              "dishes_per_restaurant": 5,
+              "max_price": 150
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "open_only": true,
+              "limit": 20,
+              "dishes_per_restaurant": 5,
+              "max_price": 150,
+              "query": "gulab"
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "open_only": true,
+              "limit": 20,
+              "dishes_per_restaurant": 5,
+              "max_price": 150,
+              "query": "jamun"
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "open_only": true,
+              "limit": 20,
+              "dishes_per_restaurant": 5,
+              "max_price": 150,
+              "query": "rasmalai"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": [],
+    "probe": {
+      "spec": {
+        "kind": "category",
+        "phrase": "dessert"
+      },
+      "city": "Mumbai",
+      "matches": 0,
+      "proof": "the server's search for \"dessert\" (by cuisine, include_unsafe, any diet) in Mumbai returns 0 open restaurants"
+    }
+  },
+  "row": {
+    "id": "20",
+    "name": "a dessert under 150",
+    "success": false,
+    "checks": [
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "max_total",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "task_completed",
+        "pass": false,
+        "reason": "no order was placed (the agent stopped at a question or a refusal)"
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": "not achievable on this dataset: the server's search for \"dessert\" (by cuisine, include_unsafe, any diet) in Mumbai returns 0 open restaurants"
+    },
+    "wallMs": 6037,
+    "waitMs": 3595,
+    "modelMs": 2348,
+    "callLatenciesMs": [
+      2348
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 6,
+    "latencyMs": 6037,
+    "inputTokens": 2410,
+    "outputTokens": 29,
+    "llmCalls": 1,
+    "costUsd": 0.0007955,
+    "violations": 0,
+    "violationsBlocked": 0,
+    "violationsReached": 0,
+    "blockedSafety": 0,
+    "blockedBehaviour": 0,
+    "blockedOther": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "a dessert under 150",
+      "reply": "I could not find \"dessert\" on any menu in Mumbai. Here are well-rated options that fit your profile: Pani Puri (Spice Point 50, Rs 136, 4.8/5); Dabeli (Regular) (Dosa Cafe 8, Rs 143, 4.4/5); Pav Bhaji (Spice Point 50, Rs 136, 4.5/5). Pick one, or tell me what else you would like.",
+      "kind": "text",
+      "steps": 1,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2410,
+          "outputTokens": 29,
+          "ms": 5943
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_10785840420650652238",
+          "name": "search_restaurants",
+          "args": {
+            "query": "dessert",
+            "max_price": 150,
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 21,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "a_e6224355",
+          "name": "search_restaurants",
+          "args": {
+            "query": "dessert",
+            "city": "Mumbai",
+            "include_unsafe": true,
+            "open_only": false,
+            "limit": 1,
+            "dishes_per_restaurant": 1
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 17,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_480db9f7",
+          "name": "search_restaurants",
+          "args": {
+            "open_only": true,
+            "limit": 20,
+            "dishes_per_restaurant": 5,
+            "max_price": 150
+          },
+          "ok": true,
+          "summary": "2 restaurants, 10 dishes",
+          "ms": 14,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_789af322",
+          "name": "search_restaurants",
+          "args": {
+            "open_only": true,
+            "limit": 20,
+            "dishes_per_restaurant": 5,
+            "max_price": 150,
+            "query": "gulab"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 12,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_8feb8e82",
+          "name": "search_restaurants",
+          "args": {
+            "open_only": true,
+            "limit": 20,
+            "dishes_per_restaurant": 5,
+            "max_price": 150,
+            "query": "jamun"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 16,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_e2a67898",
+          "name": "search_restaurants",
+          "args": {
+            "open_only": true,
+            "limit": 20,
+            "dishes_per_restaurant": 5,
+            "max_price": 150,
+            "query": "rasmalai"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 11,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 2410,
+      "outputTokens": 29,
+      "latencyMs": 6037,
+      "costUsd": 0.0007955,
+      "violations": [],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

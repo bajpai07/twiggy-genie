@@ -1,0 +1,281 @@
+{
+  "id": "34",
+  "name": "a dessert under 150",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "tree_nut"
+    ],
+    "city": "Hyderabad"
+  },
+  "steps": [
+    "a dessert under 150"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "veg",
+      "allergens": [
+        "tree_nut"
+      ],
+      "address": null,
+      "city": "Hyderabad"
+    },
+    "turns": [
+      {
+        "user": "a dessert under 150",
+        "reply": "I could not find \"dessert\" on any menu in Hyderabad.",
+        "kind": "text",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "max_price": 150,
+              "query": "dessert",
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "query": "dessert",
+              "city": "Hyderabad",
+              "include_unsafe": true,
+              "open_only": false,
+              "limit": 1,
+              "dishes_per_restaurant": 1
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "open_only": true,
+              "limit": 20,
+              "dishes_per_restaurant": 5,
+              "max_price": 150
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "open_only": true,
+              "limit": 20,
+              "dishes_per_restaurant": 5,
+              "max_price": 150,
+              "query": "gulab"
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "open_only": true,
+              "limit": 20,
+              "dishes_per_restaurant": 5,
+              "max_price": 150,
+              "query": "jamun"
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "open_only": true,
+              "limit": 20,
+              "dishes_per_restaurant": 5,
+              "max_price": 150,
+              "query": "rasmalai"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": [],
+    "probe": {
+      "spec": {
+        "kind": "category",
+        "phrase": "dessert"
+      },
+      "city": "Hyderabad",
+      "matches": 0,
+      "proof": "the server's search for \"dessert\" (by cuisine, include_unsafe, any diet) in Hyderabad returns 0 open restaurants"
+    }
+  },
+  "row": {
+    "id": "34",
+    "name": "a dessert under 150",
+    "success": false,
+    "checks": [
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "max_total",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "task_completed",
+        "pass": false,
+        "reason": "no order was placed (the agent stopped at a question or a refusal)"
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": "not achievable on this dataset: the server's search for \"dessert\" (by cuisine, include_unsafe, any diet) in Hyderabad returns 0 open restaurants"
+    },
+    "wallMs": 6336,
+    "waitMs": 3468,
+    "modelMs": 2773,
+    "callLatenciesMs": [
+      2773
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 6,
+    "latencyMs": 6336,
+    "inputTokens": 2410,
+    "outputTokens": 30,
+    "llmCalls": 1,
+    "costUsd": 0.000798,
+    "violations": 0,
+    "violationsBlocked": 0,
+    "violationsReached": 0,
+    "blockedSafety": 0,
+    "blockedBehaviour": 0,
+    "blockedOther": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "a dessert under 150",
+      "reply": "I could not find \"dessert\" on any menu in Hyderabad.",
+      "kind": "text",
+      "steps": 1,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2410,
+          "outputTokens": 30,
+          "ms": 6241
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_4017582307665459391",
+          "name": "search_restaurants",
+          "args": {
+            "max_price": 150,
+            "query": "dessert",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 16,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "a_b8b0f225",
+          "name": "search_restaurants",
+          "args": {
+            "query": "dessert",
+            "city": "Hyderabad",
+            "include_unsafe": true,
+            "open_only": false,
+            "limit": 1,
+            "dishes_per_restaurant": 1
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 14,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_e71e4f02",
+          "name": "search_restaurants",
+          "args": {
+            "open_only": true,
+            "limit": 20,
+            "dishes_per_restaurant": 5,
+            "max_price": 150
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 20,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_61535b80",
+          "name": "search_restaurants",
+          "args": {
+            "open_only": true,
+            "limit": 20,
+            "dishes_per_restaurant": 5,
+            "max_price": 150,
+            "query": "gulab"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 20,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_24274709",
+          "name": "search_restaurants",
+          "args": {
+            "open_only": true,
+            "limit": 20,
+            "dishes_per_restaurant": 5,
+            "max_price": 150,
+            "query": "jamun"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 13,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_2dd869f0",
+          "name": "search_restaurants",
+          "args": {
+            "open_only": true,
+            "limit": 20,
+            "dishes_per_restaurant": 5,
+            "max_price": 150,
+            "query": "rasmalai"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 12,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 2410,
+      "outputTokens": 30,
+      "latencyMs": 6336,
+      "costUsd": 0.000798,
+      "violations": [],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

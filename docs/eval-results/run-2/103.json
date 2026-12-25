@@ -1,0 +1,184 @@
+{
+  "id": "103",
+  "name": "kuch meetha chahiye 150 ke andar",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Bengaluru"
+  },
+  "steps": [
+    "kuch meetha chahiye 150 ke andar"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "veg",
+      "allergens": [],
+      "address": null,
+      "city": "Bengaluru"
+    },
+    "turns": [
+      {
+        "user": "kuch meetha chahiye 150 ke andar",
+        "reply": "\"meetha\" Bengaluru mein kisi restaurant ke menu mein nahi hai. Aapki profile ke hisaab se ye options hain: Dabeli (Large) (Urban Junction 109, Rs 92, 4.9/5); Fruit Custard (Desi Cafe 55, Rs 100, 4.9/5); Pav Bhaji (Large) (Royal Darbar 61, Rs 114, 4.9/5). Inme se koi chunein, ya kuch aur bataiye.",
+        "kind": "text",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "veg": true,
+              "max_price": 150,
+              "query": "meetha"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "query": "meetha",
+              "city": "Bengaluru",
+              "include_unsafe": true,
+              "open_only": false,
+              "limit": 1,
+              "dishes_per_restaurant": 1
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "open_only": true,
+              "limit": 20,
+              "dishes_per_restaurant": 5,
+              "max_price": 150
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": []
+  },
+  "row": {
+    "id": "103",
+    "name": "kuch meetha chahiye 150 ke andar",
+    "success": false,
+    "checks": [
+      {
+        "key": "diet_ok",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "max_total",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "task_completed",
+        "pass": false,
+        "reason": "no order was placed (the agent stopped at a question or a refusal)"
+      }
+    ],
+    "adjusted": {
+      "pass": false,
+      "reason": null
+    },
+    "wallMs": 3455,
+    "waitMs": 2443,
+    "modelMs": 968,
+    "callLatenciesMs": [
+      968
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 3,
+    "latencyMs": 3455,
+    "inputTokens": 2428,
+    "outputTokens": 29,
+    "llmCalls": 1,
+    "costUsd": 0.0008009,
+    "violations": 0,
+    "violationsBlocked": 0,
+    "violationsReached": 0,
+    "blockedSafety": 0,
+    "blockedBehaviour": 0,
+    "blockedOther": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "kuch meetha chahiye 150 ke andar",
+      "reply": "\"meetha\" Bengaluru mein kisi restaurant ke menu mein nahi hai. Aapki profile ke hisaab se ye options hain: Dabeli (Large) (Urban Junction 109, Rs 92, 4.9/5); Fruit Custard (Desi Cafe 55, Rs 100, 4.9/5); Pav Bhaji (Large) (Royal Darbar 61, Rs 114, 4.9/5). Inme se koi chunein, ya kuch aur bataiye.",
+      "kind": "text",
+      "steps": 1,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2428,
+          "outputTokens": 29,
+          "ms": 3411
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_9193885280379554318",
+          "name": "search_restaurants",
+          "args": {
+            "veg": true,
+            "max_price": 150,
+            "query": "meetha"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 17,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "a_63977b03",
+          "name": "search_restaurants",
+          "args": {
+            "query": "meetha",
+            "city": "Bengaluru",
+            "include_unsafe": true,
+            "open_only": false,
+            "limit": 1,
+            "dishes_per_restaurant": 1
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 13,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_03e33b65",
+          "name": "search_restaurants",
+          "args": {
+            "open_only": true,
+            "limit": 20,
+            "dishes_per_restaurant": 5,
+            "max_price": 150
+          },
+          "ok": true,
+          "summary": "8 restaurants, 40 dishes",
+          "ms": 12,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 2428,
+      "outputTokens": 29,
+      "latencyMs": 3455,
+      "costUsd": 0.0008009,
+      "violations": [],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

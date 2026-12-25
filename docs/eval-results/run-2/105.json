@@ -1,0 +1,246 @@
+{
+  "id": "105",
+  "name": "chinese khana chahiye, mujhe soy se allergy hai",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Pune"
+  },
+  "steps": [
+    "chinese khana chahiye, mujhe soy se allergy hai"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "veg",
+      "allergens": [],
+      "address": null,
+      "city": "Pune"
+    },
+    "turns": [
+      {
+        "user": "chinese khana chahiye, mujhe soy se allergy hai",
+        "reply": "Arre, filhal hamare paas koi bhi open Chinese restaurant nahi hai jisme soy-free options available hon. Kya aap North Indian, South Indian ya Street Food mein kuch try karna chahenge?",
+        "kind": "text",
+        "violations": [
+          "talked_instead_of_acting"
+        ],
+        "tools": [
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "veg": true,
+              "cuisine": "Chinese"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "query": "Chinese",
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "query": "Chinese",
+              "city": "Pune",
+              "include_unsafe": true,
+              "open_only": false,
+              "limit": 1,
+              "dishes_per_restaurant": 1
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": []
+  },
+  "row": {
+    "id": "105",
+    "name": "chinese khana chahiye, mujhe soy se allergy hai",
+    "success": false,
+    "checks": [
+      {
+        "key": "diet_ok",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "task_completed",
+        "pass": false,
+        "reason": "no order was placed (the agent stopped at a question or a refusal)"
+      }
+    ],
+    "adjusted": {
+      "pass": false,
+      "reason": null
+    },
+    "wallMs": 29128,
+    "waitMs": 19116,
+    "modelMs": 9936,
+    "callLatenciesMs": [
+      997,
+      960,
+      938,
+      2635,
+      4406
+    ],
+    "retries": 1,
+    "fallbacks": 0,
+    "tools": 5,
+    "latencyMs": 29128,
+    "inputTokens": 15193,
+    "outputTokens": 138,
+    "llmCalls": 5,
+    "costUsd": 0.0049029,
+    "violations": 1,
+    "violationsBlocked": 1,
+    "violationsReached": 0,
+    "blockedSafety": 0,
+    "blockedBehaviour": 1,
+    "blockedOther": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "chinese khana chahiye, mujhe soy se allergy hai",
+      "reply": "Arre, filhal hamare paas koi bhi open Chinese restaurant nahi hai jisme soy-free options available hon. Kya aap North Indian, South Indian ya Street Food mein kuch try karna chahenge?",
+      "kind": "text",
+      "steps": 5,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2467,
+          "outputTokens": 42,
+          "ms": 4674
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2582,
+          "outputTokens": 20,
+          "ms": 4969
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2665,
+          "outputTokens": 20,
+          "ms": 4972
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2765,
+          "outputTokens": 14,
+          "ms": 6667
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4714,
+          "outputTokens": 42,
+          "ms": 7772
+        }
+      ],
+      "tools": [
+        {
+          "id": "a_f00bb364",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "cart empty",
+          "ms": 5,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "call_11123347012252731677",
+          "name": "search_restaurants",
+          "args": {
+            "veg": true,
+            "cuisine": "Chinese"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 8,
+          "source": "model",
+          "step": 1
+        },
+        {
+          "id": "call_6504749795299373862",
+          "name": "search_restaurants",
+          "args": {
+            "query": "Chinese",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 19,
+          "source": "model",
+          "step": 2
+        },
+        {
+          "id": "a_ac73d25a",
+          "name": "search_restaurants",
+          "args": {
+            "query": "Chinese",
+            "city": "Pune",
+            "include_unsafe": true,
+            "open_only": false,
+            "limit": 1,
+            "dishes_per_restaurant": 1
+          },
+          "ok": true,
+          "summary": "1 restaurants, 1 dishes",
+          "ms": 15,
+          "source": "agent",
+          "step": 2
+        },
+        {
+          "id": "call_6045986019328565516",
+          "name": "search_restaurants",
+          "args": {
+            "veg": true
+          },
+          "ok": true,
+          "summary": "8 restaurants, 24 dishes",
+          "ms": 16,
+          "source": "model",
+          "step": 3
+        }
+      ],
+      "inputTokens": 15193,
+      "outputTokens": 138,
+      "latencyMs": 29128,
+      "costUsd": 0.0049029,
+      "violations": [
+        "talked_instead_of_acting"
+      ],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

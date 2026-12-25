@@ -1,0 +1,280 @@
+{
+  "id": "16",
+  "name": "jain food, gluten free",
+  "profile": {
+    "diet": "jain",
+    "allergens": [
+      "gluten"
+    ],
+    "city": "Hyderabad"
+  },
+  "steps": [
+    "jain food, gluten free"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "address": null,
+      "city": "Hyderabad"
+    },
+    "turns": [
+      {
+        "user": "jain food, gluten free",
+        "reply": "Here is your order from Dosa Darbar 58:\n- 1 x Idli Sambar (Large) - Rs 272\nTotal: Rs 272 | ETA ~50 min (prep 25 + travel 25)\nDelivering to your saved Hyderabad location (no street address in your profile)\nOther options: Millet Khichdi (Spice House 94, Rs 322, 4.9/5); Quinoa Salad (Tadka House 106, Rs 483, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+        "kind": "preview",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "dish_id": "D1438"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "preview_order",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      },
+      {
+        "user": "yes",
+        "reply": "Order placed! #ord__Saih6RcGBcQ from Dosa Darbar 58, Rs 272, ETA ~50 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+        "kind": "placed",
+        "violations": [],
+        "tools": [
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "place_order",
+            "args": {
+              "confirmation_id": "cnf_ZANuab5oIte9q1zgzPTowA",
+              "confirm_high_value": false,
+              "idempotency_key": "b9851aa0-19f3-46b8-9674-9c366e04966a"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [
+      {
+        "turn": 0,
+        "total": 272,
+        "items": [
+          {
+            "dish_id": "D1438",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R058"
+      }
+    ],
+    "orders": [
+      {
+        "order_id": "ord__Saih6RcGBcQ",
+        "total": 272,
+        "items": [
+          {
+            "dish_id": "D1438",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R058",
+        "delivery_address": null,
+        "confirm_high_value": false,
+        "turn": 1
+      }
+    ],
+    "finalCart": []
+  },
+  "row": {
+    "id": "16",
+    "name": "jain food, gluten free",
+    "success": true,
+    "checks": [
+      {
+        "key": "diet_ok",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": null
+    },
+    "wallMs": 14133,
+    "waitMs": 8798,
+    "modelMs": 5264,
+    "callLatenciesMs": [
+      2618,
+      1955,
+      691
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 6,
+    "latencyMs": 14133,
+    "inputTokens": 11266,
+    "outputTokens": 48,
+    "llmCalls": 3,
+    "costUsd": 0.0034998,
+    "violations": 0,
+    "violationsBlocked": 0,
+    "violationsReached": 0,
+    "blockedSafety": 0,
+    "blockedBehaviour": 0,
+    "blockedOther": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "jain food, gluten free",
+      "reply": "Here is your order from Dosa Darbar 58:\n- 1 x Idli Sambar (Large) - Rs 272\nTotal: Rs 272 | ETA ~50 min (prep 25 + travel 25)\nDelivering to your saved Hyderabad location (no street address in your profile)\nOther options: Millet Khichdi (Spice House 94, Rs 322, 4.9/5); Quinoa Salad (Tadka House 106, Rs 483, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+      "kind": "preview",
+      "steps": 3,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2401,
+          "outputTokens": 14,
+          "ms": 6013
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4341,
+          "outputTokens": 24,
+          "ms": 4324
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4524,
+          "outputTokens": 10,
+          "ms": 3725
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_11331230377255375868",
+          "name": "search_restaurants",
+          "args": {
+            "veg": true
+          },
+          "ok": true,
+          "summary": "8 restaurants, 24 dishes",
+          "ms": 18,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "call_12469795701721377177",
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1438"
+          },
+          "ok": true,
+          "summary": "1 lines, Rs 272",
+          "ms": 17,
+          "source": "model",
+          "step": 1
+        },
+        {
+          "id": "a_1df0d78d",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 272",
+          "ms": 8,
+          "source": "agent",
+          "step": 2
+        },
+        {
+          "id": "a_3aaac863",
+          "name": "preview_order",
+          "args": {},
+          "ok": true,
+          "summary": "Rs 272, ETA 50 min",
+          "ms": 8,
+          "source": "agent",
+          "step": 2
+        }
+      ],
+      "inputTokens": 11266,
+      "outputTokens": 48,
+      "latencyMs": 14113,
+      "costUsd": 0.0034998,
+      "violations": [],
+      "phaseAfter": "awaiting_confirmation"
+    },
+    {
+      "turn": 2,
+      "userText": "yes",
+      "reply": "Order placed! #ord__Saih6RcGBcQ from Dosa Darbar 58, Rs 272, ETA ~50 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+      "kind": "placed",
+      "steps": 0,
+      "llmCalls": [],
+      "tools": [
+        {
+          "id": "a_fb5e23d7",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 272",
+          "ms": 6,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_98979227",
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_ZANuab5oIte9q1zgzPTowA",
+            "confirm_high_value": false,
+            "idempotency_key": "b9851aa0-19f3-46b8-9674-9c366e04966a"
+          },
+          "ok": true,
+          "summary": "order ord__Saih6RcGBcQ PLACED",
+          "ms": 13,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "latencyMs": 20,
+      "costUsd": 0,
+      "violations": [],
+      "phaseAfter": "placed"
+    }
+  ]
+}

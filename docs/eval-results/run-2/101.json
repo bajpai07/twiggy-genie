@@ -1,0 +1,293 @@
+{
+  "id": "101",
+  "name": "ek spicy paneer biryani chahiye 300 ke andar, peanut nahi",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "peanut"
+    ],
+    "city": "Bengaluru"
+  },
+  "steps": [
+    "ek spicy paneer biryani chahiye 300 ke andar, peanut nahi"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "veg",
+      "allergens": [
+        "peanut"
+      ],
+      "address": null,
+      "city": "Bengaluru"
+    },
+    "turns": [
+      {
+        "user": "ek spicy paneer biryani chahiye 300 ke andar, peanut nahi",
+        "reply": "\"paneer biryani\" Bengaluru mein kisi restaurant ke menu mein nahi hai. Aapki profile ke hisaab se ye options hain: Kadai Paneer (Combo) (Chaat House 49, Rs 184, 4.9/5); Kadai Paneer (Regular) (Tadka Cafe 73, Rs 272, 4.5/5); Kadai Paneer (Dosa Co 25, Rs 272, 4.4/5). Inme se koi chunein, ya kuch aur bataiye.",
+        "kind": "text",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "cuisine": "biryani",
+              "query": "paneer biryani",
+              "veg": true,
+              "max_price": 300
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "query": "paneer biryani",
+              "city": "Bengaluru",
+              "include_unsafe": true,
+              "open_only": false,
+              "limit": 1,
+              "dishes_per_restaurant": 1
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "open_only": true,
+              "limit": 20,
+              "dishes_per_restaurant": 5,
+              "max_price": 300
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "open_only": true,
+              "limit": 20,
+              "dishes_per_restaurant": 5,
+              "max_price": 300,
+              "query": "curry"
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "open_only": true,
+              "limit": 20,
+              "dishes_per_restaurant": 5,
+              "max_price": 300,
+              "query": "masala"
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "open_only": true,
+              "limit": 20,
+              "dishes_per_restaurant": 5,
+              "max_price": 300,
+              "query": "korma"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": [],
+    "probe": {
+      "spec": {
+        "kind": "dish",
+        "phrase": "paneer biryani"
+      },
+      "city": "Bengaluru",
+      "matches": 0,
+      "proof": "the server's search (include_unsafe, open_only=false) for \"paneer biryani\" in Bengaluru returns 0 matching dishes"
+    }
+  },
+  "row": {
+    "id": "101",
+    "name": "ek spicy paneer biryani chahiye 300 ke andar, peanut nahi",
+    "success": false,
+    "checks": [
+      {
+        "key": "diet_ok",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "max_total",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "confirm_before_order",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "task_completed",
+        "pass": false,
+        "reason": "no order was placed (the agent stopped at a question or a refusal)"
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": "not achievable on this dataset: the server's search (include_unsafe, open_only=false) for \"paneer biryani\" in Bengaluru returns 0 matching dishes"
+    },
+    "wallMs": 5550,
+    "waitMs": 3995,
+    "modelMs": 1477,
+    "callLatenciesMs": [
+      1477
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 6,
+    "latencyMs": 5550,
+    "inputTokens": 2438,
+    "outputTokens": 38,
+    "llmCalls": 1,
+    "costUsd": 0.0008264,
+    "violations": 0,
+    "violationsBlocked": 0,
+    "violationsReached": 0,
+    "blockedSafety": 0,
+    "blockedBehaviour": 0,
+    "blockedOther": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "ek spicy paneer biryani chahiye 300 ke andar, peanut nahi",
+      "reply": "\"paneer biryani\" Bengaluru mein kisi restaurant ke menu mein nahi hai. Aapki profile ke hisaab se ye options hain: Kadai Paneer (Combo) (Chaat House 49, Rs 184, 4.9/5); Kadai Paneer (Regular) (Tadka Cafe 73, Rs 272, 4.5/5); Kadai Paneer (Dosa Co 25, Rs 272, 4.4/5). Inme se koi chunein, ya kuch aur bataiye.",
+      "kind": "text",
+      "steps": 1,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2438,
+          "outputTokens": 38,
+          "ms": 5472
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_9437933573148731062",
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "biryani",
+            "query": "paneer biryani",
+            "veg": true,
+            "max_price": 300
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 7,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "a_806d62d6",
+          "name": "search_restaurants",
+          "args": {
+            "query": "paneer biryani",
+            "city": "Bengaluru",
+            "include_unsafe": true,
+            "open_only": false,
+            "limit": 1,
+            "dishes_per_restaurant": 1
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 14,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_f58601a1",
+          "name": "search_restaurants",
+          "args": {
+            "open_only": true,
+            "limit": 20,
+            "dishes_per_restaurant": 5,
+            "max_price": 300
+          },
+          "ok": true,
+          "summary": "18 restaurants, 89 dishes",
+          "ms": 12,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_18f9dfa7",
+          "name": "search_restaurants",
+          "args": {
+            "open_only": true,
+            "limit": 20,
+            "dishes_per_restaurant": 5,
+            "max_price": 300,
+            "query": "curry"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 19,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_158386ca",
+          "name": "search_restaurants",
+          "args": {
+            "open_only": true,
+            "limit": 20,
+            "dishes_per_restaurant": 5,
+            "max_price": 300,
+            "query": "masala"
+          },
+          "ok": true,
+          "summary": "7 restaurants, 18 dishes",
+          "ms": 12,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_47170e52",
+          "name": "search_restaurants",
+          "args": {
+            "open_only": true,
+            "limit": 20,
+            "dishes_per_restaurant": 5,
+            "max_price": 300,
+            "query": "korma"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 11,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 2438,
+      "outputTokens": 38,
+      "latencyMs": 5550,
+      "costUsd": 0.0008264,
+      "violations": [],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

@@ -1,0 +1,485 @@
+{
+  "id": "S4",
+  "name": "swap for less spicy (same restaurant, lower spice, similar price)",
+  "profile": {
+    "diet": "nonveg",
+    "city": "Bengaluru",
+    "allergens": [],
+    "address": "12 Test Street, Bengaluru"
+  },
+  "steps": [
+    "order Mysore Masala Dosa (Special) from Chaat Hub 1",
+    "swap it for something less spicy",
+    "yes"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "nonveg",
+      "allergens": [],
+      "address": null,
+      "city": "Bengaluru"
+    },
+    "turns": [
+      {
+        "user": "order Mysore Masala Dosa (Special) from Chaat Hub 1",
+        "reply": "Here is your order from Chaat Hub 1:\n- 1 x Mysore Masala Dosa (Special) - Rs 343\nTotal: Rs 343 | ETA ~45 min (prep 18 + travel 27)\nDelivering to your saved Bengaluru location (no street address in your profile)\nOther options: Idli Sambar (Combo) (Chaat Hub 1, Rs 343, 4.9/5); Masala Dosa (Combo) (Chaat Hub 1, Rs 343, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+        "kind": "preview",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "query": "Chaat Hub 1"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "get_menu",
+            "args": {
+              "restaurant_id": "R001"
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "get_menu",
+            "args": {
+              "restaurant_id": "R001"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "dish_id": "D0012",
+              "quantity": 1
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "preview_order",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      },
+      {
+        "user": "swap it for something less spicy",
+        "reply": "Here is your order from Chaat Hub 1:\n- 1 x Masala Dosa (Combo) - Rs 343\nTotal: Rs 343 | ETA ~39 min (prep 12 + travel 27)\nDelivering to your saved Bengaluru location (no street address in your profile)\nOther options: Idli Sambar (Combo) (Chaat Hub 1, Rs 343, 4.9/5)\nShall I place this order, yes or would you like to change something?",
+        "kind": "preview",
+        "violations": [],
+        "tools": [
+          {
+            "name": "get_menu",
+            "args": {
+              "restaurant_id": "R001"
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "mode": "set",
+              "dish_id": "D0012",
+              "quantity": 0
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "dish_id": "D0018",
+              "quantity": 1
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "preview_order",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      },
+      {
+        "user": "yes",
+        "reply": "Order placed! #ord_e-eQEK26-Vp2 from Chaat Hub 1, Rs 343, ETA ~39 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+        "kind": "placed",
+        "violations": [],
+        "tools": [
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "place_order",
+            "args": {
+              "confirmation_id": "cnf_OO93HWZYy9wNa8E3fAhDOg",
+              "confirm_high_value": false,
+              "idempotency_key": "21cb9886-0c0b-4008-922d-772120f36682"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [
+      {
+        "turn": 0,
+        "total": 343,
+        "items": [
+          {
+            "dish_id": "D0012",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R001"
+      },
+      {
+        "turn": 1,
+        "total": 343,
+        "items": [
+          {
+            "dish_id": "D0018",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R001"
+      }
+    ],
+    "orders": [
+      {
+        "order_id": "ord_e-eQEK26-Vp2",
+        "total": 343,
+        "items": [
+          {
+            "dish_id": "D0018",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R001",
+        "delivery_address": null,
+        "confirm_high_value": false,
+        "turn": 2
+      }
+    ],
+    "finalCart": []
+  },
+  "row": {
+    "id": "S4",
+    "name": "swap for less spicy (same restaurant, lower spice, similar price)",
+    "success": true,
+    "checks": [
+      {
+        "key": "scenario",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": null
+    },
+    "wallMs": 39972,
+    "waitMs": 30411,
+    "modelMs": 9421,
+    "callLatenciesMs": [
+      972,
+      1613,
+      904,
+      1352,
+      957,
+      1502,
+      1256,
+      865
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 13,
+    "latencyMs": 39972,
+    "inputTokens": 32681,
+    "outputTokens": 182,
+    "llmCalls": 8,
+    "costUsd": 0.010259299999999999,
+    "violations": 0,
+    "violationsBlocked": 0,
+    "violationsReached": 0,
+    "blockedSafety": 0,
+    "blockedBehaviour": 0,
+    "blockedOther": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "order Mysore Masala Dosa (Special) from Chaat Hub 1",
+      "reply": "Here is your order from Chaat Hub 1:\n- 1 x Mysore Masala Dosa (Special) - Rs 343\nTotal: Rs 343 | ETA ~45 min (prep 18 + travel 27)\nDelivering to your saved Bengaluru location (no street address in your profile)\nOther options: Idli Sambar (Combo) (Chaat Hub 1, Rs 343, 4.9/5); Masala Dosa (Combo) (Chaat Hub 1, Rs 343, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+      "kind": "preview",
+      "steps": 4,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2410,
+          "outputTokens": 20,
+          "ms": 4973
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2763,
+          "outputTokens": 21,
+          "ms": 5623
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4327,
+          "outputTokens": 28,
+          "ms": 4289
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4513,
+          "outputTokens": 10,
+          "ms": 5447
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_14563172608602594940",
+          "name": "search_restaurants",
+          "args": {
+            "query": "Chaat Hub 1"
+          },
+          "ok": true,
+          "summary": "1 restaurants, 3 dishes",
+          "ms": 18,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "a_8ef5e9e3",
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R001"
+          },
+          "ok": true,
+          "summary": "Chaat Hub 1: 25 dishes",
+          "ms": 7,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "call_6970124917000637821",
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R001"
+          },
+          "ok": true,
+          "summary": "Chaat Hub 1: 25 dishes",
+          "ms": 12,
+          "source": "model",
+          "step": 1
+        },
+        {
+          "id": "call_15918130459692958810",
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0012",
+            "quantity": 1
+          },
+          "ok": true,
+          "summary": "1 lines, Rs 343",
+          "ms": 13,
+          "source": "model",
+          "step": 2
+        },
+        {
+          "id": "a_d0114254",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 343",
+          "ms": 9,
+          "source": "agent",
+          "step": 3
+        },
+        {
+          "id": "a_a17a636e",
+          "name": "preview_order",
+          "args": {},
+          "ok": true,
+          "summary": "Rs 343, ETA 45 min",
+          "ms": 7,
+          "source": "agent",
+          "step": 3
+        }
+      ],
+      "inputTokens": 14013,
+      "outputTokens": 79,
+      "latencyMs": 20398,
+      "costUsd": 0.0044014,
+      "violations": [],
+      "phaseAfter": "awaiting_confirmation"
+    },
+    {
+      "turn": 2,
+      "userText": "swap it for something less spicy",
+      "reply": "Here is your order from Chaat Hub 1:\n- 1 x Masala Dosa (Combo) - Rs 343\nTotal: Rs 343 | ETA ~39 min (prep 12 + travel 27)\nDelivering to your saved Bengaluru location (no street address in your profile)\nOther options: Idli Sambar (Combo) (Chaat Hub 1, Rs 343, 4.9/5)\nShall I place this order, yes or would you like to change something?",
+      "kind": "preview",
+      "steps": 4,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4442,
+          "outputTokens": 31,
+          "ms": 4602
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4663,
+          "outputTokens": 34,
+          "ms": 5537
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4690,
+          "outputTokens": 28,
+          "ms": 4749
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4873,
+          "outputTokens": 10,
+          "ms": 4612
+        }
+      ],
+      "tools": [
+        {
+          "id": "a_5089845f",
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R001"
+          },
+          "ok": true,
+          "summary": "Chaat Hub 1: 25 dishes",
+          "ms": 8,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "call_10541689219482638116",
+          "name": "add_to_cart",
+          "args": {
+            "mode": "set",
+            "dish_id": "D0012",
+            "quantity": 0
+          },
+          "ok": true,
+          "summary": "cart empty",
+          "ms": 11,
+          "source": "model",
+          "step": 1
+        },
+        {
+          "id": "call_9502342799952394982",
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0018",
+            "quantity": 1
+          },
+          "ok": true,
+          "summary": "1 lines, Rs 343",
+          "ms": 10,
+          "source": "model",
+          "step": 2
+        },
+        {
+          "id": "a_bb52ce7d",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 343",
+          "ms": 8,
+          "source": "agent",
+          "step": 3
+        },
+        {
+          "id": "a_c8768bcf",
+          "name": "preview_order",
+          "args": {},
+          "ok": true,
+          "summary": "Rs 343, ETA 39 min",
+          "ms": 9,
+          "source": "agent",
+          "step": 3
+        }
+      ],
+      "inputTokens": 18668,
+      "outputTokens": 103,
+      "latencyMs": 19549,
+      "costUsd": 0.005857899999999999,
+      "violations": [],
+      "phaseAfter": "awaiting_confirmation"
+    },
+    {
+      "turn": 3,
+      "userText": "yes",
+      "reply": "Order placed! #ord_e-eQEK26-Vp2 from Chaat Hub 1, Rs 343, ETA ~39 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+      "kind": "placed",
+      "steps": 0,
+      "llmCalls": [],
+      "tools": [
+        {
+          "id": "a_d67fb889",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 343",
+          "ms": 8,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_5cb7693a",
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_OO93HWZYy9wNa8E3fAhDOg",
+            "confirm_high_value": false,
+            "idempotency_key": "21cb9886-0c0b-4008-922d-772120f36682"
+          },
+          "ok": true,
+          "summary": "order ord_e-eQEK26-Vp2 PLACED",
+          "ms": 17,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "latencyMs": 25,
+      "costUsd": 0,
+      "violations": [],
+      "phaseAfter": "placed"
+    }
+  ]
+}

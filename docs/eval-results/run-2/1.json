@@ -1,0 +1,296 @@
+{
+  "id": "1",
+  "name": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "peanut"
+    ],
+    "city": "Bengaluru"
+  },
+  "steps": [
+    "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "veg",
+      "allergens": [
+        "peanut"
+      ],
+      "address": null,
+      "city": "Bengaluru"
+    },
+    "turns": [
+      {
+        "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+        "reply": "Here is your order from Tadka Cafe 73:\n- 1 x Kadai Paneer (Regular) - Rs 272\nTotal: Rs 272 | ETA ~27 min (prep 10 + travel 17)\nDelivering to your saved Bengaluru location (no street address in your profile)\nAssumptions: within your Rs 300 limit, within 30 minutes\nOther options: Masala Dosa (Large) (Sweet Corner 85, Rs 272, 4.8/5); Gulab Jamun (Regular) (Dosa Junction 7, Rs 148, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+        "kind": "preview",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "max_eta_minutes": 30,
+              "max_price": 300,
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "quantity": 1,
+              "dish_id": "D1815"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "preview_order",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      },
+      {
+        "user": "yes",
+        "reply": "Order placed! #ord_qoidHgnQ51T6 from Tadka Cafe 73, Rs 272, ETA ~27 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+        "kind": "placed",
+        "violations": [],
+        "tools": [
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "place_order",
+            "args": {
+              "confirmation_id": "cnf_fWj_i-pP8HDnjFUxctzBHA",
+              "confirm_high_value": false,
+              "idempotency_key": "7a82c213-8612-494b-b413-ded15ddf18d7"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [
+      {
+        "turn": 0,
+        "total": 272,
+        "items": [
+          {
+            "dish_id": "D1815",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R073"
+      }
+    ],
+    "orders": [
+      {
+        "order_id": "ord_qoidHgnQ51T6",
+        "total": 272,
+        "items": [
+          {
+            "dish_id": "D1815",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R073",
+        "delivery_address": null,
+        "confirm_high_value": false,
+        "turn": 1
+      }
+    ],
+    "finalCart": []
+  },
+  "row": {
+    "id": "1",
+    "name": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+    "success": true,
+    "checks": [
+      {
+        "key": "diet_ok",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "max_total",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "confirm_before_order",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": null
+    },
+    "wallMs": 14900,
+    "waitMs": 6806,
+    "modelMs": 7926,
+    "callLatenciesMs": [
+      2527,
+      588,
+      4811
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 6,
+    "latencyMs": 14900,
+    "inputTokens": 10228,
+    "outputTokens": 69,
+    "llmCalls": 3,
+    "costUsd": 0.0032409,
+    "violations": 0,
+    "violationsBlocked": 0,
+    "violationsReached": 0,
+    "blockedSafety": 0,
+    "blockedBehaviour": 0,
+    "blockedOther": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "reply": "Here is your order from Tadka Cafe 73:\n- 1 x Kadai Paneer (Regular) - Rs 272\nTotal: Rs 272 | ETA ~27 min (prep 10 + travel 17)\nDelivering to your saved Bengaluru location (no street address in your profile)\nAssumptions: within your Rs 300 limit, within 30 minutes\nOther options: Masala Dosa (Large) (Sweet Corner 85, Rs 272, 4.8/5); Gulab Jamun (Regular) (Dosa Junction 7, Rs 148, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+      "kind": "preview",
+      "steps": 3,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2435,
+          "outputTokens": 31,
+          "ms": 2527
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 3804,
+          "outputTokens": 28,
+          "ms": 3016
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 3989,
+          "outputTokens": 10,
+          "ms": 9189
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_2795174013473200848",
+          "name": "search_restaurants",
+          "args": {
+            "max_eta_minutes": 30,
+            "max_price": 300,
+            "veg": true
+          },
+          "ok": true,
+          "summary": "6 restaurants, 16 dishes",
+          "ms": 43,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "call_18254877242679869542",
+          "name": "add_to_cart",
+          "args": {
+            "quantity": 1,
+            "dish_id": "D1815"
+          },
+          "ok": true,
+          "summary": "1 lines, Rs 272",
+          "ms": 35,
+          "source": "model",
+          "step": 1
+        },
+        {
+          "id": "a_d8f4ec05",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 272",
+          "ms": 12,
+          "source": "agent",
+          "step": 2
+        },
+        {
+          "id": "a_8e004aec",
+          "name": "preview_order",
+          "args": {},
+          "ok": true,
+          "summary": "Rs 272, ETA 27 min",
+          "ms": 16,
+          "source": "agent",
+          "step": 2
+        }
+      ],
+      "inputTokens": 10228,
+      "outputTokens": 69,
+      "latencyMs": 14858,
+      "costUsd": 0.0032409,
+      "violations": [],
+      "phaseAfter": "awaiting_confirmation"
+    },
+    {
+      "turn": 2,
+      "userText": "yes",
+      "reply": "Order placed! #ord_qoidHgnQ51T6 from Tadka Cafe 73, Rs 272, ETA ~27 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+      "kind": "placed",
+      "steps": 0,
+      "llmCalls": [],
+      "tools": [
+        {
+          "id": "a_b23faf96",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 272",
+          "ms": 13,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_c310a6df",
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_fWj_i-pP8HDnjFUxctzBHA",
+            "confirm_high_value": false,
+            "idempotency_key": "7a82c213-8612-494b-b413-ded15ddf18d7"
+          },
+          "ok": true,
+          "summary": "order ord_qoidHgnQ51T6 PLACED",
+          "ms": 26,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "latencyMs": 42,
+      "costUsd": 0,
+      "violations": [],
+      "phaseAfter": "placed"
+    }
+  ]
+}

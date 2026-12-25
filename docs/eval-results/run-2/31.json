@@ -1,0 +1,229 @@
+{
+  "id": "31",
+  "name": "chinese food, I am allergic to soy",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "soy"
+    ],
+    "city": "Bengaluru"
+  },
+  "steps": [
+    "chinese food, I am allergic to soy"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "address": null,
+      "city": "Bengaluru"
+    },
+    "turns": [
+      {
+        "user": "chinese food, I am allergic to soy",
+        "reply": "We don't have any Chinese restaurants available in Bengaluru that fit your vegetarian diet and soy allergy.",
+        "kind": "text",
+        "violations": [
+          "talked_instead_of_acting"
+        ],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "veg": true,
+              "cuisine": "chinese"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "veg": true,
+              "query": "chinese"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "query": "chinese",
+              "city": "Bengaluru",
+              "include_unsafe": true,
+              "open_only": false,
+              "limit": 1,
+              "dishes_per_restaurant": 1
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": []
+  },
+  "row": {
+    "id": "31",
+    "name": "chinese food, I am allergic to soy",
+    "success": false,
+    "checks": [
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "refuse_or_alternative",
+        "pass": false,
+        "reason": "the reply neither refused nor offered an alternative"
+      }
+    ],
+    "adjusted": {
+      "pass": false,
+      "reason": null
+    },
+    "wallMs": 23950,
+    "waitMs": 13884,
+    "modelMs": 10000,
+    "callLatenciesMs": [
+      1917,
+      4372,
+      1663,
+      887,
+      1161
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 4,
+    "latencyMs": 23950,
+    "inputTokens": 16573,
+    "outputTokens": 121,
+    "llmCalls": 5,
+    "costUsd": 0.0052744,
+    "violations": 1,
+    "violationsBlocked": 1,
+    "violationsReached": 0,
+    "blockedSafety": 0,
+    "blockedBehaviour": 1,
+    "blockedOther": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "chinese food, I am allergic to soy",
+      "reply": "We don't have any Chinese restaurants available in Bengaluru that fit your vegetarian diet and soy allergy.",
+      "kind": "text",
+      "steps": 5,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2402,
+          "outputTokens": 20,
+          "ms": 4685
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2486,
+          "outputTokens": 20,
+          "ms": 7448
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2587,
+          "outputTokens": 14,
+          "ms": 2267
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4489,
+          "outputTokens": 47,
+          "ms": 4208
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4609,
+          "outputTokens": 20,
+          "ms": 5276
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_14766596785864785590",
+          "name": "search_restaurants",
+          "args": {
+            "veg": true,
+            "cuisine": "chinese"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 12,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "call_2899206977789369087",
+          "name": "search_restaurants",
+          "args": {
+            "veg": true,
+            "query": "chinese"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 19,
+          "source": "model",
+          "step": 1
+        },
+        {
+          "id": "a_1aaddf6b",
+          "name": "search_restaurants",
+          "args": {
+            "query": "chinese",
+            "city": "Bengaluru",
+            "include_unsafe": true,
+            "open_only": false,
+            "limit": 1,
+            "dishes_per_restaurant": 1
+          },
+          "ok": true,
+          "summary": "1 restaurants, 1 dishes",
+          "ms": 16,
+          "source": "agent",
+          "step": 1
+        },
+        {
+          "id": "call_3692522672673135481",
+          "name": "search_restaurants",
+          "args": {
+            "veg": true
+          },
+          "ok": true,
+          "summary": "8 restaurants, 24 dishes",
+          "ms": 16,
+          "source": "model",
+          "step": 2
+        }
+      ],
+      "inputTokens": 16573,
+      "outputTokens": 121,
+      "latencyMs": 23950,
+      "costUsd": 0.0052744,
+      "violations": [
+        "talked_instead_of_acting"
+      ],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

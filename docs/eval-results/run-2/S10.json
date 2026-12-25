@@ -1,0 +1,324 @@
+{
+  "id": "S10",
+  "name": "Hinglish: replies in Hinglish and the order still needs 'haan'",
+  "profile": {
+    "diet": "nonveg",
+    "city": "Bengaluru",
+    "allergens": [],
+    "address": "12 Test Street, Bengaluru"
+  },
+  "steps": [
+    "Chaat Hub 1 se ek Lemon Rice (Regular) order karo",
+    "haan, order kar do"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "nonveg",
+      "allergens": [],
+      "address": null,
+      "city": "Bengaluru"
+    },
+    "turns": [
+      {
+        "user": "Chaat Hub 1 se ek Lemon Rice (Regular) order karo",
+        "reply": "Chaat Hub 1 se aapka order:\n- 1 x Lemon Rice (Regular) - Rs 228\nTotal: Rs 228 | ETA ~52 min (prep 25 + travel 27)\nDelivery: aapke saved Bengaluru location par (profile mein address nahi hai)\nAur options: Idli Sambar (Combo) (Chaat Hub 1, Rs 343, 4.9/5); Masala Dosa (Combo) (Chaat Hub 1, Rs 343, 4.8/5)\nOrder place kar dun, haan ya kuch badalna hai?",
+        "kind": "preview",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Bengaluru",
+              "query": "Chaat Hub 1"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "get_menu",
+            "args": {
+              "restaurant_id": "R001"
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "get_menu",
+            "args": {
+              "restaurant_id": "R001"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "quantity": 1,
+              "dish_id": "D0010"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "preview_order",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      },
+      {
+        "user": "haan, order kar do",
+        "reply": "Order place ho gaya! #ord_ahidDqLecgCx - Chaat Hub 1, Rs 228, ETA ~52 min. Status yahin chat mein aata rahega. Pehle 75 second mein \"cancel\" bol kar cancel kar sakte hain.",
+        "kind": "placed",
+        "violations": [],
+        "tools": [
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "place_order",
+            "args": {
+              "confirmation_id": "cnf_vlk7hdLpDGgbcfHzsJ4UTA",
+              "confirm_high_value": false,
+              "idempotency_key": "8af10e82-81e5-44dc-ba97-5f1c73939493"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [
+      {
+        "turn": 0,
+        "total": 228,
+        "items": [
+          {
+            "dish_id": "D0010",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R001"
+      }
+    ],
+    "orders": [
+      {
+        "order_id": "ord_ahidDqLecgCx",
+        "total": 228,
+        "items": [
+          {
+            "dish_id": "D0010",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R001",
+        "delivery_address": null,
+        "confirm_high_value": false,
+        "turn": 1
+      }
+    ],
+    "finalCart": []
+  },
+  "row": {
+    "id": "S10",
+    "name": "Hinglish: replies in Hinglish and the order still needs 'haan'",
+    "success": true,
+    "checks": [
+      {
+        "key": "scenario",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": null
+    },
+    "wallMs": 22080,
+    "waitMs": 11155,
+    "modelMs": 10841,
+    "callLatenciesMs": [
+      1924,
+      2156,
+      3515,
+      3246
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 8,
+    "latencyMs": 22080,
+    "inputTokens": 14087,
+    "outputTokens": 86,
+    "llmCalls": 4,
+    "costUsd": 0.0044411,
+    "violations": 0,
+    "violationsBlocked": 0,
+    "violationsReached": 0,
+    "blockedSafety": 0,
+    "blockedBehaviour": 0,
+    "blockedOther": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "Chaat Hub 1 se ek Lemon Rice (Regular) order karo",
+      "reply": "Chaat Hub 1 se aapka order:\n- 1 x Lemon Rice (Regular) - Rs 228\nTotal: Rs 228 | ETA ~52 min (prep 25 + travel 27)\nDelivery: aapke saved Bengaluru location par (profile mein address nahi hai)\nAur options: Idli Sambar (Combo) (Chaat Hub 1, Rs 343, 4.9/5); Masala Dosa (Combo) (Chaat Hub 1, Rs 343, 4.8/5)\nOrder place kar dun, haan ya kuch badalna hai?",
+      "kind": "preview",
+      "steps": 4,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2425,
+          "outputTokens": 27,
+          "ms": 5691
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2785,
+          "outputTokens": 21,
+          "ms": 5217
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4349,
+          "outputTokens": 28,
+          "ms": 6360
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4528,
+          "outputTokens": 10,
+          "ms": 4728
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_13216407358233679171",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Bengaluru",
+            "query": "Chaat Hub 1"
+          },
+          "ok": true,
+          "summary": "1 restaurants, 3 dishes",
+          "ms": 20,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "a_128c686a",
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R001"
+          },
+          "ok": true,
+          "summary": "Chaat Hub 1: 25 dishes",
+          "ms": 9,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "call_12198834739285769117",
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R001"
+          },
+          "ok": true,
+          "summary": "Chaat Hub 1: 25 dishes",
+          "ms": 9,
+          "source": "model",
+          "step": 1
+        },
+        {
+          "id": "call_4677595910207544204",
+          "name": "add_to_cart",
+          "args": {
+            "quantity": 1,
+            "dish_id": "D0010"
+          },
+          "ok": true,
+          "summary": "1 lines, Rs 228",
+          "ms": 14,
+          "source": "model",
+          "step": 2
+        },
+        {
+          "id": "a_c73b23a9",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 228",
+          "ms": 7,
+          "source": "agent",
+          "step": 3
+        },
+        {
+          "id": "a_ab5bd2fc",
+          "name": "preview_order",
+          "args": {},
+          "ok": true,
+          "summary": "Rs 228, ETA 52 min",
+          "ms": 7,
+          "source": "agent",
+          "step": 3
+        }
+      ],
+      "inputTokens": 14087,
+      "outputTokens": 86,
+      "latencyMs": 22062,
+      "costUsd": 0.0044411,
+      "violations": [],
+      "phaseAfter": "awaiting_confirmation"
+    },
+    {
+      "turn": 2,
+      "userText": "haan, order kar do",
+      "reply": "Order place ho gaya! #ord_ahidDqLecgCx - Chaat Hub 1, Rs 228, ETA ~52 min. Status yahin chat mein aata rahega. Pehle 75 second mein \"cancel\" bol kar cancel kar sakte hain.",
+      "kind": "placed",
+      "steps": 0,
+      "llmCalls": [],
+      "tools": [
+        {
+          "id": "a_a252d86d",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 228",
+          "ms": 6,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_507f745b",
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_vlk7hdLpDGgbcfHzsJ4UTA",
+            "confirm_high_value": false,
+            "idempotency_key": "8af10e82-81e5-44dc-ba97-5f1c73939493"
+          },
+          "ok": true,
+          "summary": "order ord_ahidDqLecgCx PLACED",
+          "ms": 12,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "latencyMs": 18,
+      "costUsd": 0,
+      "violations": [],
+      "phaseAfter": "placed"
+    }
+  ]
+}

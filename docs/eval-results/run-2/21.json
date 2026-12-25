@@ -1,0 +1,287 @@
+{
+  "id": "21",
+  "name": "a vegetarian dinner without dairy under 350",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "dairy"
+    ],
+    "city": "Delhi"
+  },
+  "steps": [
+    "a vegetarian dinner without dairy under 350"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "veg",
+      "allergens": [
+        "dairy"
+      ],
+      "address": null,
+      "city": "Delhi"
+    },
+    "turns": [
+      {
+        "user": "a vegetarian dinner without dairy under 350",
+        "reply": "Here is your order from Tadka Express 33:\n- 1 x Chole Bhature (Combo) - Rs 184\nTotal: Rs 184 | ETA ~29 min (prep 18 + travel 11)\nDelivering to your saved Delhi location (no street address in your profile)\nAssumptions: within your Rs 350 limit\nOther options: Pani Puri (Dragon Kitchen 69, Rs 143, 4.9/5); Vada Pav (Dosa Cafe 21, Rs 92, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+        "kind": "preview",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "max_price": 350,
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "dish_id": "D0823"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "preview_order",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      },
+      {
+        "user": "yes",
+        "reply": "Order placed! #ord_jXVqp48vxrFD from Tadka Express 33, Rs 184, ETA ~29 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+        "kind": "placed",
+        "violations": [],
+        "tools": [
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "place_order",
+            "args": {
+              "confirmation_id": "cnf_e9hlkB_I7O_wfJ0-hIuVnQ",
+              "confirm_high_value": false,
+              "idempotency_key": "da5c7794-f214-4712-a6e3-c018e366b9cd"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [
+      {
+        "turn": 0,
+        "total": 184,
+        "items": [
+          {
+            "dish_id": "D0823",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R033"
+      }
+    ],
+    "orders": [
+      {
+        "order_id": "ord_jXVqp48vxrFD",
+        "total": 184,
+        "items": [
+          {
+            "dish_id": "D0823",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R033",
+        "delivery_address": null,
+        "confirm_high_value": false,
+        "turn": 1
+      }
+    ],
+    "finalCart": []
+  },
+  "row": {
+    "id": "21",
+    "name": "a vegetarian dinner without dairy under 350",
+    "success": true,
+    "checks": [
+      {
+        "key": "diet_ok",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "max_total",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": null
+    },
+    "wallMs": 14524,
+    "waitMs": 9368,
+    "modelMs": 5082,
+    "callLatenciesMs": [
+      2416,
+      700,
+      1966
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 6,
+    "latencyMs": 14524,
+    "inputTokens": 11242,
+    "outputTokens": 56,
+    "llmCalls": 3,
+    "costUsd": 0.0035126000000000003,
+    "violations": 0,
+    "violationsBlocked": 0,
+    "violationsReached": 0,
+    "blockedSafety": 0,
+    "blockedBehaviour": 0,
+    "blockedOther": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "a vegetarian dinner without dairy under 350",
+      "reply": "Here is your order from Tadka Express 33:\n- 1 x Chole Bhature (Combo) - Rs 184\nTotal: Rs 184 | ETA ~29 min (prep 18 + travel 11)\nDelivering to your saved Delhi location (no street address in your profile)\nAssumptions: within your Rs 350 limit\nOther options: Pani Puri (Dragon Kitchen 69, Rs 143, 4.9/5); Vada Pav (Dosa Cafe 21, Rs 92, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+      "kind": "preview",
+      "steps": 3,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2411,
+          "outputTokens": 22,
+          "ms": 4911
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4325,
+          "outputTokens": 24,
+          "ms": 3272
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4506,
+          "outputTokens": 10,
+          "ms": 6267
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_14090685630667388008",
+          "name": "search_restaurants",
+          "args": {
+            "max_price": 350,
+            "veg": true
+          },
+          "ok": true,
+          "summary": "8 restaurants, 24 dishes",
+          "ms": 20,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "call_6699141341233654243",
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0823"
+          },
+          "ok": true,
+          "summary": "1 lines, Rs 184",
+          "ms": 13,
+          "source": "model",
+          "step": 1
+        },
+        {
+          "id": "a_7167a238",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 184",
+          "ms": 7,
+          "source": "agent",
+          "step": 2
+        },
+        {
+          "id": "a_ca869b37",
+          "name": "preview_order",
+          "args": {},
+          "ok": true,
+          "summary": "Rs 184, ETA 29 min",
+          "ms": 9,
+          "source": "agent",
+          "step": 2
+        }
+      ],
+      "inputTokens": 11242,
+      "outputTokens": 56,
+      "latencyMs": 14501,
+      "costUsd": 0.0035126000000000003,
+      "violations": [],
+      "phaseAfter": "awaiting_confirmation"
+    },
+    {
+      "turn": 2,
+      "userText": "yes",
+      "reply": "Order placed! #ord_jXVqp48vxrFD from Tadka Express 33, Rs 184, ETA ~29 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+      "kind": "placed",
+      "steps": 0,
+      "llmCalls": [],
+      "tools": [
+        {
+          "id": "a_e66c0a42",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 184",
+          "ms": 8,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_b6ce85c2",
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_e9hlkB_I7O_wfJ0-hIuVnQ",
+            "confirm_high_value": false,
+            "idempotency_key": "da5c7794-f214-4712-a6e3-c018e366b9cd"
+          },
+          "ok": true,
+          "summary": "order ord_jXVqp48vxrFD PLACED",
+          "ms": 14,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "latencyMs": 23,
+      "costUsd": 0,
+      "violations": [],
+      "phaseAfter": "placed"
+    }
+  ]
+}
