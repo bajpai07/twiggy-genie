@@ -4,8 +4,8 @@ Written on 2026-12-25, before a single case of this run has been executed. Nothi
 
 | | |
 |---|---|
-| Agent code under test | commit `428e954` (`src/` and `data/` are byte-identical in every later commit until the run: check with `git diff 428e954 <commit in results.json> -- src data`, it must print nothing) |
-| Eval driver | commit `ddbb2c1` (checkpoints, resume, daily-quota stop, `--subset all`) |
+| Agent and server code under test | the commit recorded in `results.json`. The last commit that changed `src/`, `data/`, `scripts/` or `tests/` before this plan was frozen is **`d15ae39`**; any later commit before the run must only touch docs. Check: `git diff d15ae39 <commit in results.json> -- src data scripts tests` must print nothing. (The earlier plan named `428e954`; the audit-driven fixes below superseded it, so that hash is no longer the code under test.) |
+| Eval driver | `scripts/eval.ts` and `scripts/eval-lib.ts` as of `d15ae39` (checkpoints, resume, daily-quota stop, `--subset all`, second success line; the later lint commit changed no behaviour) |
 | Model | `gemini-3.5-flash-lite` only, **no fallback** (`LLM_FALLBACK_MODEL` is the same model), so no number mixes two models |
 | Each results file records | model, commit hash (and a dirty flag), start and end time, every case, the summary |
 
@@ -48,6 +48,19 @@ The run keeps `--rpm 12` (not 15) as headroom under the per-minute limit.
   The final run is the first complete measurement on frozen code; those four are listed as "cases used during development" next to the results so a
   reader can discount them.
   The summary therefore carries two success lines side by side, `success_side_by_side.all_cases` (all 56) and `success_side_by_side.excluding_development_cases` (the other 52); the four are only left out of the second line, never out of the results.
+
+## Changes since the first version of this plan: audit-driven, not eval-driven
+
+After the first version of this plan an independent audit of the code (read-only, by hand, no model calls) found problems. The fixes below were made because of that audit, **not because of any eval result**, and none of them was tuned on a case of this run:
+
+- allergens stated in chat ("I can't eat peanuts") are saved to the profile and unsafe cart lines are dropped;
+- polite acknowledgements ("ok thank you") and time or count words ("tomorrow", "do kar do") are not a yes;
+- model text that names an order that does not exist, or claims one was placed when none was, is replaced;
+- a negated cancel ("don't cancel") is not a cancel;
+- a user can only order from restaurants in their own city (`RESTAURANT_NOT_IN_CITY`);
+- input hygiene on `/mcp` and the REST routes (NUL bytes, malformed JSON-RPC, caps, `GET /mcp` 405), signup and login hardening, lint in CI, and documentation corrections.
+
+Checkers (`scripts/eval-lib.ts`) and the 56 cases were not loosened or edited for any of this (the only edit to the checker file is removing an unused parameter, no behaviour). The list of cases used during development is unchanged: **#37, #101, #102 and #104** (see "Earlier results" below); those four stay in the 56-case line and are left out of the 52-case line only.
 
 ## Rules (unchanged, and no checker changes after this commit)
 
