@@ -4,8 +4,8 @@ Written on 2026-12-25, before a single case of this run has been executed. Nothi
 
 | | |
 |---|---|
-| Agent and server code under test | the commit recorded in `results.json`. The last commit that changed `src/`, `data/`, `scripts/` or `tests/` before this plan was frozen is **`d15ae39`**; any later commit before the run must only touch docs. Check: `git diff d15ae39 <commit in results.json> -- src data scripts tests` must print nothing. (The earlier plan named `428e954`; the audit-driven fixes below superseded it, so that hash is no longer the code under test.) |
-| Eval driver | `scripts/eval.ts` and `scripts/eval-lib.ts` as of `d15ae39` (checkpoints, resume, daily-quota stop, `--subset all`, second success line; the later lint commit changed no behaviour) |
+| Agent and server code under test | the commit recorded in `results.json`. The last commit that changed `src/`, `data/`, `scripts/` or `tests/` before this plan was frozen is **`fc33bfa`**; any later commit before the run must only touch docs. Check: `git diff fc33bfa <commit in results.json> -- src data scripts tests` must print nothing. (The earlier plan named `428e954`; the audit-driven fixes below superseded it, so that hash is no longer the code under test.) |
+| Eval driver | `scripts/eval.ts` and `scripts/eval-lib.ts` as of `fc33bfa` (checkpoints, resume, daily-quota stop, `--subset all`, second success line; the later lint commit changed no behaviour) |
 | Model | `gemini-3.5-flash-lite` only, **no fallback** (`LLM_FALLBACK_MODEL` is the same model), so no number mixes two models |
 | Each results file records | model, commit hash (and a dirty flag), start and end time, every case, the summary |
 
