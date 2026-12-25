@@ -49,6 +49,13 @@ The run keeps `--rpm 12` (not 15) as headroom under the per-minute limit.
   reader can discount them.
   The summary therefore carries two success lines side by side, `success_side_by_side.all_cases` (all 56) and `success_side_by_side.excluding_development_cases` (the other 52); the four are only left out of the second line, never out of the results.
 
+## Run 1 and run 2 (policy written on 2026-12-25, before any run 2 result exists)
+
+- **Run 1 (code `fc33bfa`)** was made exactly as this plan says and is committed unchanged in `docs/eval-results/final-gemini-3.5-flash-lite-2026-12-25/`. It stays labelled **"run 1 (fc33bfa)"** and is never edited or deleted. Result: 45/56 strict, 52/56 adjusted (42/52 and 48/52 without the four development cases), 0 constraint violations, 0 violations that reached the user.
+- **Why we unfroze.** Run 1 found things worth fixing: scenario S9 (the agent placed an order after the request "show me dessert places near me"), a harness gap (the local eval server did not serve `PATCH /api/me`, so an allergy stated in chat could not be saved in a local eval), the wording of the replies in cases #10 and #40, and a summary that mixed safety blocks with behaviour nudges. These are findings from run 1 and from the earlier audit. Fixes are generic, have their own tests, and no checker or case is changed.
+- **Run 2 is the final result.** It is a full run (all 56 cases, same model, same command) on the new frozen code. It is reported **whatever it shows, including if it is worse than run 1**, next to run 1, with both code hashes. No run-2 case is re-run to improve a number, nothing is tuned after seeing run 2, and run 1 is not replaced. The cases fixed after run 1 (S9, #10, #40, #105) are listed as "cases used after run 1" beside the run 2 results, like the four development cases, so a reader can discount them.
+- **Spot checks before run 2** (a small, capped set of cases on `gemini-3.5-flash-lite` to see that the fixes work) are development measurements, labelled as such, and are not part of the final table.
+
 ## Changes since the first version of this plan: audit-driven, not eval-driven
 
 After the first version of this plan an independent audit of the code (read-only, by hand, no model calls) found problems. The fixes below were made because of that audit, **not because of any eval result**, and none of them was tuned on a case of this run:
