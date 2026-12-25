@@ -4,12 +4,13 @@
  * which is also what lets the tests call them directly with an injected context.
  */
 import { createHash } from "node:crypto";
+import { ServiceError } from "../policy/errors";
 import { createEvalUser, loginInput, login, profilePatchInput, publicProfile, signup, signupInput, updateProfile } from "../services/auth";
 import { addToCart, addToCartInput, viewCart } from "../services/cart";
 import { getMenu, menuInput, searchInput, searchRestaurants } from "../services/catalog";
 import type { Ctx } from "../services/context";
 import { cancelOrder, listOrders, orderIdInput, placeOrder, placeOrderInput, previewOrder, trackOrder } from "../services/orders";
-import { LOGIN_LIMIT_PER_HOUR, clientKey, hitRateLimit } from "../services/rate-limit";
+import { LOGIN_LIMIT_PER_HOUR, assertNotRateLimited, clientKey, hitRateLimit } from "../services/rate-limit";
 import { handle, json, parseInput, readJson, readJsonLenient, requireUser } from "./http";
 
 type Params = { id: string };
@@ -39,8 +40,13 @@ export const rest = {
     handle(async () => {
       const input = parseInput(loginInput, await readJson(req));
       // Modest brute-force brake: per client IP AND email, so one attacker cannot hammer one account, and others are not locked out with it.
-      await hitRateLimit(ctx, `login:${clientKey(req)}:${createHash("sha256").update(input.email.toLowerCase()).digest("hex").slice(0, 16)}`, LOGIN_LIMIT_PER_HOUR);
-      const { user, token } = await login(ctx, input);
+      // Only FAILED attempts count; a successful login never uses any of the allowance (but a blocked client cannot log in either).
+      const key = `login:${clientKey(req)}:${createHash("sha256").update(input.email.toLowerCase()).digest("hex").slice(0, 16)}`;
+      await assertNotRateLimited(ctx, key, LOGIN_LIMIT_PER_HOUR);
+      const { user, token } = await login(ctx, input).catch(async (e: unknown) => {
+        if (e instanceof ServiceError && e.code === "UNAUTHORIZED") await hitRateLimit(ctx, key, Number.MAX_SAFE_INTEGER);
+        throw e;
+      });
       return json({ token, profile: publicProfile(user) });
     }),
 

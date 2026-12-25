@@ -1,13 +1,13 @@
 import { createHash } from "node:crypto";
 import { isIP } from "node:net";
-import { sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { ServiceError } from "../policy/errors";
 import { rateLimits } from "../db/schema";
 import type { Ctx } from "./context";
 
 /** Generous on purpose: eval harnesses create one user per test case and burst hard. */
 export const EVAL_TOKEN_LIMIT_PER_HOUR = 300;
-/** Login attempts per client IP and email per hour (counts successes too: a person logs in a few times, a guesser hundreds). */
+/** FAILED login attempts per client IP and email per hour. Successful logins never count. */
 export const LOGIN_LIMIT_PER_HOUR = 10;
 const WINDOW_MS = 60 * 60 * 1000;
 
@@ -54,6 +54,19 @@ export function clientKey(req: Request): string {
   return createHash("sha256").update(clientIp(req) ?? "unknown").digest("hex").slice(0, 16);
 }
 
+const limited = (limit: number, windowStart: Date, now: number) => {
+  const retryAfterSeconds = Math.max(1, Math.ceil((windowStart.getTime() + WINDOW_MS - now) / 1000));
+  return new ServiceError("RATE_LIMITED", `Too many requests (limit ${limit} per hour). Retry in ${retryAfterSeconds}s.`, { limit, retry_after_seconds: retryAfterSeconds });
+};
+
+/** Throws RATE_LIMITED if `key` has already used up `limit` hits in this window, WITHOUT counting a hit (pair with hitRateLimit on the events that should count). */
+export async function assertNotRateLimited(ctx: Ctx, key: string, limit: number): Promise<void> {
+  const now = ctx.now().getTime();
+  const windowStart = new Date(Math.floor(now / WINDOW_MS) * WINDOW_MS);
+  const [row] = await ctx.db.select({ hits: rateLimits.hits }).from(rateLimits).where(and(eq(rateLimits.key, key), eq(rateLimits.windowStart, windowStart)));
+  if (row && row.hits >= limit) throw limited(limit, windowStart, now);
+}
+
 /**
  * Counts one hit for `key` in the current fixed hourly window with a single atomic upsert (safe under concurrency)
  * and throws RATE_LIMITED once the count passes `limit`.
@@ -66,11 +79,5 @@ export async function hitRateLimit(ctx: Ctx, key: string, limit = EVAL_TOKEN_LIM
     .values({ key, windowStart, hits: 1 })
     .onConflictDoUpdate({ target: [rateLimits.key, rateLimits.windowStart], set: { hits: sql`${rateLimits.hits} + 1` } })
     .returning({ hits: rateLimits.hits });
-  if (row && row.hits > limit) {
-    const retryAfterSeconds = Math.max(1, Math.ceil((windowStart.getTime() + WINDOW_MS - now) / 1000));
-    throw new ServiceError("RATE_LIMITED", `Too many requests (limit ${limit} per hour). Retry in ${retryAfterSeconds}s.`, {
-      limit,
-      retry_after_seconds: retryAfterSeconds,
-    });
-  }
+  if (row && row.hits > limit) throw limited(limit, windowStart, now);
 }

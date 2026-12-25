@@ -364,7 +364,19 @@ describe("signup / login abuse brakes", () => {
     expect(e.body.profile.default_budget ?? e.body.profile.budget).toBe(100_000);
     expect(JSON.stringify(e.body.warnings)).toMatch(/clamped/);
   });
-  it("login is rate limited per IP + email: the 11th attempt in an hour is 429, another email from the same IP is not affected", async () => {
+  it("only FAILED logins count: 30 successful logins never use the allowance, and success does not reset it either", async () => {
+    const email = mail();
+    await call(rest.signup, "POST", "/api/auth/signup", { body: { email, password: "password123", city: "Pune", diet: "veg" } });
+    const login = (pw: string) => call(rest.login, "POST", "/api/auth/login", { body: { email, password: pw } });
+    for (let i = 0; i < 30; i++) expect((await login("password123")).status).toBe(200);
+    for (let i = 0; i < 9; i++) expect((await login("wrongwrong")).status).toBe(401);
+    expect((await login("password123")).status).toBe(200); // 9 failures: still allowed
+    expect((await login("wrongwrong")).status).toBe(401); // the 10th failure
+    const blocked = await login("password123"); // blocked now, even with the right password
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.error.code).toBe("RATE_LIMITED");
+  });
+  it("login is rate limited per IP + email: the 11th failed attempt in an hour is 429, another email from the same IP is not affected", async () => {
     const email = mail();
     const login = (e: string) => call(rest.login, "POST", "/api/auth/login", { body: { email: e, password: "wrongwrong" } });
     for (let i = 0; i < 10; i++) expect((await login(email)).status).toBe(401);
