@@ -27,6 +27,9 @@ const MODIFY = /\b(double|triple|half|aadha|adha|dusra|dusri|doosra|doosri|alag|
 const QUANTITY_EDIT = /\b(?:ek|do|teen|char|chaar|paanch|panch|chhe|saat|aath|nau|das|one|two|three|four|five|\d+)\s+(?:kar\s*do|kardo|karo|kar\s*dijiye)\b/;
 /** Cancelling or putting it off, anywhere in the message ("yes cancel", "order cancel kar do", "rehne do"): never a yes, and never for the LLM to promote. */
 const CANCELISH = /\b(cancel|cancle|radd|rehne do|rehne de|chod do|chhod do|phir kabhi|baad mein|forget it|leave it)\b/;
+/** A bare "do" is also the Hinglish "two" ("ok do"): only the clear yes forms around it count ("do it", "kar do", "please do", "yes do"). */
+const BARE_DO = /\bdo\b/;
+const DO_AS_YES = /\b(do it|kar do|please do|pls do|plz do|yes do|yeah do|sure do|haan do|go do|do so|do that|do this)\b/;
 const QUESTION = /\?|\b(what|which|how|why|when|where|who|is it|are they|does|do you|can you|could you|will it|kya|kitna|kab|kaun|kahan|kaise|kyun|kitne)\b/;
 const NO = /^(no|nope|nah|na|nahi|nahin|nai|not now|never mind|nevermind|cancel|cancel it|stop|dont|don't|do not|abort|mat karo|nahi chahiye|रहने दो|नहीं)\b/;
 
@@ -40,7 +43,7 @@ export function classifyAffirmative(text: string): Verdict {
   if (CANCELISH.test(t)) return "no";
   if (QUESTION.test(t)) return "edit"; // a question is never a yes: answer it, then ask again
   if (HEDGE.test(t)) return "edit";
-  if (MODIFY.test(t) || QUANTITY_EDIT.test(t)) return "edit";
+  if (MODIFY.test(t) || QUANTITY_EDIT.test(t) || (BARE_DO.test(t) && !DO_AS_YES.test(t))) return "edit";
   const words = t.split(" ");
   if (words.length > 8) return "unclear";
   const allVocab = words.every((w) => YES_WORDS.has(w));
@@ -53,5 +56,5 @@ export function classifyAffirmative(text: string): Verdict {
 /** Only these shapes may be promoted from "unclear" to "yes" by the LLM fallback: short and free of hedges. */
 export function llmMayConfirm(text: string): boolean {
   const t = normalise(text);
-  return t.length > 0 && t.split(" ").length <= 6 && !QUESTION.test(t) && !HEDGE.test(t) && !MODIFY.test(t) && !QUANTITY_EDIT.test(t) && !CANCELISH.test(t) && !NO.test(t) && !NEGATION_ANYWHERE.test(t);
+  return t.length > 0 && t.split(" ").length <= 6 && !QUESTION.test(t) && !HEDGE.test(t) && !MODIFY.test(t) && !QUANTITY_EDIT.test(t) && !(BARE_DO.test(t) && !DO_AS_YES.test(t)) && !CANCELISH.test(t) && !NO.test(t) && !NEGATION_ANYWHERE.test(t);
 }
