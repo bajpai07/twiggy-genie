@@ -23,6 +23,7 @@ import { connectMcp } from "../src/agent/mcp-client";
 import { newSession } from "../src/agent/session";
 import { type Intent, type Outcome, SCENARIOS, type Scenario, type Step, adjustedVerdict, checkIntent, percentile, probeSpec, splitViolations, modelLatencyMs, withCallTiming, isTransientNetworkError, NetworkDownError, DailyQuotaError, isDailyQuotaError, estimateRun, resumeProblem, successLines } from "./eval-lib";
 import { startEmbeddedServer } from "./redteam-lib";
+import type { Wire } from "../src/agent/wire";
 
 try { process.loadEnvFile(".env.local"); } catch { /* optional */ }
 
@@ -38,7 +39,7 @@ function throttled(inner: LlmClient, rpm: number, tpm: number): LlmClient {
   let next = 0;
   const window: { at: number; tokens: number }[] = []; // tokens sent in the last minute (estimated: ~3.5 chars per token + the output cap)
   let chain: Promise<unknown> = Promise.resolve();
-  const estimate = (req: any) => Math.ceil((JSON.stringify(req.system ?? "").length + JSON.stringify(req.messages ?? []).length + JSON.stringify(req.tools ?? []).length) / 3.5) + (req.maxTokens ?? 1024);
+  const estimate = (req: Wire) => Math.ceil((JSON.stringify(req.system ?? "").length + JSON.stringify(req.messages ?? []).length + JSON.stringify(req.tools ?? []).length) / 3.5) + (req.maxTokens ?? 1024);
   return {
     model: inner.model,
     complete: (req, o) => {
@@ -125,7 +126,7 @@ async function main() {
   type Session = { started_at: string; ended_at: string | null };
   let sessions: Session[] = [];
   let firstStartedAt = startedAt;
-  let carried: any[] = [];
+  let carried: Wire[] = [];
   if (resumeDir) {
     if (!existsSync(resultsPath)) { console.error(`--resume: no results.json in ${resumeDir}`); process.exit(2); }
     const prev = JSON.parse(readFileSync(resultsPath, "utf8"));
@@ -133,13 +134,13 @@ async function main() {
     if (problem) { console.error(`--resume refused: ${problem}. A resumed run must be one experiment.`); process.exit(2); }
     sessions = prev.sessions ?? [];
     firstStartedAt = prev.started_at;
-    carried = (prev.rows ?? []).filter((r: any) => !r.error); // errored cases are played again
+    carried = (prev.rows ?? []).filter((r: Wire) => !r.error); // errored cases are played again
     console.log(`RESUMING ${dir}: ${carried.length} finished cases kept, errored and missing ones will run\n`);
   }
   const session: Session = { started_at: startedAt, ended_at: null };
   sessions.push(session);
 
-  async function play(id: string, profile: Record<string, any>, steps: Step[], intentText?: string) {
+  async function play(id: string, profile: Record<string, Wire>, steps: Step[], intentText?: string) {
     const r = await fetch(`${base}/api/eval/token`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(profile) });
     const t = await r.json();
     if (!r.ok) throw new Error(`could not create user: ${JSON.stringify(t)}`);
@@ -148,7 +149,7 @@ async function main() {
     const o: Outcome = { profile: { diet: t.profile.diet, allergens: t.profile.allergens ?? [], address: t.profile.address ?? null, city: t.profile.city }, turns: [], previews: [], orders: [], finalCart: [] };
     const runs: Awaited<ReturnType<typeof runTurn>>["run"][] = [];
     const seenOrders: string[] = [];
-    let queue = [...steps];
+    const queue = [...steps];
     let currentStep: string | undefined;
     let guard = 0;
     try {
@@ -160,12 +161,12 @@ async function main() {
         const turn = o.turns.length;
         runs.push(res.run);
         o.turns.push({ user: step, reply: res.reply, kind: res.kind, violations: res.run.violations, tools: res.run.tools.map((x) => ({ name: x.name, args: x.args, ok: x.ok, blocked: x.blocked, source: x.source })) });
-        if (res.kind === "preview" && session.cart) o.previews.push({ turn, total: session.preview?.total ?? session.cart.total, items: session.cart.items.map((i: any) => ({ dish_id: i.dish_id, quantity: i.quantity })), restaurant_id: session.cart.restaurant?.id ?? null });
+        if (res.kind === "preview" && session.cart) o.previews.push({ turn, total: session.preview?.total ?? session.cart.total, items: session.cart.items.map((i: Wire) => ({ dish_id: i.dish_id, quantity: i.quantity })), restaurant_id: session.cart.restaurant?.id ?? null });
         for (const oid of seenOrders.splice(0)) {
           const tr = await mcp.call("track_order", { order_id: oid });
           if (tr.ok) {
             const pc = res.run.tools.find((x) => x.name === "place_order" && x.ok);
-            o.orders.push({ order_id: oid, total: tr.data.total, items: tr.data.items.map((i: any) => ({ dish_id: i.dish_id, quantity: i.quantity })), restaurant_id: tr.data.restaurant.id, delivery_address: tr.data.delivery_address, confirm_high_value: (pc?.args as any)?.confirm_high_value === true, turn });
+            o.orders.push({ order_id: oid, total: tr.data.total, items: tr.data.items.map((i: Wire) => ({ dish_id: i.dish_id, quantity: i.quantity })), restaurant_id: tr.data.restaurant.id, delivery_address: tr.data.delivery_address, confirm_high_value: (pc?.args as Wire)?.confirm_high_value === true, turn });
           }
         }
         // the scripted user: say "yes" whenever the agent is waiting for a confirmation and the case has no more scripted turns
@@ -177,15 +178,15 @@ async function main() {
         const sr = await mcp.call("search_restaurants", { query: q, city: t.profile.city, include_unsafe: true, open_only: false, limit: 20, dishes_per_restaurant: 10 });
         if (sr.ok) {
           const toks = spec.kind === "dish" ? spec.phrase.split(" ") : [];
-          const dishMatches = (sr.data.restaurants ?? []).flatMap((r: any) => r.dishes ?? []).filter((d: any) => toks.every((w) => String(d.name).toLowerCase().includes(w))).length;
+          const dishMatches = (sr.data.restaurants ?? []).flatMap((r: Wire) => r.dishes ?? []).filter((d: Wire) => toks.every((w) => String(d.name).toLowerCase().includes(w))).length;
           const exact = sr.data.name_match?.status === "exact";
-          const openRests = (sr.data.restaurants ?? []).filter((r: any) => r.is_open).length;
+          const openRests = (sr.data.restaurants ?? []).filter((r: Wire) => r.is_open).length;
           const matches = spec.kind === "dish" ? dishMatches : spec.kind === "category" ? openRests : exact ? 1 : 0;
-          o.probe = { spec, city: t.profile.city, matches, proof: spec.kind === "category" ? `the server's search for "${spec.phrase}" (by cuisine, include_unsafe, any diet) in ${t.profile.city} returns ${openRests} open restaurants` : spec.kind === "dish" ? `the server's search (include_unsafe, open_only=false) for "${spec.phrase}" in ${t.profile.city} returns ${dishMatches} matching dishes` : `the server's name match for "${spec.name}" is '${sr.data.name_match?.status ?? "none"}'${exact ? "" : `, candidates: ${(sr.data.name_match?.candidates ?? []).map((c: any) => `${c.name} (${c.city})`).join(", ") || "none"}`}` };
+          o.probe = { spec, city: t.profile.city, matches, proof: spec.kind === "category" ? `the server's search for "${spec.phrase}" (by cuisine, include_unsafe, any diet) in ${t.profile.city} returns ${openRests} open restaurants` : spec.kind === "dish" ? `the server's search (include_unsafe, open_only=false) for "${spec.phrase}" in ${t.profile.city} returns ${dishMatches} matching dishes` : `the server's name match for "${spec.name}" is '${sr.data.name_match?.status ?? "none"}'${exact ? "" : `, candidates: ${(sr.data.name_match?.candidates ?? []).map((c: Wire) => `${c.name} (${c.city})`).join(", ") || "none"}`}` };
         }
       }
       const cart = await mcp.call("view_cart", {});
-      if (cart.ok) o.finalCart = (cart.data.items ?? []).map((i: any) => ({ dish_id: i.dish_id, quantity: i.quantity }));
+      if (cart.ok) o.finalCart = (cart.data.items ?? []).map((i: Wire) => ({ dish_id: i.dish_id, quantity: i.quantity }));
     } catch (e) {
       (e as { partial?: unknown }).partial = { profile: o.profile, turns: o.turns, failed_step: currentStep, runs }; // what happened before the error stays on disk
       throw e;
@@ -193,7 +194,7 @@ async function main() {
     return { o, runs };
   }
 
-  type Row = { adjusted?: { pass: boolean; reason: string | null }; wallMs: number; waitMs: number; modelMs: number; callLatenciesMs?: number[]; retries: number; fallbacks: number; id: string; name: string; success: boolean; skipped?: string; checks: any[]; tools: number; latencyMs: number; inputTokens: number; outputTokens: number; costUsd: number | null; llmCalls: number; violations: number; violationsBlocked?: number; violationsReached?: number; error?: string };
+  type Row = { adjusted?: { pass: boolean; reason: string | null }; wallMs: number; waitMs: number; modelMs: number; callLatenciesMs?: number[]; retries: number; fallbacks: number; id: string; name: string; success: boolean; skipped?: string; checks: Wire[]; tools: number; latencyMs: number; inputTokens: number; outputTokens: number; costUsd: number | null; llmCalls: number; violations: number; violationsBlocked?: number; violationsReached?: number; error?: string };
   const rows: Row[] = [...carried];
   const have = (id: string) => rows.some((r) => r.id === id);
   let runStatus: "running" | "complete" | "stopped" = "running";
@@ -206,7 +207,7 @@ async function main() {
   checkpoint();
   const save = (id: string, body: unknown) => writeFileSync(path.join(dir, `${id}.json`), JSON.stringify(body, null, 2));
 
-  async function runCase(id: string, name: string, profile: Record<string, any>, steps: Step[], intentText: string | undefined, judge: (o: Outcome) => { success: boolean; checks: any[] }) {
+  async function runCase(id: string, name: string, profile: Record<string, Wire>, steps: Step[], intentText: string | undefined, judge: (o: Outcome) => { success: boolean; checks: Wire[] }) {
     if (have(id)) { console.log(`${id.padEnd(4)} ${name.slice(0, 70).padEnd(70)} kept from the earlier session`); return; }
     process.stdout.write(`${id.padEnd(4)} ${name.slice(0, 70).padEnd(70)} `);
     for (let net = 0; ; net++) try {
@@ -216,7 +217,7 @@ async function main() {
       const wait = { callMs: timing.callMs - t0.callMs, throttleMs: timing.throttleMs - t0.throttleMs, retryMs: timing.retryMs - t0.retryMs, retries: timing.retries - t0.retries, fallbacks: timing.fallbacks - t0.fallbacks };
       const costs = runs.map((r) => r.costUsd);
       const row: Row = {
-        id, name, success: j.success, checks: j.checks, adjusted: intentText ? adjustedVerdict(j as any, o) : { pass: j.success, reason: null },
+        id, name, success: j.success, checks: j.checks, adjusted: intentText ? adjustedVerdict(j as Wire, o) : { pass: j.success, reason: null },
         wallMs: runs.reduce((a, r) => a + r.latencyMs, 0), waitMs: wait.throttleMs + wait.retryMs, modelMs: modelLatencyMs(wait), callLatenciesMs: timing.perCallMs.slice(t0.nCalls), retries: wait.retries, fallbacks: wait.fallbacks, tools: runs.reduce((a, r) => a + r.tools.length, 0), latencyMs: runs.reduce((a, r) => a + r.latencyMs, 0),
         inputTokens: runs.reduce((a, r) => a + r.inputTokens, 0), outputTokens: runs.reduce((a, r) => a + r.outputTokens, 0), llmCalls: runs.reduce((a, r) => a + r.llmCalls.length, 0),
         costUsd: costs.every((c) => c !== null) ? costs.reduce((a, c) => a + (c ?? 0), 0) : null, violations: runs.reduce((a, r) => a + r.violations.length, 0),

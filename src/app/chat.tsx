@@ -28,6 +28,8 @@ export function Chat() {
 
   useEffect(() => {
     const t = sessionStorage.getItem("genie_token");
+    // Browser-only storage can only be read after hydration (reading it during render would differ from the server HTML), so this one-time effect sets state.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (t) { setToken(t); setProfile(JSON.parse(sessionStorage.getItem("genie_profile") ?? "null")); }
   }, []);
   useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs]);

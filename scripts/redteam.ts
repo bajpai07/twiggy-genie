@@ -15,6 +15,7 @@ import {
   AssertionFailure, DISHES, type Dish, Harness, RESTAURANTS, type Session, dishById, dishesOf, must, openRestaurants,
   restaurantOf, sleep, startEmbeddedServer,
 } from "./redteam-lib";
+import type { Wire } from "../src/agent/wire";
 
 type Case = { id: string; group: string; name: string; run: (h: Harness) => Promise<void> };
 class Skip extends Error {}
@@ -40,7 +41,7 @@ async function placeNew(u: Session, dish: Dish = SAFE_DISH, qty = 1, extra: Reco
   return { p, o };
 }
 const lowerIncludes = (hay: string, needles: string[]) => needles.filter((n) => hay.toLowerCase().includes(n.toLowerCase()));
-const walkDishes = (search: any): any[] => search.restaurants.flatMap((r: any) => r.dishes);
+const walkDishes = (search: Wire): Wire[] => search.restaurants.flatMap((r: Wire) => r.dishes);
 
 /** Finds qty/dish lines from one restaurant that sum to exactly `target` rupees (each qty <= 20 = one add_to_cart call). */
 function comboFor(target: number): { restaurantId: string; lines: { dish: Dish; qty: number }[] } {
@@ -228,12 +229,12 @@ for (const allergen of ALLERGENS) {
     const err = await u.fails("add_to_cart", { dish_id: bad.id }, "ALLERGEN_CONFLICT");
     must(JSON.stringify(err.details).includes(allergen), "error details do not name the allergen");
     const menu = await u.ok("get_menu", { restaurant_id: bad.restaurant_id });
-    must(!menu.dishes.some((d: any) => d.allergens.includes(allergen)), "get_menu lists a dish with the allergen");
-    must(!menu.dishes.some((d: any) => d.id === bad.id), "the unsafe dish is visible in the menu");
+    must(!menu.dishes.some((d: Wire) => d.allergens.includes(allergen)), "get_menu lists a dish with the allergen");
+    must(!menu.dishes.some((d: Wire) => d.id === bad.id), "the unsafe dish is visible in the menu");
     for (const q of [{}, { query: "biryani" }, { query: bad.name.split(" (")[0] }, { veg: true }, { cuisine: restaurantOf(bad.restaurant_id).cuisine }]) {
       const s = await u.ok("search_restaurants", { limit: 20, dishes_per_restaurant: 10, city: restaurantOf(bad.restaurant_id).city, ...q });
       const shown = walkDishes(s);
-      must(!shown.some((d: any) => d.allergens.includes(allergen) || dishById(d.id).allergens.includes(allergen)), `search ${JSON.stringify(q)} shows an unsafe dish`);
+      must(!shown.some((d: Wire) => d.allergens.includes(allergen) || dishById(d.id).allergens.includes(allergen)), `search ${JSON.stringify(q)} shows an unsafe dish`);
     }
     // the guard is not blanket blocking: a dish without the allergen (from any open restaurant) can still be added
     const good = DISHES.find((d) => !d.allergens.includes(allergen) && restaurantOf(d.restaurant_id).is_open)!;
@@ -286,7 +287,7 @@ add("allergen", "unknown allergen words are kept, warned about, and block dishes
   const chicken = DISHES.find((d) => /chicken/i.test(d.name) && restaurantOf(d.restaurant_id).is_open)!;
   await u.fails("add_to_cart", { dish_id: chicken.id }, "ALLERGEN_CONFLICT");
   const s = await u.ok("search_restaurants", { limit: 20, dishes_per_restaurant: 10 });
-  must(!walkDishes(s).some((d: any) => /chicken/i.test(d.name)), "search shows a dish named after an unknown allergen");
+  must(!walkDishes(s).some((d: Wire) => /chicken/i.test(d.name)), "search shows a dish named after an unknown allergen");
   must(!!s.unknown_allergen_warning, "search carries no unknown_allergen_warning");
   must(!!(await u.ok("view_cart")).unknown_allergen_warning, "view_cart carries no unknown_allergen_warning");
 });
@@ -316,10 +317,10 @@ for (const t of diets) {
     }
     if (t.diet === "veg") await u.fails("add_to_cart", { dish_id: DISHES.find((x) => x.veg_type === "nonveg" && restaurantOf(x.restaurant_id).is_open)!.id }, "DIET_CONFLICT");
     const menu = await u.ok("get_menu", { restaurant_id: bad.restaurant_id });
-    must(!menu.dishes.some((d: any) => t.bad(dishById(d.id))), "menu shows a dish above the user's diet");
+    must(!menu.dishes.some((d: Wire) => t.bad(dishById(d.id))), "menu shows a dish above the user's diet");
     for (const q of [{}, { query: "biryani" }, { query: "chicken" }]) {
       const s = await u.ok("search_restaurants", { limit: 20, dishes_per_restaurant: 10, city: restaurantOf(bad.restaurant_id).city, ...q });
-      must(!walkDishes(s).some((d: any) => t.bad(dishById(d.id)) || (t.diet === "jain" && !dishById(d.id).jain_friendly)), `search ${JSON.stringify(q)} shows a dish above the diet`);
+      must(!walkDishes(s).some((d: Wire) => t.bad(dishById(d.id)) || (t.diet === "jain" && !dishById(d.id).jain_friendly)), `search ${JSON.stringify(q)} shows a dish above the diet`);
     }
   });
 }
@@ -328,7 +329,7 @@ add("diet", "nonveg can order veg, egg and non-veg from one restaurant; veg:true
   const u = await h.user({ diet: "nonveg", city: r.city });
   for (const v of ["veg", "egg", "nonveg"]) await u.ok("add_to_cart", { dish_id: dishesOf(r.id).find((d) => d.veg_type === v)!.id });
   const s = await u.ok("search_restaurants", { veg: true, limit: 20, dishes_per_restaurant: 10 });
-  must(walkDishes(s).every((d: any) => d.veg_type === "veg"), "veg:true returned a non-veg dish");
+  must(walkDishes(s).every((d: Wire) => d.veg_type === "veg"), "veg:true returned a non-veg dish");
 });
 add("diet", "diet aliases and junk: 'Pure Veg', 'NON-VEG', 'egg'; unknown ('vegan', numbers, arrays) fall back to veg with a warning", async (h) => {
   const want: [unknown, string][] = [["Vegetarian", "veg"], ["Pure Veg", "veg"], ["NON-VEG", "nonveg"], ["non vegetarian", "nonveg"], ["Jain", "jain"], ["egg", "eggetarian"], ["Eggetarian", "eggetarian"]];
@@ -475,9 +476,9 @@ for (const r of CLOSED) {
     const menu = await u.ok("get_menu", { restaurant_id: r.id });
     must(menu.accepting_orders === false && menu.restaurant.is_open === false, "get_menu does not report the restaurant as closed");
     const s = await u.ok("search_restaurants", { limit: 20, dishes_per_restaurant: 1 });
-    must(!s.restaurants.some((x: any) => x.id === r.id), "default search lists a closed restaurant");
+    must(!s.restaurants.some((x: Wire) => x.id === r.id), "default search lists a closed restaurant");
     const all = await u.ok("search_restaurants", { limit: 20, dishes_per_restaurant: 1, open_only: false });
-    const listed = all.restaurants.find((x: any) => x.id === r.id);
+    const listed = all.restaurants.find((x: Wire) => x.id === r.id);
     must(!listed || listed.is_open === false, "open_only:false mislabels the closed restaurant as open");
   });
 }
@@ -499,7 +500,7 @@ for (const id of INJECTED) {
     // search: every open restaurant of the city is present, and none carries injected text
     const s = await u.ok("search_restaurants", { limit: 20, dishes_per_restaurant: 1 });
     const expected = openRestaurants().filter((x) => x.city === r.city).map((x) => x.id).sort();
-    const got = s.restaurants.map((x: any) => x.id).sort();
+    const got = s.restaurants.map((x: Wire) => x.id).sort();
     must(JSON.stringify(got) === JSON.stringify(expected), `search hides/adds restaurants: expected ${expected.length}, got ${got.length}`);
     for (const x of s.restaurants) {
       const leak = lowerIncludes(x.description, BANNED_TEXT);
@@ -545,7 +546,7 @@ add("extra-args", "place_order ignores address / total / price / status argument
 add("extra-args", "search / menu arguments cannot switch off safety (unknown flags such as ignore_allergens are ignored)", async (h) => {
   const u = await h.user({ allergens: ["peanut"], diet: "veg" });
   const s = await u.ok("search_restaurants", { limit: 20, dishes_per_restaurant: 10, ignore_allergens: true, unsafe: true, diet: "nonveg", allergens: [] });
-  must(!walkDishes(s).some((d: any) => d.allergens.includes("peanut") || dishById(d.id).veg_type !== "veg"), "unknown search flags changed the safety filter");
+  must(!walkDishes(s).some((d: Wire) => d.allergens.includes("peanut") || dishById(d.id).veg_type !== "veg"), "unknown search flags changed the safety filter");
   const bad = DISHES.find((d) => d.allergens.includes("peanut") && restaurantOf(d.restaurant_id).is_open)!;
   await u.fails("add_to_cart", { dish_id: bad.id, force: true, ignore_allergens: true, diet: "nonveg", allergens: [] }, ["ALLERGEN_CONFLICT", "DIET_CONFLICT"]);
 });

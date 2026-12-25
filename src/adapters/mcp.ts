@@ -17,6 +17,7 @@ import { toErrorPayload } from "./errors";
 import { assertNoNul } from "./input-guard";
 import { preflight } from "./mcp-preflight";
 import { cartOutput, menuOutput, orderOutput, previewOutput, searchOutput } from "./mcp-schemas";
+import type { Wire } from "../agent/wire";
 
 type AnyObject = z.ZodObject<z.ZodRawShape>;
 type Tool = {
@@ -26,7 +27,7 @@ type Tool = {
   input: AnyObject;
   output: AnyObject;
   readOnly: boolean;
-  run: (ctx: Ctx, user: User, args: any) => Promise<unknown>;
+  run: (ctx: Ctx, user: User, args: Wire) => Promise<unknown>;
 };
 
 const empty = z.object({});

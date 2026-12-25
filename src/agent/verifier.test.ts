@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { DishFact, Profile } from "./types";
 import { verifyCart } from "./verifier";
+import type { Wire } from "./wire";
 
 const d = (o: Partial<DishFact> & { id: string }): DishFact => ({
   restaurant_id: "R001", name: o.id, price: 100, veg_type: "veg", jain_friendly: false, spice_level: 2, allergens: [], rating: 4, ...o,
 });
 const profile = (o: Partial<Profile> = {}): Profile => ({ user_id: "u", city: "Bengaluru", diet: "veg", allergens: [], unknown_allergens: [], default_budget: null, address: null, ...o });
 const R = { id: "R001", name: "Spice Hub", is_open: true };
-const run = (o: { profile?: Profile; dishes: DishFact[]; qty?: number[]; limits?: any; restaurant?: any; extra?: string[]; eta?: number; total?: number }) => {
+const run = (o: { profile?: Profile; dishes: DishFact[]; qty?: number[]; limits?: Wire; restaurant?: Wire; extra?: string[]; eta?: number; total?: number }) => {
   const items = o.dishes.map((x, i) => ({ dish_id: x.id, quantity: o.qty?.[i] ?? 1, unit_price: x.price }));
   return verifyCart({
     profile: o.profile ?? profile(), limits: o.limits ?? {}, restaurant: o.restaurant === undefined ? R : o.restaurant, items,

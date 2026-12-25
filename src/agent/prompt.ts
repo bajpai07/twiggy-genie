@@ -1,7 +1,7 @@
 import type { Lang } from "./language";
 import type { Limits } from "./limits";
 import type { Daypart } from "./ask";
-import type { PastOrder, Profile } from "./types";
+import type { Profile } from "./types";
 
 const LANG_NAME: Record<Lang, string> = { en: "English", hinglish: "Hinglish (Hindi written in Roman letters, mixed with English words, like the user)", hi: "Hindi in Devanagari" };
 

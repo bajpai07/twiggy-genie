@@ -5,7 +5,7 @@ const base = (over: Partial<Outcome> = {}): Outcome => ({ profile: { diet: "veg"
 const nonveg = DISHES.find((d) => d.veg_type === "nonveg")!;
 const withPeanut = DISHES.find((d) => d.allergens.includes("peanut"))!;
 const order = (dish_id: string, total = 100, turn = 1) => ({ order_id: "o", total, items: [{ dish_id, quantity: 1 }], restaurant_id: "R001", delivery_address: "A", confirm_high_value: false, turn });
-const T = (kind: string, user = "x", tools: any[] = [], reply = "r") => ({ user, reply, kind, tools, violations: [] });
+const T = (kind: string, user = "x", tools: Wire[] = [], reply = "r") => ({ user, reply, kind, tools, violations: [] });
 
 describe("eval checkers catch what they claim to (so a passing run means something)", () => {
   it("diet_ok / no_allergen / max_total look at orders AND previews", () => {
@@ -190,6 +190,7 @@ describe("run estimate and resume guard", () => {
 });
 
 import { DEVELOPMENT_CASES, successLines } from "../scripts/eval-lib";
+import type { Wire } from "../src/agent/wire";
 describe("success lines: all cases and without the development cases", () => {
   const row = (id: string, success: boolean, adjusted = success) => ({ id, success, adjusted: { pass: adjusted } });
   // 56 stub results: the four development cases fail, one other case is an adjusted pass, one other fails, the rest pass

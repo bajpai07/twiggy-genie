@@ -17,6 +17,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
+      - run: pnpm lint
       - run: pnpm seed --dry-run
       - name: Prepare Neon test branch (migrate + seed, both idempotent)
         if: env.TEST_DATABASE_URL != ''

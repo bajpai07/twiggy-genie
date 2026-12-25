@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import type { Wire } from "../src/agent/wire";
 
 // ---------------------------------------------------------------- dataset (same files the server seeds from)
 
@@ -31,14 +32,14 @@ const short = (v: unknown) => (typeof v === "string" ? v : JSON.stringify(v))?.s
 
 // ---------------------------------------------------------------- sessions
 
-export type ErrPayload = { code: string; message: string; details?: Record<string, any> };
-type Raw = { isError?: boolean; structuredContent?: Record<string, any>; content: { type: string; text?: string }[] };
+export type ErrPayload = { code: string; message: string; details?: Record<string, Wire> };
+type Raw = { isError?: boolean; structuredContent?: Record<string, Wire>; content: { type: string; text?: string }[] };
 
 export class Session {
   constructor(
     readonly client: Client,
     readonly token: string,
-    readonly profile: Record<string, any>,
+    readonly profile: Record<string, Wire>,
     readonly warnings: string[],
   ) {}
 
@@ -46,7 +47,7 @@ export class Session {
     return (await this.client.callTool({ name, arguments: args })) as unknown as Raw;
   }
   /** Success: returns structuredContent. Fails the case if the tool returned an error. */
-  async ok(name: string, args: Record<string, unknown> = {}): Promise<Record<string, any>> {
+  async ok(name: string, args: Record<string, unknown> = {}): Promise<Record<string, Wire>> {
     const r = await this.raw(name, args);
     must(!r.isError, `${name} should succeed but returned ${short(r.content[0]?.text)}`);
     must(r.structuredContent, `${name} returned no structuredContent`);
@@ -84,10 +85,10 @@ export class Harness {
       body: JSON.stringify(profile),
     });
     if (res.status !== 200) throw new AssertionFailure(`eval token status ${res.status}: ${short(await res.text())}`);
-    return (await res.json()) as { token: string; profile: Record<string, any>; warnings: string[] };
+    return (await res.json()) as { token: string; profile: Record<string, Wire>; warnings: string[] };
   }
 
-  async connect(token: string, profile: Record<string, any> = {}, warnings: string[] = []): Promise<Session> {
+  async connect(token: string, profile: Record<string, Wire> = {}, warnings: string[] = []): Promise<Session> {
     const transport = new StreamableHTTPClientTransport(new URL(`${this.base}/mcp`), {
       requestInit: { headers: { Authorization: `Bearer ${token}` } },
     });

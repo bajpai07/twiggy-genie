@@ -5,13 +5,14 @@ import { openAiClient, toOpenAiMessages } from "./openai";
 import { estimateCostUsd } from "./pricing";
 import { retryHintMs, withRetryAndFallback } from "./retry";
 import { type LlmClient, LlmError, MissingLlmConfigError } from "./types";
+import type { Wire } from "../wire";
 
 const sse = (events: unknown[]) => new Response(events.map((e) => `data: ${typeof e === "string" ? e : JSON.stringify(e)}\n\n`).join(""), { status: 200, headers: { "content-type": "text/event-stream" } });
 const req = { system: "sys", messages: [{ role: "user" as const, content: "hi" }], maxTokens: 100 };
 
 describe("anthropic adapter", () => {
   it("streams text, assembles a tool call from partial JSON and reports usage", async () => {
-    let body: any;
+    let body: Wire;
     const c = anthropicClient({
       apiKey: "k", model: "m",
       fetch: (async (_u: string, init: RequestInit) => {
@@ -74,7 +75,7 @@ describe("openai-compatible adapter", () => {
     expect(r).toMatchObject({ text: "Hi there", usage: { inputTokens: 50, outputTokens: 9 }, stopReason: "tool_calls", toolCalls: [{ id: "c1", name: "add_to_cart", arguments: { dish_id: "D0001", quantity: 2 } }] });
   });
   it("uses max_completion_tokens when asked and puts the system prompt first", async () => {
-    let body: any;
+    let body: Wire;
     const c = openAiClient({ apiKey: "k", model: "m", maxTokensParam: "max_completion_tokens", fetch: (async (_u: string, init: RequestInit) => { body = JSON.parse(init.body as string); return sse(["[DONE]"]); }) as unknown as typeof fetch });
     await c.complete(req);
     expect(body.max_completion_tokens).toBe(100);
@@ -179,7 +180,7 @@ describe("config from env (keys never come from code)", () => {
     expect(createLlmFromEnv({ LLM_PROVIDER: "google", GOOGLE_API_KEY: "k", LLM_MODEL: "x" }).info.model).toBe("x"); // an explicit choice still wins
   });
   it("Gemini asks for minimal reasoning by default; LLM_REASONING_EFFORT overrides it; other providers send nothing", async () => {
-    const bodies: Record<string, any>[] = [];
+    const bodies: Record<string, Wire>[] = [];
     const fetchFn = (async (_u: string, init: RequestInit) => { bodies.push(JSON.parse(String(init.body))); return sse([{ choices: [{ delta: { content: "ok" }, finish_reason: "stop" }] }]); }) as unknown as typeof fetch;
     const ask = (env: Record<string, string>) => createLlmFromEnv(env, { fetch: fetchFn }).client.complete({ system: "s", messages: [{ role: "user", content: "hi" }], maxTokens: 5 });
     await ask({ LLM_PROVIDER: "google", GEMINI_API_KEY: "k" });
@@ -200,7 +201,7 @@ describe("config from env (keys never come from code)", () => {
     const first = (async () => sse([{ choices: [{ delta: { tool_calls: [{ index: 0, id: "c1", extra_content: sig, function: { name: "view_cart", arguments: "{}" } }] }, finish_reason: "tool_calls" }] }])) as unknown as typeof fetch;
     const c1 = await openAiClient({ apiKey: "k", model: "m", fetch: first }).complete({ system: "s", messages: [{ role: "user", content: "hi" }], maxTokens: 5 });
     expect(c1.toolCalls[0]).toMatchObject({ name: "view_cart", providerData: sig });
-    const sent = toOpenAiMessages("s", [{ role: "user", content: "hi" }, { role: "assistant", content: "", toolCalls: c1.toolCalls }, { role: "tool", toolCallId: "c1", name: "view_cart", content: "{}" }]) as any[];
+    const sent = toOpenAiMessages("s", [{ role: "user", content: "hi" }, { role: "assistant", content: "", toolCalls: c1.toolCalls }, { role: "tool", toolCallId: "c1", name: "view_cart", content: "{}" }]) as Wire[];
     expect(sent[2].tool_calls[0].extra_content).toEqual(sig);
     expect(JSON.stringify(toOpenAiMessages("s", [{ role: "assistant", content: "x", toolCalls: [{ id: "a", name: "n", arguments: {} }] }]))).not.toContain("extra_content");
   });

@@ -126,7 +126,7 @@ describe("cart edits: set quantity, remove, replace cart (agent contract)", () =
   const open = new Set((JSON.parse(readFileSync("data/restaurants.json", "utf8")) as { id: string; is_open: boolean; city: string }[]).filter((r) => r.is_open && r.city === "Bengaluru").map((r) => r.id));
   const dishFromOtherRestaurant = (dishId: string) => all.find((d) => d.restaurant_id !== all.find((x) => x.id === dishId)!.restaurant_id && open.has(d.restaurant_id))!.id;
   const dishWithAllergen = (a: string) => all.find((d) => d.allergens.includes(a) && open.has(d.restaurant_id))!.id;
-  const safeDishFor = (_u: User) => all.find((d) => !d.allergens.includes("dairy") && open.has(d.restaurant_id))!.id;
+  const safeDishFor = () => all.find((d) => !d.allergens.includes("dairy") && open.has(d.restaurant_id))!.id;
 
   it("old calls are unchanged: dish_id only, and dish_id + quantity, still add", async () => {
     const u = await mkUser();
@@ -176,7 +176,7 @@ describe("cart edits: set quantity, remove, replace cart (agent contract)", () =
 
   it("a refused add never clears the cart, even with replace_cart", async () => {
     const u = await mkUser({ allergens: ["dairy"] });
-    await add(u, safeDishFor(u));
+    await add(u, safeDishFor());
     const unsafe = dishWithAllergen("dairy");
     await expect(addToCart(ctx, u, addToCartInput.parse({ dish_id: unsafe, replace_cart: true }))).rejects.toMatchObject({ code: "ALLERGEN_CONFLICT" });
     expect((await viewCart(ctx, u)).items).toHaveLength(1);

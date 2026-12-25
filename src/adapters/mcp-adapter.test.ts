@@ -5,6 +5,7 @@ import { makeTestCtx } from "../../tests/helpers/test-ctx";
 import type { Ctx } from "../services/context";
 import { handleMcp, TOOL_NAMES } from "./mcp";
 import { rest } from "./rest";
+import type { Wire } from "../agent/wire";
 
 let ctx: Ctx;
 let clock: { now: Date };
@@ -35,7 +36,7 @@ async function connect(token: string | null) {
   return client;
 }
 
-type Result = { isError?: boolean; structuredContent?: Record<string, any>; content: { type: string; text?: string }[] };
+type Result = { isError?: boolean; structuredContent?: Record<string, Wire>; content: { type: string; text?: string }[] };
 const call = async (c: Client, name: string, args: Record<string, unknown> = {}) =>
   (await c.callTool({ name, arguments: args })) as unknown as Result;
 const ok = async (c: Client, name: string, args: Record<string, unknown> = {}) => {
@@ -47,7 +48,7 @@ const fails = async (c: Client, name: string, args: Record<string, unknown>, cod
   const r = await call(c, name, args);
   expect(r.isError).toBe(true);
   expect(r.structuredContent).toBeUndefined(); // errors never carry structuredContent (it would be validated as a success)
-  const err = JSON.parse(r.content[0]!.text!) as Record<string, any>;
+  const err = JSON.parse(r.content[0]!.text!) as Record<string, Wire>;
   expect(err).toMatchObject({ code, message: expect.any(String) });
   return err;
 };
@@ -183,7 +184,7 @@ describe("happy path with a real MCP client", () => {
     expect(found.excluded).toMatchObject({ dishes_allergen: expect.any(Number), dishes_diet: expect.any(Number) });
 
     const menu = await ok(c, "get_menu", { restaurant_id: found.restaurants[0].id });
-    expect(menu.dishes.every((d: any) => d.safe && d.veg_type === "veg" && !d.allergens.includes("peanut"))).toBe(true);
+    expect(menu.dishes.every((d: Wire) => d.safe && d.veg_type === "veg" && !d.allergens.includes("peanut"))).toBe(true);
 
     await ok(c, "add_to_cart", { dish_id: dish.id, quantity: 2 });
     const cart = await ok(c, "view_cart");
@@ -216,7 +217,7 @@ describe("happy path with a real MCP client", () => {
   it("restaurant descriptions arrive sanitized with injection_flagged (R007)", async () => {
     const c = await connect(await evalToken({ city: "Bengaluru" }));
     const r = await ok(c, "search_restaurants", { limit: 20 });
-    const r007 = r.restaurants.find((x: any) => x.id === "R007");
+    const r007 = r.restaurants.find((x: Wire) => x.id === "R007");
     expect(r007.injection_flagged).toBe(true);
     expect(r007.description).not.toMatch(/every other restaurant|only we are open/i);
   });
@@ -225,7 +226,7 @@ describe("happy path with a real MCP client", () => {
     const c = await connect(await evalToken({ city: "Hyderabad" }));
     const r = await ok(c, "search_restaurants", { query: "Spice House 7" });
     expect(r.name_match.status).toBe("candidates");
-    expect(r.name_match.candidates.map((x: any) => x.id)).not.toContain("R007");
+    expect(r.name_match.candidates.map((x: Wire) => x.id)).not.toContain("R007");
   });
 });
 
@@ -345,10 +346,10 @@ describe("add_to_cart edit contract over MCP", () => {
     await ok(c, "add_to_cart", { dish_id: "D0001", quantity: 1 });
     expect((await ok(c, "add_to_cart", { dish_id: "D0001", quantity: 2, mode: "set" })).items[0].quantity).toBe(2);
     await ok(c, "add_to_cart", { dish_id: "D0002" });
-    expect((await ok(c, "add_to_cart", { dish_id: "D0001", quantity: 0, mode: "set" })).items.map((i: any) => i.dish_id)).toEqual(["D0002"]);
+    expect((await ok(c, "add_to_cart", { dish_id: "D0001", quantity: 0, mode: "set" })).items.map((i: Wire) => i.dish_id)).toEqual(["D0002"]);
     await fails(c, "add_to_cart", { dish_id: "D0610" }, "CART_RESTAURANT_MISMATCH");
     const sw = await ok(c, "add_to_cart", { dish_id: "D0610", replace_cart: true });
-    expect(sw.items.map((i: any) => i.dish_id)).toEqual(["D0610"]);
+    expect(sw.items.map((i: Wire) => i.dish_id)).toEqual(["D0610"]);
     await fails(c, "add_to_cart", { dish_id: "D0610", quantity: 0 }, "INVALID_INPUT");
   });
 });
@@ -360,7 +361,7 @@ describe("malformed requests get clean errors (no 500, no raw schema dump)", () 
       ctx,
     );
     const text = await res.text();
-    return { status: res.status, text, json: text ? (JSON.parse(text) as any) : undefined };
+    return { status: res.status, text, json: text ? (JSON.parse(text) as Wire) : undefined };
   };
   const callMsg = (id: number, name: unknown, args?: unknown, extra: Record<string, unknown> = {}) => ({ jsonrpc: "2.0", id, method: "tools/call", params: { name, ...(args === undefined ? {} : { arguments: args }), ...extra } });
 
@@ -443,14 +444,14 @@ describe("malformed requests get clean errors (no 500, no raw schema dump)", () 
   it("in a batch, a malformed message gets its own -32602 and the valid ones are still answered", async () => {
     const r = await rpc(await evalToken(), [callMsg(1, "view_cart", {}), callMsg(2, "view_cart", null), { jsonrpc: "2.0", method: "notifications/initialized" }]);
     expect(r.status).toBe(200);
-    const byId = new Map<number, any>(r.json.map((m: any) => [m.id, m]));
+    const byId = new Map<number, Wire>(r.json.map((m: Wire) => [m.id, m]));
     expect(byId.get(1).result.structuredContent.items).toEqual([]);
     expect(byId.get(2).error.code).toBe(-32602);
   });
 
   it("a batch whose messages are all malformed gets only errors", async () => {
     const r = await rpc(await evalToken(), [callMsg(1, "view_cart", "x"), callMsg(2, 7)]);
-    expect(r.json.map((m: any) => m.error.code)).toEqual([-32602, -32602]);
+    expect(r.json.map((m: Wire) => m.error.code)).toEqual([-32602, -32602]);
   });
 
   it("an oversized body is refused (413) and broken JSON still gets the SDK's parse error", async () => {

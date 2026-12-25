@@ -1,6 +1,7 @@
 import { repairJsonObject } from "./repair";
 import { readSse } from "./sse";
 import { type ChatMessage, type CompleteOptions, type LlmClient, LlmError, type LlmRequest, type LlmResponse, type ToolCall } from "./types";
+import type { Wire } from "../wire";
 
 type Block = { type: string; [k: string]: unknown };
 
@@ -49,7 +50,7 @@ export function anthropicClient(o: { apiKey: string; model: string; baseUrl?: st
       let inputTokens = 0, outputTokens = 0, stopReason = "";
       const blocks = new Map<number, { id: string; name: string; json: string }>();
       await readSse(res, (data) => {
-        let ev: any;
+        let ev: Wire;
         try { ev = JSON.parse(data); } catch { return; }
         if (ev.type === "message_start") inputTokens = ev.message?.usage?.input_tokens ?? 0;
         else if (ev.type === "content_block_start" && ev.content_block?.type === "tool_use") blocks.set(ev.index, { id: ev.content_block.id, name: ev.content_block.name, json: "" });

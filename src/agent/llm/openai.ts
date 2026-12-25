@@ -2,6 +2,7 @@ import { httpError, parseArgs } from "./anthropic";
 import { readSse } from "./sse";
 import { repairToolCalls } from "./repair";
 import { type ChatMessage, type CompleteOptions, type LlmClient, LlmError, type LlmRequest, type LlmResponse, type ToolCall, TurnAbortedError } from "./types";
+import type { Wire } from "../wire";
 
 export function toOpenAiMessages(system: string, messages: ChatMessage[]): Record<string, unknown>[] {
   const out: Record<string, unknown>[] = [{ role: "system", content: system }];
@@ -74,7 +75,7 @@ export function openAiClient(o: { apiKey: string; model: string; baseUrl?: strin
       const calls = new Map<number, { id: string; name: string; json: string; extra?: unknown }>();
       await readSse(res, (data) => {
         if (data === "[DONE]") return;
-        let ev: any;
+        let ev: Wire;
         try { ev = JSON.parse(data); } catch { return; }
         if (ev.error) {
           const err = new LlmError(`stream error: ${ev.error.message ?? data}`);

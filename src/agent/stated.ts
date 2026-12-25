@@ -42,7 +42,6 @@ const NOTHING = new Set(["anything", "everything", "nothing", "none", "no", "not
 const NOT_AN_ALLERGEN = new Set(["spicy", "spice", "spices", "hot", "oily", "oil", "fried", "non veg", "nonveg", "non-veg", "meat", "chicken", "mutton", "fish", "beef", "pork", "onion", "onions", "garlic", "sweet", "sweets", "sugar", "junk", "outside", "cold", "heavy", "rich", "salty", "salt", "much", "more", "less", "too", "it", "this", "that", "them", "later", "now", "today", "tomorrow", "tonight", "again", "alone"]);
 const PRONOUN = new Set(["it", "this", "that", "them", "these", "those", "there", "here"]);
 const STOP_START = new Set(["i", "im", "i'm", "we", "please", "pls", "plz", "order", "get", "show", "find", "give", "want", "need", "can", "could", "would", "then", "also", "so", "but", "because", "since", "which", "that", "it", "this", "mujhe", "main", "mera", "meri", "ek", "kuch", "something", "for", "from", "at", "under", "in", "with", "near", "today", "tonight", "now"]);
-const SEPARATOR = /\s*(?:,|&|\/|\band\b|\baur\b|\bor\b|\bya\b|\bplus\b)\s*/;
 const SEPARATOR_G = /(\s*(?:,|&|\/|\band\b|\baur\b|\bor\b|\bya\b|\bplus\b)\s*)/;
 const WORD_SEPARATOR = /\b(?:and|aur|or|ya|plus)\b|&|\//;
 const MARKER = /^.*\b(?:have|has|got|having|with|my|the|a|an|i'm|im|i am|am|is|are|was|she|he|we|they|son|daughter|wife|husband|mom|dad|friend|guest|guests|also|plus|but|so|that|because|since|please|pls|order|get|want|need|mujhe|mujhko|mereko|main|mai|meri|mera|mere|unhe|usse)\b\s*/;

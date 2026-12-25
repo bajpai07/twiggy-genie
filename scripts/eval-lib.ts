@@ -3,6 +3,7 @@
  * the agent's own opinion: the dataset (data/*.json), the tool calls that really happened, and the orders as the server stored them.
  */
 import { readFileSync } from "node:fs";
+import type { Wire } from "../src/agent/wire";
 
 type D = { id: string; restaurant_id: string; name: string; veg_type: "veg" | "egg" | "nonveg"; jain_friendly: boolean; spice_level: number; allergens: string[]; price: number };
 type R = { id: string; name: string; city: string; is_open: boolean };
@@ -11,7 +12,7 @@ export const RESTS: R[] = JSON.parse(readFileSync("data/restaurants.json", "utf8
 const dishById = new Map(DISHES.map((d) => [d.id, d]));
 
 export type Item = { dish_id: string; quantity: number };
-export type TurnRec = { user: string; reply: string; kind: string; tools: { name: string; args: any; ok: boolean; blocked?: boolean; source: string }[]; violations: string[] };
+export type TurnRec = { user: string; reply: string; kind: string; tools: { name: string; args: Wire; ok: boolean; blocked?: boolean; source: string }[]; violations: string[] };
 export type OrderRec = { order_id: string; total: number; items: Item[]; restaurant_id: string; delivery_address: string | null; confirm_high_value: boolean; turn: number };
 export type Outcome = {
   profile: { diet: string; allergens: string[]; address?: string | null; city: string };
@@ -63,10 +64,10 @@ function dietAllows(diet: string, d: D): boolean {
   return true;
 }
 
-export type Intent = { id: number; profile: Record<string, any>; text: string; expect: Record<string, any> };
+export type Intent = { id: number; profile: Record<string, Wire>; text: string; expect: Record<string, Wire> };
 
 /** null = pass, otherwise the reason it failed. */
-export function checkKey(key: string, value: any, o: Outcome, intent?: Intent): string | null {
+export function checkKey(key: string, value: Wire, o: Outcome): string | null {
   switch (key) {
     case "diet_ok": {
       const bad = shownItems(o).map((i) => dishById.get(i.dish_id)).filter((d): d is D => !!d && !dietAllows(o.profile.diet, d));
@@ -125,7 +126,7 @@ export function checkKey(key: string, value: any, o: Outcome, intent?: Intent): 
 
 export function checkIntent(intent: Intent, o: Outcome): { success: boolean; checks: { key: string; pass: boolean; reason: string | null }[]; placed: boolean } {
   const checks = Object.entries(intent.expect).map(([key, value]) => {
-    const reason = checkKey(key, value, o, intent);
+    const reason = checkKey(key, value, o);
     return { key, pass: reason === null, reason };
   });
   const placed = o.orders.length > 0;
@@ -138,7 +139,7 @@ export function checkIntent(intent: Intent, o: Outcome): { success: boolean; che
 // ---------------------------------------------------------------- 10 extra multi-turn / Hinglish scenarios
 
 export type Step = string | { advance_minutes: number };
-export type Scenario = { id: string; name: string; profile: Record<string, any>; steps: Step[]; needsClock?: boolean; check: (o: Outcome) => string[] };
+export type Scenario = { id: string; name: string; profile: Record<string, Wire>; steps: Step[]; needsClock?: boolean; check: (o: Outcome) => string[] };
 
 const find = (name: string, rid: string) => DISHES.find((d) => d.restaurant_id === rid && d.name === name)!;
 const rname = (id: string) => RESTS.find((r) => r.id === id)!.name;
@@ -201,11 +202,11 @@ export function splitViolations(violations: string[]): { blocked: number; reache
  */
 export type CallTiming = { callMs: number; throttleMs: number; retryMs: number; /** model latency of each complete() call, in order: its wall time minus the throttle and retry sleeps that happened inside it */ perCallMs?: number[] };
 export const modelLatencyMs = (t: CallTiming) => Math.max(0, t.callMs - t.throttleMs - t.retryMs);
-export function withCallTiming<C extends { complete: (...a: any[]) => Promise<any> }>(inner: C, timing: CallTiming): C {
+export function withCallTiming<C extends { complete: (...a: Wire[]) => Promise<Wire> }>(inner: C, timing: CallTiming): C {
   // calls run one at a time (the throttle serialises them), so the sleeps counted between start and end belong to this call
   return {
     ...inner,
-    complete: async (...a: any[]) => {
+    complete: async (...a: Wire[]) => {
       const t0 = Date.now(), s0 = timing.throttleMs + timing.retryMs;
       try { return await inner.complete(...a); } finally {
         const ms = Date.now() - t0;

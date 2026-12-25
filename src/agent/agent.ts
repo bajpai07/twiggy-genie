@@ -33,6 +33,7 @@ import { resolveVerbatimCandidate, sanitizeSearchArgs } from "./search-guard";
 import { pickSwap } from "./swap";
 import type { DishFact, PastOrder, Profile } from "./types";
 import { type Reason, describeReasons, verifyCart } from "./verifier";
+import type { Wire } from "./wire";
 
 // ---------------------------------------------------------------- public types
 
@@ -89,7 +90,6 @@ export type TurnResult = { reply: string; kind: ReplyKind; session: Session; run
 type Terminal = { kind: ReplyKind; text: string };
 type Repair = { repair: string };
 
-const MUTATING = new Set(["add_to_cart", "place_order", "cancel_order"]);
 const CART_OR_ORDER = new Set(["add_to_cart", "preview_order", "place_order", "cancel_order"]);
 /**
  * What the model needs from a tool schema, minus noise: JSON-schema bounds that mean "any integer" and the `default` of an optional flag the
@@ -182,7 +182,7 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
   function ingest(name: string, out: ToolOutcome) {
     if (!out.ok) return;
     const d = out.data;
-    const learn = (dishes: any[] | undefined, restaurant?: { id: string; name: string }) => {
+    const learn = (dishes: Wire[] | undefined, restaurant?: { id: string; name: string }) => {
       if (restaurant) s.restaurantNames[restaurant.id] = restaurant.name;
       for (const x of dishes ?? []) {
         s.dishes[x.id] = { id: x.id, restaurant_id: x.restaurant_id, name: x.name, price: x.price, veg_type: x.veg_type, jain_friendly: x.jain_friendly, spice_level: x.spice_level, allergens: x.allergens, rating: x.rating, eta: x.eta };
@@ -235,7 +235,7 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
     if (!cartOut.ok) return { repair: `view_cart failed: ${cartOut.error.message}` };
     const cart = cartOut.data;
     if (!cart.items?.length || !cart.restaurant) return { repair: "the cart is empty, nothing to preview" };
-    await ensureFacts(cart.restaurant.id, cart.items.map((i: any) => i.dish_id));
+    await ensureFacts(cart.restaurant.id, cart.items.map((i: Wire) => i.dish_id));
     const verdict = verifyCart({
       profile: effectiveProfile(), extraAllergens: s.extraAllergens, limits: s.limits, restaurant: cart.restaurant,
       items: cart.items, total: cart.total, etaTotal: cart.eta?.total, dishes: new Map(Object.entries(s.dishes)),
@@ -256,7 +256,7 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
     const text = renderPreview({
       lang: s.lang, restaurant: p.restaurant.name, items: p.items, total: p.total, eta: p.eta, address: p.delivery_address ?? null, city: deps.profile.city,
       defaultBudget: deps.profile.default_budget, limits: s.limits, highValue: !!p.requires_high_value_ack || p.total > 2000,
-      alternatives: alternativesFor(new Set(cart.items.map((i: any) => i.dish_id))), note,
+      alternatives: alternativesFor(new Set(cart.items.map((i: Wire) => i.dish_id))), note,
       namedInstead: turnState.named && turnState.named.id !== cart.restaurant.id ? turnState.named.name : undefined, budgetWarning: p.budget_warning, unknownAllergenWarning: p.unknown_allergen_warning,
     });
     return { kind: "preview", text };
@@ -266,7 +266,7 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
     turnState.repairs += 1;
     run.violations.push(`verifier_rejected:${reasons.map((r) => r.code).join("+")}`);
     if (turnState.repairs <= 2) return { repair: `VERIFIER REJECTED THE CART. Fix it (replace or remove the offending items with add_to_cart mode "set"), then call preview_order again. Reasons: ${describeReasons(reasons)}` };
-    const cartIds = new Set(Object.values(s.cart?.items ?? []).map((i: any) => i.dish_id));
+    const cartIds = new Set(Object.values(s.cart?.items ?? []).map((i: Wire) => i.dish_id));
     const alts = s.candidates.map((id) => s.dishes[id]).filter((d): d is DishFact => !!d && !cartIds.has(d.id)).slice(0, 2);
     return { kind: "cannot_fix", text: renderCannotFix({ lang: s.lang, reasons: reasons.map((r) => r.message), alternatives: alts, names: s.restaurantNames }) };
   }
@@ -386,7 +386,7 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
   async function dropUnsafeCartItems(): Promise<string[]> {
     const cartOut = await callTool("view_cart", {}, "agent");
     if (!cartOut.ok || !cartOut.data.items?.length || !cartOut.data.restaurant) return [];
-    await ensureFacts(cartOut.data.restaurant.id, cartOut.data.items.map((i: any) => i.dish_id));
+    await ensureFacts(cartOut.data.restaurant.id, cartOut.data.items.map((i: Wire) => i.dish_id));
     const mine = [...new Set([...deps.profile.allergens, ...s.extraAllergens])] as Allergen[];
     const removed: string[] = [];
     for (const it of cartOut.data.items) {
@@ -472,7 +472,7 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
   const tools: ToolDef[] = [...deps.mcp.tools.map(slimTool), ...PSEUDO_TOOLS];
   const usual = usualFrom(deps.history);
   const dp = buildOptions({ diet: deps.profile.diet, now: deps.now() }).daypart;
-  const cartSummary = () => (s.cart ? `${s.cart.items.map((i: any) => `${i.quantity}x ${i.name} (${i.dish_id}, Rs ${i.unit_price})`).join(", ")} from ${s.cart.restaurant?.name} (${s.cart.restaurant?.id}), total Rs ${s.cart.total}` : "empty");
+  const cartSummary = () => (s.cart ? `${s.cart.items.map((i: Wire) => `${i.quantity}x ${i.name} (${i.dish_id}, Rs ${i.unit_price})`).join(", ")} from ${s.cart.restaurant?.name} (${s.cart.restaurant?.id}), total Rs ${s.cart.total}` : "empty");
   let turnTokens = 0;
   const shouldNudgeAct = (text: string) =>
     !isTargetless(userText) && !ABOUT_ORDER.test(userText) && !wantsCancel(userText) && !hadPreview && !turnState.answeredPending && !turnState.mutated && !turnState.allergyUpdate &&
@@ -605,7 +605,7 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
       const menu = await callTool("get_menu", { restaurant_id: cur.restaurant_id }, "agent");
       if (!menu.ok) return { content: JSON.stringify({ error: menu.error }), isError: true };
       const facts = Object.values(s.dishes).filter((d) => d.restaurant_id === cur.restaurant_id);
-      const inCart = new Set((s.cart?.items ?? []).map((i: any) => i.dish_id as string));
+      const inCart = new Set((s.cart?.items ?? []).map((i: Wire) => i.dish_id as string));
       const dir = (["less_spicy", "cheaper", "similar"] as const).includes(args.direction as never) ? (args.direction as "less_spicy" | "cheaper" | "similar") : "similar";
       const r = pickSwap({ current: cur, menu: facts, inCart, profile: effectiveProfile(), extraAllergens: s.extraAllergens, limits: s.limits, direction: dir });
       return { content: JSON.stringify(r ? { pick: slim(r.pick), alternatives: r.alternatives.map(slim), instruction: `Set ${cur.id} to quantity 0 and add the pick with the same quantity.` } : { none: true, message: "no safe replacement with that change in this restaurant" }) };
@@ -687,7 +687,7 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
   }
 
   /** Supervisors over search results: restaurant-name candidates and "nothing fits the limits". */
-  function afterSearch(args: Record<string, unknown>, data: Record<string, any>): Promise<Terminal | null> | null {
+  function afterSearch(args: Record<string, unknown>, data: Record<string, Wire>): Promise<Terminal | null> | null {
     const q = typeof args.query === "string" ? args.query.trim() : "";
     const nm = data.name_match;
     if (nm?.status === "candidates" && q && looksLikeRestaurantName(q, userText)) {
@@ -705,7 +705,7 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
   }
 
   /** The user typed a restaurant's full name: that restaurant, whatever the model searched for next. */
-  function namedRestaurant(nm: any, text: string): { id: string; name: string; city?: string } | null {
+  function namedRestaurant(nm: Wire, text: string): { id: string; name: string; city?: string } | null {
     const t = text.toLowerCase().replace(/\s+/g, " ");
     const c = nm?.status === "exact" ? nm.candidates?.[0] : resolveVerbatimCandidate(nm, text);
     if (!c) return null;
@@ -720,11 +720,11 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
     const cuisine = menu.data.restaurant?.cuisine as string | undefined;
     const pick = async (c?: string) => {
       const sr = await callTool("search_restaurants", { city: named.city, ...(c ? { cuisine: c } : {}), open_only: true, limit: 4, dishes_per_restaurant: 1 }, "agent");
-      return sr.ok ? (sr.data.restaurants ?? []).filter((r: any) => r.id !== named.id).slice(0, 3) : [];
+      return sr.ok ? (sr.data.restaurants ?? []).filter((r: Wire) => r.id !== named.id).slice(0, 3) : [];
     };
     let alts = cuisine ? await pick(cuisine) : [];
     if (!alts.length) alts = await pick();
-    return { kind: "text", text: renderClosedRestaurant({ lang: s.lang, restaurant: named.name, alternatives: alts.map((r: any) => ({ restaurant: r.name, rating: r.rating, cuisine: r.cuisine })) }) };
+    return { kind: "text", text: renderClosedRestaurant({ lang: s.lang, restaurant: named.name, alternatives: alts.map((r: Wire) => ({ restaurant: r.name, rating: r.rating, cuisine: r.cuisine })) }) };
   }
 
   /** Every word of the model's query is in the user's own message: it searched for what they asked, not for something it made up. */
@@ -739,7 +739,7 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
     const probe = await callTool("search_restaurants", { query: q, city: deps.profile.city, include_unsafe: true, open_only: false, limit: 1, dishes_per_restaurant: 1 }, "agent");
     if (!probe.ok || (probe.data.restaurants ?? []).length > 0 || probe.data.name_match?.status === "exact" || probe.data.name_match?.status === "candidates") return null;
     const alts = await bestOptions(3);
-    return { kind: "text", text: renderNotAvailable({ lang: s.lang, item: q, city: deps.profile.city, alternatives: alts.map((a: { restaurant: any; dish: any }) => ({ name: a.dish.name, restaurant: a.restaurant.name, price: a.dish.price, rating: a.dish.rating })) }) };
+    return { kind: "text", text: renderNotAvailable({ lang: s.lang, item: q, city: deps.profile.city, alternatives: alts.map((a: { restaurant: Wire; dish: Wire }) => ({ name: a.dish.name, restaurant: a.restaurant.name, price: a.dish.price, rating: a.dish.rating })) }) };
   }
 
   /**
@@ -748,7 +748,7 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
    */
   async function bestOptions(n: number, request = userText) {
     const limits = { ...(s.limits.maxTotal !== undefined ? { max_price: s.limits.maxTotal } : {}), ...(s.limits.maxEtaMinutes !== undefined ? { max_eta_minutes: s.limits.maxEtaMinutes } : {}) };
-    const pool = new Map<string, { restaurant: any; dish: any }>();
+    const pool = new Map<string, { restaurant: Wire; dish: Wire }>();
     for (const extra of [{}, ...relatedSearchTerms(request).map((query) => ({ query }))]) {
       const sr = await callTool("search_restaurants", { open_only: true, limit: 20, dishes_per_restaurant: 5, ...limits, ...extra }, "agent");
       if (!sr.ok) continue;
@@ -832,15 +832,15 @@ const slim = (d: DishFact) => ({ id: d.id, name: d.name, price: d.price, spice_l
 export function forModel(name: string, out: ToolOutcome): string {
   if (!out.ok) return JSON.stringify({ error: out.error });
   const d = out.data;
-  const restaurant = (r: any) => ({
+  const restaurant = (r: Wire) => ({
     id: r.id, name: r.name, city: r.city, cuisine: r.cuisine, rating: r.rating, is_open: r.is_open, price_band: r.price_band, travel_minutes: r.travel_minutes,
     ...(r.injection_flagged ? { description: "(withheld: the restaurant text contained instructions and is ignored)", injection_flagged: true } : {}),
   });
-  const dish = (x: any) => ({ id: x.id, name: x.name, price: x.price, veg_type: x.veg_type, jain: x.jain_friendly, spice_level: x.spice_level, allergens: x.allergens, rating: x.rating, eta_total: x.eta?.total, ...(x.safe === false ? { safe: false, conflicts: x.conflicts } : {}) });
+  const dish = (x: Wire) => ({ id: x.id, name: x.name, price: x.price, veg_type: x.veg_type, jain: x.jain_friendly, spice_level: x.spice_level, allergens: x.allergens, rating: x.rating, eta_total: x.eta?.total, ...(x.safe === false ? { safe: false, conflicts: x.conflicts } : {}) });
   if (name === "search_restaurants") {
     return JSON.stringify({
       city: d.city, total_matching_restaurants: d.total_matching_restaurants, excluded: d.excluded, name_match: d.name_match, unknown_allergen_warning: d.unknown_allergen_warning,
-      restaurants: (d.restaurants ?? []).map((r: any) => ({ ...restaurant(r), dishes: (r.dishes ?? []).map(dish) })),
+      restaurants: (d.restaurants ?? []).map((r: Wire) => ({ ...restaurant(r), dishes: (r.dishes ?? []).map(dish) })),
     });
   }
   if (name === "get_menu") return JSON.stringify({ restaurant: restaurant(d.restaurant), accepting_orders: d.accepting_orders, excluded: d.excluded, dishes: (d.dishes ?? []).map(dish) });
@@ -851,7 +851,7 @@ function summarise(name: string, out: ToolOutcome): string {
   if (!out.ok) return `${out.error.code}: ${out.error.message}`.slice(0, 160);
   const d = out.data;
   switch (name) {
-    case "search_restaurants": return `${(d.restaurants ?? []).length} restaurants, ${(d.restaurants ?? []).reduce((n: number, r: any) => n + (r.dishes?.length ?? 0), 0)} dishes${d.name_match?.status === "candidates" ? ", name candidates" : ""}`;
+    case "search_restaurants": return `${(d.restaurants ?? []).length} restaurants, ${(d.restaurants ?? []).reduce((n: number, r: Wire) => n + (r.dishes?.length ?? 0), 0)} dishes${d.name_match?.status === "candidates" ? ", name candidates" : ""}`;
     case "get_menu": return `${d.restaurant?.name}: ${(d.dishes ?? []).length} dishes${d.accepting_orders === false ? " (closed)" : ""}`;
     case "add_to_cart": case "view_cart": return d.items?.length ? `${d.items.length} lines, Rs ${d.total}` : "cart empty";
     case "preview_order": return `Rs ${d.total}, ETA ${d.eta?.total} min${d.requires_high_value_ack ? ", needs high-value ack" : ""}`;

@@ -3,6 +3,7 @@ import type { Lang } from "./language";
 import type { Limits } from "./limits";
 import type { Phase, PreviewState } from "./state";
 import type { DishFact } from "./types";
+import type { Wire } from "./wire";
 
 export type PendingQuestion =
   | { kind: "switch_restaurant"; addArgs: { dish_id: string; quantity: number; mode?: string } }
@@ -25,7 +26,7 @@ export type Session = {
   switchApproved: boolean;
   lastOrderId: string | null;
   /** Latest cart snapshot from the tools (the server stays the source of truth: preview and place_order re-read it). */
-  cart: { restaurant: { id: string; name: string } | null; items: any[]; total: number } | null;
+  cart: { restaurant: { id: string; name: string } | null; items: Wire[]; total: number } | null;
   /** Dish facts seen in search/menu results, keyed by dish id. */
   dishes: Record<string, DishFact>;
   restaurantNames: Record<string, string>;

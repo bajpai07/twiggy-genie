@@ -2,8 +2,9 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { ToolDef } from "./llm/types";
+import type { Wire } from "./wire";
 
-export type ToolOutcome = { ok: true; data: Record<string, any>; ms: number } | { ok: false; error: { code: string; message: string; details?: Record<string, any> }; ms: number };
+export type ToolOutcome = { ok: true; data: Record<string, Wire>; ms: number } | { ok: false; error: { code: string; message: string; details?: Record<string, Wire> }; ms: number };
 
 export interface McpTools {
   readonly tools: ToolDef[];
@@ -25,7 +26,7 @@ export async function connectMcp(o: { url: string; token: string; fetch?: typeof
     async call(name, args) {
       const t0 = Date.now();
       try {
-        const r = (await client.callTool({ name, arguments: args })) as { isError?: boolean; structuredContent?: Record<string, any>; content?: { type: string; text?: string }[] };
+        const r = (await client.callTool({ name, arguments: args })) as { isError?: boolean; structuredContent?: Record<string, Wire>; content?: { type: string; text?: string }[] };
         const ms = Date.now() - t0;
         if (r.isError) {
           try {

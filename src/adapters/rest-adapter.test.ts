@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { makeTestCtx } from "../../tests/helpers/test-ctx";
 import type { Ctx, Db } from "../services/context";
 import { rest } from "./rest";
+import type { Wire } from "../agent/wire";
 
 let ctx: Ctx;
 let clock: { now: Date };
@@ -9,7 +10,7 @@ let close: () => Promise<void>;
 beforeAll(async () => ({ ctx, clock, close } = await makeTestCtx()), 120_000);
 afterAll(() => close());
 
-type Body = Record<string, any>;
+type Body = Record<string, Wire>;
 const call = async (
   fn: (req: Request, ctx: Ctx, params?: { id: string }) => Promise<Response>,
   method: string,

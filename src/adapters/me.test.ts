@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { makeTestCtx } from "../../tests/helpers/test-ctx";
 import type { Ctx } from "../services/context";
 import { rest } from "./rest";
+import type { Wire } from "../agent/wire";
 
 let ctx: Ctx;
 let clock: { now: Date };
@@ -15,7 +16,7 @@ const call = async (fn: (req: Request, ctx: Ctx, params?: { id: string }) => Pro
   if (o.body !== undefined) headers["content-type"] = "application/json";
   const res = await fn(new Request(`http://localhost${path}`, { method, headers, body: o.body === undefined ? undefined : JSON.stringify(o.body) }), ctx, o.params);
   const text = await res.text();
-  return { status: res.status, body: text ? JSON.parse(text) : ({} as Record<string, any>) };
+  return { status: res.status, body: text ? JSON.parse(text) : ({} as Record<string, Wire>) };
 };
 const user = async (p: Record<string, unknown> = {}) => (await call(rest.evalToken, "POST", "/api/eval/token", { body: { diet: "nonveg", city: "Bengaluru", ...p } })).body.token as string;
 const dishOf = "D0009"; // Rava Upma (Regular), R001, Rs 228
@@ -44,7 +45,7 @@ describe("GET /api/me/orders", () => {
     await call(rest.orderCancel, "POST", `/api/orders/${o2.order_id}/cancel`, { token: a, params: { id: o2.order_id } });
     const r = await call(rest.meOrders, "GET", "/api/me/orders", { token: a });
     expect(r.status).toBe(200);
-    expect(r.body.orders.map((o: any) => o.order_id)).toEqual([o2.order_id, o1.order_id]);
+    expect(r.body.orders.map((o: Wire) => o.order_id)).toEqual([o2.order_id, o1.order_id]);
     expect(r.body.orders[0]).toMatchObject({ cancelled: true, status: "CANCELLED", total: 456, restaurant: { id: "R001" } });
     expect(r.body.orders[0].items).toEqual([expect.objectContaining({ dish_id: dishOf, quantity: 2, unit_price: 228 })]);
     expect(r.body.orders[1].cancelled).toBe(false);

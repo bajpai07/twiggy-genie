@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ChatMessage } from "./llm/types";
 import { MAX_HISTORY_CHARS, compactToolResults, trimMessages } from "./session";
+import type { Wire } from "./wire";
 
 describe("compactToolResults", () => {
   const big = (n: number) => "x".repeat(n);
@@ -9,11 +10,11 @@ describe("compactToolResults", () => {
     const msgs: ChatMessage[] = [{ role: "user", content: "hi" }, tool("a", big(500)), tool("b", "short"), tool("c", big(500)), tool("d", big(500))];
     const out = compactToolResults(msgs, 2);
     expect(out.map((m) => (m.role === "tool" ? m.toolCallId : m.role))).toEqual(["user", "a", "b", "c", "d"]);
-    expect((out[1] as any).content).toContain("omitted");
-    expect((out[2] as any).content).toBe("short");
-    expect((out[3] as any).content).toHaveLength(500);
-    expect((out[4] as any).content).toHaveLength(500);
-    expect((msgs[1] as any).content).toHaveLength(500); // the input is not mutated
+    expect((out[1] as Wire).content).toContain("omitted");
+    expect((out[2] as Wire).content).toBe("short");
+    expect((out[3] as Wire).content).toHaveLength(500);
+    expect((out[4] as Wire).content).toHaveLength(500);
+    expect((msgs[1] as Wire).content).toHaveLength(500); // the input is not mutated
   });
 });
 
