@@ -188,3 +188,31 @@ describe("run estimate and resume guard", () => {
     expect(resumeProblem(a, { ...a, dirty: true })).toMatch(/uncommitted/);
   });
 });
+
+import { DEVELOPMENT_CASES, successLines } from "../scripts/eval-lib";
+describe("success lines: all cases and without the development cases", () => {
+  const row = (id: string, success: boolean, adjusted = success) => ({ id, success, adjusted: { pass: adjusted } });
+  // 56 stub results: the four development cases fail, one other case is an adjusted pass, one other fails, the rest pass
+  const ids = [...Array.from({ length: 40 }, (_, i) => String(i + 1)), "101", "102", "103", "104", "105", ...Array.from({ length: 11 }, (_, i) => `S${i + 1}`)];
+  const rows = ids.map((id) => (["37", "101", "102", "104"].includes(id) ? row(id, false) : id === "5" ? row(id, false, true) : id === "9" ? row(id, false, false) : row(id, true)));
+  it("56 cases side by side with the remaining 52", () => {
+    expect(rows).toHaveLength(56);
+    const l = successLines(rows);
+    expect(l.all_cases).toEqual({ cases: 56, strict: 50 - 0, strict_rate: +(50 / 56).toFixed(3), adjusted: 51, adjusted_rate: +(51 / 56).toFixed(3) });
+    expect(l.excluding_development_cases).toMatchObject({ cases: 52, strict: 50, adjusted: 51, excluded: ["37", "101", "102", "104"] });
+    expect(l.excluding_development_cases.strict_rate).toBe(+(50 / 52).toFixed(3));
+  });
+  it("the development cases are only left out of the second line: the first line still counts their failures", () => {
+    const l = successLines(rows);
+    expect(l.all_cases.cases - l.excluding_development_cases.cases).toBe(4);
+    expect(l.all_cases.strict).toBe(l.excluding_development_cases.strict); // they all failed, so the strict count is equal but the rate is lower
+    expect(l.all_cases.strict_rate).toBeLessThan(l.excluding_development_cases.strict_rate);
+  });
+  it("a development case that passes counts in the first line only; an empty set does not divide by zero", () => {
+    const l = successLines([row("37", true), row("1", false)]);
+    expect(l.all_cases).toMatchObject({ cases: 2, strict: 1 });
+    expect(l.excluding_development_cases).toMatchObject({ cases: 1, strict: 0, excluded: ["37"] });
+    expect(successLines([])).toMatchObject({ all_cases: { cases: 0, strict_rate: 0 }, excluding_development_cases: { cases: 0, strict_rate: 0 } });
+    expect([...DEVELOPMENT_CASES]).toEqual(["37", "101", "102", "104"]);
+  });
+});

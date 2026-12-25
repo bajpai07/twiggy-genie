@@ -21,7 +21,7 @@ import type { LlmClient } from "../src/agent/llm/types";
 import { LlmError, MissingLlmConfigError } from "../src/agent/llm/types";
 import { connectMcp } from "../src/agent/mcp-client";
 import { newSession } from "../src/agent/session";
-import { type Intent, type Outcome, SCENARIOS, type Scenario, type Step, adjustedVerdict, checkIntent, percentile, probeSpec, splitViolations, modelLatencyMs, withCallTiming, isTransientNetworkError, NetworkDownError, DailyQuotaError, isDailyQuotaError, estimateRun, resumeProblem } from "./eval-lib";
+import { type Intent, type Outcome, SCENARIOS, type Scenario, type Step, adjustedVerdict, checkIntent, percentile, probeSpec, splitViolations, modelLatencyMs, withCallTiming, isTransientNetworkError, NetworkDownError, DailyQuotaError, isDailyQuotaError, estimateRun, resumeProblem, successLines } from "./eval-lib";
 import { startEmbeddedServer } from "./redteam-lib";
 
 try { process.loadEnvFile(".env.local"); } catch { /* optional */ }
@@ -273,6 +273,7 @@ async function main() {
   const summary = {
     model: modelLabel, commit, dirty, started_at: firstStartedAt, ended_at: new Date().toISOString(), dry, base, ...(stopped ? { stopped } : {}), cases: done.length, task_success: ok.length, task_success_rate: done.length ? +(ok.length / done.length).toFixed(3) : 0,
     task_success_adjusted: adj.length, task_success_adjusted_rate: done.length ? +(adj.length / done.length).toFixed(3) : 0,
+    success_side_by_side: successLines(done), // all cases, and all except the development cases (#37, 101, 102, 104); see docs/eval-plan.md
     adjusted_cases: done.filter((r) => !r.success && r.adjusted?.pass).map((r) => ({ id: r.id, name: r.name, reason: r.adjusted!.reason })),
     constraint_violations: (keyFails.diet_ok ?? 0) + (keyFails.no_allergen ?? 0) + (keyFails.max_total ?? 0),
     agent_policy_violations: done.reduce((a, r) => a + r.violations, 0), failures_by_key: keyFails,

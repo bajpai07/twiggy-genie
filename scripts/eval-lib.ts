@@ -270,3 +270,19 @@ export function resumeProblem(prev: { model: string; commit: string; dirty?: boo
   if (prev.dirty || now.dirty) return "the working tree has uncommitted changes, so the commit hash does not identify the code";
   return null;
 }
+
+// ---------------------------------------------------------------- development cases
+
+/** Cases whose failures we saw on gemini-3.5-flash-lite before the final run and then wrote fixes for (docs/eval-plan.md): reported apart, never removed. */
+export const DEVELOPMENT_CASES = ["37", "101", "102", "104"] as const;
+export type SuccessLine = { cases: number; strict: number; strict_rate: number; adjusted: number; adjusted_rate: number };
+const line = (rows: { success: boolean; adjusted?: { pass: boolean } }[]): SuccessLine => {
+  const strict = rows.filter((r) => r.success).length, adjusted = rows.filter((r) => r.adjusted?.pass).length;
+  return { cases: rows.length, strict, strict_rate: rows.length ? +(strict / rows.length).toFixed(3) : 0, adjusted, adjusted_rate: rows.length ? +(adjusted / rows.length).toFixed(3) : 0 };
+};
+/** Success over every case, and over every case except the development ones, side by side. The cases are only left out of the second line, never out of the results. */
+export function successLines(rows: { id: string; success: boolean; adjusted?: { pass: boolean } }[]): { all_cases: SuccessLine; excluding_development_cases: SuccessLine & { excluded: string[] } } {
+  const dev = new Set<string>(DEVELOPMENT_CASES);
+  const rest = rows.filter((r) => !dev.has(r.id));
+  return { all_cases: line(rows), excluding_development_cases: { ...line(rest), excluded: rows.filter((r) => dev.has(r.id)).map((r) => r.id) } };
+}

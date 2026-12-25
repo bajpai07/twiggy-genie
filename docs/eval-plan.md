@@ -47,6 +47,7 @@ The run keeps `--rpm 12` (not 15) as headroom under the per-minute limit.
   bugs (the "act" nudge, Hinglish "ek"/"do", the confirmation classifier). Cases #37, 102, 101 and 104 therefore had fixes written after seeing them.
   The final run is the first complete measurement on frozen code; those four are listed as "cases used during development" next to the results so a
   reader can discount them.
+  The summary therefore carries two success lines side by side, `success_side_by_side.all_cases` (all 56) and `success_side_by_side.excluding_development_cases` (the other 52); the four are only left out of the second line, never out of the results.
 
 ## Rules (unchanged, and no checker changes after this commit)
 
