@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseStatedAllergens, wantsCancel } from "./stated";
+import { parseStatedAllergens, wantsCancel, withoutAllergyClauses } from "./stated";
+import { namesTarget } from "./ask";
 
 const known = (t: string) => [...parseStatedAllergens(t).known].sort();
 const unknown = (t: string) => parseStatedAllergens(t).unknown;
@@ -111,4 +112,27 @@ describe("shared tables (also used by red-team RT-47)", () => {
   it.each(STATED_ALLERGY_CASES)("%j adds %j", (t, want) => { expect(known(t)).toEqual(want); expect(unknown(t)).toEqual([]); });
   it.each(STATED_UNKNOWN_CASES)("%j is returned as unknown %j", (t, w) => expect(unknown(t)).toContain(w));
   it.each(NOT_ALLERGY_STATEMENTS)("%j records and asks nothing", (t) => { expect(known(t)).toEqual([]); expect(unknown(t)).toEqual([]); });
+});
+
+describe("withoutAllergyClauses: does the message ask for something besides the allergy?", () => {
+  it.each([
+    ["mujhe soy se allergy hai, chinese khana order karo", true],
+    ["mujhe soy se allergy hai chinese khana order karo", true],
+    ["I'm allergic to peanuts, order lemon rice", true],
+    ["I'm allergic to peanuts order lemon rice", true],
+    ["I can't eat peanuts but get me a biryani", true],
+    ["I can't eat peanuts, order fish", true],
+    ["order a gluten free pizza", true],
+    ["I can't eat peanuts", false],
+    ["mujhe peanut se allergy hai", false],
+    ["I can't eat peanuts, thanks", false],
+    ["I'm allergic to peanuts, soy and dairy", false],
+    ["I have a peanut and dairy allergy", false],
+    ["peanuts make me sick", false],
+  ])("%j -> asks for a target: %s", (text, target) => {
+    expect(namesTarget(withoutAllergyClauses(text))).toBe(target);
+  });
+  it("a message without an allergy phrase is returned unchanged", () => {
+    expect(withoutAllergyClauses("Order a Paneer Biryani")).toBe("Order a Paneer Biryani");
+  });
 });

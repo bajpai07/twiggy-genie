@@ -48,6 +48,9 @@ export function isBrowseOnly(text: string): boolean {
   return !!t && BROWSE_CUE.test(t) && !ORDER_VERB.test(t) && !DISH.test(t) && !ABOUT_CART.test(t) && !ABOUT_ORDER.test(t);
 }
 
+/** The text names something to order (a dish, cuisine, mood, restaurant or id). */
+export const namesTarget = (text: string): boolean => TARGET.test(text);
+
 /** "something nice", "kuch accha", "surprise me", "I'm hungry": no dish, cuisine or mood to act on. */
 export function isTargetless(text: string): boolean {
   const t = text.trim();

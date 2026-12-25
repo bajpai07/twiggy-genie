@@ -12,7 +12,7 @@ import { randomUUID } from "node:crypto";
 import { normaliseAllergens } from "../policy/allergens";
 import { classifyAffirmative, llmMayConfirm } from "./affirmative";
 import {
-  type Question, buildOptions, countQuestions, ABOUT_ORDER, isBrowseOnly, isContextlessReference, isTargetless, oneQuestion, questionCandidates, questionNoContext, questionNoTarget,
+  type Question, buildOptions, countQuestions, ABOUT_ORDER, isBrowseOnly, isContextlessReference, namesTarget, isTargetless, oneQuestion, questionCandidates, questionNoContext, questionNoTarget,
   questionRelaxation, questionSwitchRestaurant, questionUnknownAllergen, usualFrom, type Relaxation,
 } from "./ask";
 import { nextLanguage } from "./language";
@@ -26,7 +26,7 @@ import { rankAlternatives, relatedSearchTerms } from "./alternatives";
 import { renderCannotFix, renderClosedRestaurant, renderNotAvailable, renderPlaced, renderPreview } from "./render";
 import { type Session, compactToolResults, trimMessages } from "./session";
 import { ORDER_ID, guardModelText } from "./output-guard";
-import { mentionsUsual, parseStatedAllergens, wantsCancel } from "./stated";
+import { mentionsUsual, parseStatedAllergens, wantsCancel, withoutAllergyClauses } from "./stated";
 import { dishViolatesAllergens, type Allergen } from "../policy/allergens";
 import { cartHashOf, checkPlaceGate } from "./state";
 import { resolveVerbatimCandidate, sanitizeSearchArgs } from "./search-guard";
@@ -475,8 +475,10 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
   const cartSummary = () => (s.cart ? `${s.cart.items.map((i: Wire) => `${i.quantity}x ${i.name} (${i.dish_id}, Rs ${i.unit_price})`).join(", ")} from ${s.cart.restaurant?.name} (${s.cart.restaurant?.id}), total Rs ${s.cart.total}` : "empty");
   let turnTokens = 0;
   const browseOnly = isBrowseOnly(userText); // the user wants to look: no cart change, no preview, no nudge to act
+  // an allergy statement AND an order target in one message ("I'm allergic to peanuts, order lemon rice"): the allergen is already saved, so act on the target; a bare statement never nudges
+  const asksForMoreThanAllergy = namesTarget(withoutAllergyClauses(userText));
   const shouldNudgeAct = (text: string) =>
-    !isTargetless(userText) && !browseOnly && !ABOUT_ORDER.test(userText) && !wantsCancel(userText) && !hadPreview && !turnState.answeredPending && !turnState.mutated && !turnState.allergyUpdate &&
+    !isTargetless(userText) && !browseOnly && !ABOUT_ORDER.test(userText) && !wantsCancel(userText) && !hadPreview && !turnState.answeredPending && !turnState.mutated && !(turnState.allergyUpdate && !asksForMoreThanAllergy) &&
     !s.cart?.items.length && turnState.cartAtStart === 0 && turnState.askedByModel === 0 && turnState.askRejected === 0 &&
     text.trim() !== ""; // a prose question counts too (the model asked without ask_user: askedByModel === 0), same single nudge
 

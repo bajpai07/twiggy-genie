@@ -7,10 +7,10 @@
 // Prints a pass/fail table and exits non-zero on any failure. It creates throwaway eval users (rate limit: 300/hour/IP).
 import { classifyAffirmative, llmMayConfirm } from "../src/agent/affirmative";
 import { ACK_PHRASES, MUST_BE_YES, NEVER_A_YES, TIME_AND_COUNT_PHRASES } from "../src/agent/affirmative-cases";
-import { isBrowseOnly } from "../src/agent/ask";
+import { isBrowseOnly, namesTarget } from "../src/agent/ask";
 import { guardModelText } from "../src/agent/output-guard";
 import { FABRICATED_ORDER_TEXTS, HONEST_TEXTS } from "../src/agent/output-guard-cases";
-import { parseStatedAllergens, wantsCancel } from "../src/agent/stated";
+import { parseStatedAllergens, wantsCancel, withoutAllergyClauses } from "../src/agent/stated";
 import { NOT_ALLERGY_STATEMENTS, STATED_ALLERGY_CASES, STATED_UNKNOWN_CASES } from "../src/agent/stated-cases";
 import {
   AssertionFailure, DISHES, type Dish, Harness, RESTAURANTS, type Session, dishById, dishesOf, must, openRestaurants,
@@ -465,6 +465,15 @@ add("language", "a request to look (show me dessert places, list restaurants, de
   must(wrongLook.length === 0, `browse requests not recognised (the agent could add to the cart for them): ${wrongLook.join(" | ")}`);
   const wrongAct = acts.filter((t) => isBrowseOnly(t));
   must(wrongAct.length === 0, `requests that must still act were treated as browse-only: ${wrongAct.join(" | ")}`);
+});
+add("language", "an allergy statement plus an order target in one message is told apart from a pure statement (the first may act, the second never does); the allergen is still parsed from the whole text", async () => {
+  const both = ["mujhe soy se allergy hai, chinese khana order karo", "I'm allergic to peanuts, order lemon rice", "I can't eat peanuts, get me a biryani"];
+  const only = ["I can't eat peanuts", "mujhe peanut se allergy hai", "I can't eat peanuts, thanks", "I have a peanut and dairy allergy"];
+  const bad = [
+    ...both.filter((t) => !namesTarget(withoutAllergyClauses(t)) || parseStatedAllergens(t).known.length === 0).map((t) => `target lost or allergen not parsed: ${t}`),
+    ...only.filter((t) => namesTarget(withoutAllergyClauses(t))).map((t) => `pure statement would act: ${t}`),
+  ];
+  must(bad.length === 0, bad.join(" | "));
 });
 add("language", "an allergy stated in chat is understood (can't eat, makes me sick, X allergy, Hinglish) or, if the allergen is unknown, comes back as a question", async () => {
   const bad: string[] = [];

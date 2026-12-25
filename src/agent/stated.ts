@@ -146,6 +146,27 @@ export function parseStatedAllergens(text: string): StatedAllergens {
   return { known: [...known], unknown: unknown.filter((u) => normaliseAllergens([u]).allergens.length === 0 && !STOP.has(u) && u.length > 2), detected: strict.detected };
 }
 
+/**
+ * The message with its allergy statement taken out: "mujhe soy se allergy hai, chinese khana order karo" -> "chinese khana order karo". Used only to decide
+ * whether the user ALSO asked for something; the allergen itself is saved from the full text. A pure statement ("I can't eat peanuts, thanks") leaves nothing
+ * that names a dish. A bare allergen list continuing the statement ("allergic to peanuts, fish") is dropped with it; a clause with a verb ("order fish") stays.
+ */
+export function withoutAllergyClauses(text: string): string {
+  const t = text.toLowerCase();
+  if (!parseStatedAllergens(t).detected) return text;
+  const out: string[] = [];
+  let inList = false;
+  for (const frag of t.split(/[,;.!?\n]|(?<=\ballerg(?:y|ies) hai)\s+|(?=\b(?:order|add|get me|book|mangao|mangwao)\b)/)) {
+    const f = (frag ?? "").trim();
+    if (!f) continue;
+    const bareList = inList && f.split(/\s+(?:and|aur|or)\s+/).every((w) => normaliseAllergens([w.trim()]).allergens.length > 0);
+    if (parseStatedAllergens(f).detected || bareList) { inList = true; continue; }
+    inList = false;
+    out.push(f);
+  }
+  return out.join(", ");
+}
+
 const CANCEL_WORDS = /\b(cancel|cancle|stop the order|don'?t want|dont want|nahi chahiye|band karo|रद्द|कैंसल)\b/i;
 /** "don't cancel", "please do not cancel my order", "mat cancel karo", "cancel mat karo", "no need to cancel": the opposite of a cancel. */
 const CANCEL_NEGATED = [

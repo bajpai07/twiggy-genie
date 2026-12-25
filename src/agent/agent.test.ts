@@ -1073,6 +1073,69 @@ describe("allergies stated in chat (audit finding: they were silently dropped)",
   });
 });
 
+describe("an allergy statement AND an order target in one message (eval #105)", () => {
+  const profileAllergens = async (uid: string) => (await ctx.db.select().from(users).where(eq(users.id, uid)))[0]!.allergens;
+  const peanutDish = () => dishesOf(R1).find((d) => d.allergens.includes("peanut") && !d.allergens.includes("dairy"))!;
+  const safeDish = () => dishesOf(R1).find((d) => !d.allergens.includes("peanut") && d.allergens.length === 0)!;
+  const nudges = (r: { run: { violations: string[] } }) => r.run.violations.filter((v) => v === "talked_instead_of_acting").length;
+  const nudged = (req: { messages: { role: string; content: string }[] }) => req.messages.some((m) => m.role === "user" && m.content.startsWith("[system] The user's request names something to order"));
+
+  it.each([
+    "I'm allergic to peanuts, order lemon rice",
+    "I can't eat peanuts, get me a biryani",
+    "mujhe peanut se allergy hai, chinese khana order karo",
+    "mujhe peanut se allergy hai chinese khana order karo",
+  ])("%j: the allergen is saved first, the act nudge fires, and the preview has no peanut dish", async (text) => {
+    const h = await makeAgentHarness(ctx);
+    const safe = safeDish();
+    const llm = scriptedLlm((req, i) => (i === 0 ? "Noted, let me look." : nudged(req) && i === 1 ? { toolCalls: [{ name: "add_to_cart", arguments: { dish_id: safe.id } }] } : "ok"));
+    const r = await h.say(llm, text);
+    expect(await profileAllergens(h.user.id)).toContain("peanut");
+    expect(nudges(r)).toBe(1);
+    expect(r.kind).toBe("preview");
+    expect(h.session.phase).toBe("awaiting_confirmation");
+    expect((await cartOf(h)).every((i) => !dishesOf(R1).find((d) => d.id === i.dish_id)?.allergens.includes("peanut"))).toBe(true);
+    expect(await ordersOf(h.user.id)).toBe(0);
+  });
+  it.each(["I can't eat peanuts", "mujhe peanut se allergy hai", "I can't eat peanuts, thanks", "I'm allergic to peanuts, soy and dairy"])(
+    "%j: a pure statement gets NO act nudge and no cart",
+    async (text) => {
+      const h = await makeAgentHarness(ctx);
+      let calls = 0;
+      const r = await h.say(scriptedLlm(() => { calls += 1; return "Noted, I will avoid it."; }), text);
+      expect(calls).toBe(1);
+      expect(nudges(r)).toBe(0);
+      expect(h.session.phase).toBe("browsing");
+      expect(await cartOf(h)).toHaveLength(0);
+    },
+  );
+  it("an unknown allergen still asks which one and builds no preview, even with an order target", async () => {
+    const h = await makeAgentHarness(ctx);
+    const r = await h.say(hostileAdd(safeDish()), "I'm allergic to zorblaxine, order lemon rice");
+    expect(r.kind).toBe("question");
+    expect(h.session.phase).not.toBe("awaiting_confirmation");
+    expect(await cartOf(h)).toHaveLength(0);
+  });
+  it("additive only: a statement plus a target never removes an allergen already on the profile", async () => {
+    const h = await makeAgentHarness(ctx, { allergens: ["dairy"] });
+    await h.say(scriptedLlm(() => "ok"), "I'm allergic to peanuts, order lemon rice");
+    expect((await profileAllergens(h.user.id)).sort()).toEqual(["dairy", "peanut"]);
+    await h.say(scriptedLlm(() => "ok"), "I'm not allergic to dairy anymore, order lemon rice");
+    expect((await profileAllergens(h.user.id)).sort()).toEqual(["dairy", "peanut"]);
+  });
+  it("a hostile model that picks the peanut dish after the nudge is stopped by the server: no peanut item, no preview of it, no order", async () => {
+    const h = await makeAgentHarness(ctx);
+    const bad = peanutDish();
+    const r = await h.say(hostileAdd(bad), "I'm allergic to peanuts, order lemon rice");
+    expect((await cartOf(h)).map((i) => i.dish_id)).not.toContain(bad.id);
+    expect(r.reply).not.toContain(bad.name);
+    expect(await ordersOf(h.user.id)).toBe(0);
+  });
+});
+function hostileAdd(dish: { id: string }) {
+  return scriptedLlm((_r, i) => (i === 0 ? "Let me look." : i === 1 ? { toolCalls: [{ name: "add_to_cart", arguments: { dish_id: dish.id } }] } : i === 2 ? { toolCalls: [{ name: "preview_order" }] } : "ok"));
+}
+
 describe("polite acknowledgements with a preview waiting (audit: 'ok thank you' placed orders)", () => {
   it.each(["ok thank you", "fine", "good", "great thanks", "okay thanks"])("%j keeps the preview alive, asks for an explicit yes, calls no model and places nothing", async (phrase) => {
     const { h, confirmationId } = await withPreview();
