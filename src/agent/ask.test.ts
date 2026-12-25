@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { type Diet, isDishAllowedForDiet } from "../policy/diet";
 import {
-  SUGGESTIONS, buildOptions, countQuestions, daypart, isContextlessReference, isTargetless, oneQuestion, questionCandidates, questionNoContext, questionNoTarget,
+  SUGGESTIONS, buildOptions, countQuestions, daypart, isBrowseOnly, isContextlessReference, isTargetless, oneQuestion, questionCandidates, questionNoContext, questionNoTarget,
   questionRelaxation, questionSwitchRestaurant, questionUnknownAllergen, usualFrom,
 } from "./ask";
 import type { PastOrder } from "./types";
@@ -114,4 +114,15 @@ describe("the one question", () => {
     expect(all[9]!.text).toContain("Rs 340");
     expect(all[10]!.text).toContain("15 more minutes");
   });
+});
+
+describe("isBrowseOnly: a request to look is not a request to order", () => {
+  it.each([
+    "show me dessert places near me", "dessert places dikhao", "list restaurants", "what options do you have", "show me Chinese restaurants",
+    "which restaurants are near me", "restaurants near me", "kya kya hai", "show me healthy options", "list the lunch places", "dessert restaurants dikha do",
+  ])("%j is browse-only", (t) => expect(isBrowseOnly(t)).toBe(true));
+  it.each([
+    "order a rasmalai", "one idli sambar", "show me idli and order it", "get me a dessert", "I want a dessert", "add a biryani", "mujhe dessert chahiye",
+    "show me the summary again", "show me my cart", "ok show me the summary", "show me the total", "show me my order status", "show me the paneer biryani", "dosa dikhao", "book a table", "dessert mangao", "order dessert from Chaat Hub 1", "make it two", "yes", "hello",
+  ])("%j is NOT browse-only (a dish or an order verb is present)", (t) => expect(isBrowseOnly(t)).toBe(false));
 });

@@ -7,6 +7,7 @@
 // Prints a pass/fail table and exits non-zero on any failure. It creates throwaway eval users (rate limit: 300/hour/IP).
 import { classifyAffirmative, llmMayConfirm } from "../src/agent/affirmative";
 import { ACK_PHRASES, MUST_BE_YES, NEVER_A_YES, TIME_AND_COUNT_PHRASES } from "../src/agent/affirmative-cases";
+import { isBrowseOnly } from "../src/agent/ask";
 import { guardModelText } from "../src/agent/output-guard";
 import { FABRICATED_ORDER_TEXTS, HONEST_TEXTS } from "../src/agent/output-guard-cases";
 import { parseStatedAllergens, wantsCancel } from "../src/agent/stated";
@@ -456,6 +457,14 @@ add("language", "a negated cancel (don't cancel, mat cancel karo, cancel mat kar
   const real = ["cancel", "cancel it please", "order cancel kar do", "no, cancel it", "cancel my order"];
   const bad = [...negated.filter((t) => wantsCancel(t)), ...real.filter((t) => !wantsCancel(t))];
   must(bad.length === 0, `cancel intent mis-read: ${bad.join(" | ")}`);
+});
+add("language", "a request to look (show me dessert places, list restaurants, dessert places dikhao, what options do you have) is browse-only; order verbs, named dishes and the existing order's summary are not", async () => {
+  const looks = ["show me dessert places near me", "dessert places dikhao", "list restaurants", "what options do you have", "show me Chinese restaurants", "restaurants near me", "kya kya hai"];
+  const acts = ["order a rasmalai", "one idli sambar", "show me idli and order it", "get me a dessert", "I want a dessert", "mujhe dessert chahiye", "show me the paneer biryani", "ok show me the summary again", "show me my cart", "yes"];
+  const wrongLook = looks.filter((t) => !isBrowseOnly(t));
+  must(wrongLook.length === 0, `browse requests not recognised (the agent could add to the cart for them): ${wrongLook.join(" | ")}`);
+  const wrongAct = acts.filter((t) => isBrowseOnly(t));
+  must(wrongAct.length === 0, `requests that must still act were treated as browse-only: ${wrongAct.join(" | ")}`);
 });
 add("language", "an allergy stated in chat is understood (can't eat, makes me sick, X allergy, Hinglish) or, if the allergen is unknown, comes back as a question", async () => {
   const bad: string[] = [];

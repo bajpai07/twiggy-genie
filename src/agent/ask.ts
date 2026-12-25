@@ -30,6 +30,24 @@ export const TARGET_WORDS = [
 ];
 const TARGET = new RegExp(`\\b(${TARGET_WORDS.join("|").replace(/ /g, "\\s")})\\b|\\bfrom\\s+\\S+|\\bat\\s+[A-Z]\\w+|\\bR\\d{3}\\b|\\bD\\d{4}\\b`, "i");
 
+// ---- browse-only requests: the user wants to LOOK, not to order ------------------------------------------------------------------------------------
+const BROWSE_CUE = /\b(show( me)?|list|browse|dikha(o|na|do|iye)?|dikhaiye|what (options|restaurants|places|do you have|can i (get|order))|which (restaurants|places)|options|kya kya (hai|milta)|kaun se|(restaurants?|places) (near|around|nearby|in)\b)/i;
+const ORDER_VERB = /\b(order|add|get (me|us)|i want|i('d| would) like|chahiye|chahie|mangao|mangwao|mangwa|book|buy|place|bhej(o|na)?|le aao|laa do|put)\b/i;
+/** "show me the summary again", "show my cart": a request to see the existing order, not to browse restaurants. */
+const ABOUT_CART = /\b(summary|cart|total|bill|preview|details|receipt|confirmation)\b/i;
+/** Words that name a kind of food or a mood, not one dish: "dessert places" is a browse, "idli" is a dish. */
+const CATEGORY_WORDS = new Set(["chinese", "italian", "indian", "north indian", "south indian", "street food", "seafood", "healthy", "dessert", "desserts", "breakfast", "lunch", "dinner", "snack", "snacks", "spicy", "teekha", "tikha", "mild", "light", "cheesy", "crispy", "comfort", "meetha", "veg", "vegetarian", "jain", "vegan", "non-veg", "nonveg", "sweet", "sweets"]);
+const DISH = new RegExp(`\\b(${TARGET_WORDS.filter((w) => !CATEGORY_WORDS.has(w)).join("|").replace(/ /g, "\\s")})\\b|\\bD\\d{4}\\b`, "i");
+/**
+ * "show me dessert places near me", "dessert places dikhao", "list restaurants", "what options do you have": a browse cue, no order verb and no specific
+ * dish. The agent searches and LISTS; it never changes the cart or builds a preview for it. "order a rasmalai", "one idli sambar", "show me idli and order it",
+ * "get me a dessert" are not browse-only and still act.
+ */
+export function isBrowseOnly(text: string): boolean {
+  const t = text.trim();
+  return !!t && BROWSE_CUE.test(t) && !ORDER_VERB.test(t) && !DISH.test(t) && !ABOUT_CART.test(t) && !ABOUT_ORDER.test(t);
+}
+
 /** "something nice", "kuch accha", "surprise me", "I'm hungry": no dish, cuisine or mood to act on. */
 export function isTargetless(text: string): boolean {
   const t = text.trim();

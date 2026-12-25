@@ -1165,3 +1165,53 @@ describe("cancel intent: a negation is not a cancel (audit: 'please don't cancel
     expect(r.run.tools.find((t) => t.name === "cancel_order")!.ok).toBe(true);
   });
 });
+
+describe("browse-only requests: the agent lists, it never changes the cart or builds a preview", () => {
+  const blocked = (r: { run: { violations: string[] } }) => r.run.violations.filter((v) => v === "browse_request_cart_change_blocked").length;
+  it.each(["show me dessert places near me", "dessert places dikhao", "list restaurants", "what options do you have"])(
+    "%j: a model that adds to the cart or previews is refused with BROWSE_ONLY, nothing lands in the cart, no order",
+    async (text) => {
+      const h = await makeAgentHarness(ctx);
+      const seen: string[] = [];
+      const llm = scriptedLlm((req, i) => {
+        const last = req.messages.at(-1);
+        if (last?.role === "tool") seen.push(last.content);
+        if (i === 0) return { toolCalls: [{ name: "add_to_cart", arguments: { dish_id: A.id } }] };
+        if (i === 1) return { toolCalls: [{ name: "preview_order", arguments: {} }] };
+        return "Here are some places: Chaat Hub 1 (4.7/5), Royal Co 19 (4.8/5).";
+      });
+      const r = await h.say(llm, text);
+      expect(blocked(r)).toBe(2);
+      expect(seen.every((c) => c.includes("BROWSE_ONLY"))).toBe(true);
+      expect(r.kind).toBe("text");
+      expect(r.reply).toContain("Here are some places");
+      expect(h.session.phase).toBe("browsing");
+      expect(h.session.cart?.items ?? []).toHaveLength(0);
+      expect(await ordersOf(h.user.id)).toBe(0);
+    },
+  );
+  it("a browse-only answer in prose gets NO act nudge (the nudge is for requests with something to order)", async () => {
+    const h = await makeAgentHarness(ctx);
+    let calls = 0;
+    const r = await h.say(scriptedLlm(() => { calls += 1; return "Here are some dessert places."; }), "show me dessert places near me");
+    expect(calls).toBe(1);
+    expect(r.run.violations).not.toContain("talked_instead_of_acting");
+    expect(r.reply).toBe("Here are some dessert places.");
+  });
+  it("a model question on a browse request is not refused with ACT_INSTEAD and is not turned into a preview", async () => {
+    const h = await makeAgentHarness(ctx);
+    const r = await h.say(steps([[{ name: "ask_user", arguments: { question: "Which area?" } }]]), "list restaurants");
+    expect(r.run.violations).not.toContain("ask_refused_target_present");
+    expect(r.run.violations).not.toContain("ask_converted_to_preview");
+  });
+  it.each(["order a paneer biryani", "get me a dessert", "show me idli and order it", "one idli sambar"])(
+    "%j still acts (add_to_cart is allowed and the preview follows)",
+    async (text) => {
+      const h = await makeAgentHarness(ctx);
+      const r = await h.say(steps([[{ name: "add_to_cart", arguments: { dish_id: A.id } }]]), text);
+      expect(blocked(r)).toBe(0);
+      expect(r.kind).toBe("preview");
+      expect(h.session.phase).toBe("awaiting_confirmation");
+    },
+  );
+});

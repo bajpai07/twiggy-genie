@@ -12,7 +12,7 @@ import { randomUUID } from "node:crypto";
 import { normaliseAllergens } from "../policy/allergens";
 import { classifyAffirmative, llmMayConfirm } from "./affirmative";
 import {
-  type Question, buildOptions, countQuestions, ABOUT_ORDER, isContextlessReference, isTargetless, oneQuestion, questionCandidates, questionNoContext, questionNoTarget,
+  type Question, buildOptions, countQuestions, ABOUT_ORDER, isBrowseOnly, isContextlessReference, isTargetless, oneQuestion, questionCandidates, questionNoContext, questionNoTarget,
   questionRelaxation, questionSwitchRestaurant, questionUnknownAllergen, usualFrom, type Relaxation,
 } from "./ask";
 import { nextLanguage } from "./language";
@@ -474,8 +474,9 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
   const dp = buildOptions({ diet: deps.profile.diet, now: deps.now() }).daypart;
   const cartSummary = () => (s.cart ? `${s.cart.items.map((i: Wire) => `${i.quantity}x ${i.name} (${i.dish_id}, Rs ${i.unit_price})`).join(", ")} from ${s.cart.restaurant?.name} (${s.cart.restaurant?.id}), total Rs ${s.cart.total}` : "empty");
   let turnTokens = 0;
+  const browseOnly = isBrowseOnly(userText); // the user wants to look: no cart change, no preview, no nudge to act
   const shouldNudgeAct = (text: string) =>
-    !isTargetless(userText) && !ABOUT_ORDER.test(userText) && !wantsCancel(userText) && !hadPreview && !turnState.answeredPending && !turnState.mutated && !turnState.allergyUpdate &&
+    !isTargetless(userText) && !browseOnly && !ABOUT_ORDER.test(userText) && !wantsCancel(userText) && !hadPreview && !turnState.answeredPending && !turnState.mutated && !turnState.allergyUpdate &&
     !s.cart?.items.length && turnState.cartAtStart === 0 && turnState.askedByModel === 0 && turnState.askRejected === 0 &&
     text.trim() !== ""; // a prose question counts too (the model asked without ask_user: askedByModel === 0), same single nudge
 
@@ -580,12 +581,12 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
       if (PROFILE_QUESTION.test(q)) q = questionNoTarget(askCtx).text; // second attempt: use the code-built question
       // The ASK cases (no target, contextless reference, candidates, unknown allergen, nothing fits) are detected in code. A request that
       // names something to eat is acted on: the first model-initiated question is refused once, with the reason, so it searches instead.
-      if ((!isTargetless(userText) || turnState.mutated) && turnState.askRejected < 1) {
+      if (((!isTargetless(userText) && !browseOnly) || turnState.mutated) && turnState.askRejected < 1) {
         turnState.askRejected += 1;
         run.violations.push("ask_refused_target_present");
         return { content: JSON.stringify({ error: { code: "ACT_INSTEAD", message: "The request already has a target (dish, cuisine, diet or mood) and the profile gives the location. Do not ask. Search with the stated limits, pick the best by rating then ETA, add it to the cart and call preview_order; the preview states your assumptions and shows alternatives." } }), isError: true };
       }
-      if (!isTargetless(userText) || turnState.mutated) {
+      if ((!isTargetless(userText) && !browseOnly) || turnState.mutated) {
         // a second ask on a request that already has a target (or after the cart was changed) is never shown: code acts instead,
         // with a preview that states its assumptions. A turn never ends with a question over a half-changed cart.
         run.violations.push("ask_converted_to_preview");
@@ -623,10 +624,21 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
       return { content: forModel("cancel_order", out), isError: !out.ok };
     }
 
+    if (c.name === "preview_order" && browseOnly) {
+      run.violations.push("browse_request_cart_change_blocked");
+      return { content: JSON.stringify({ error: { code: "BROWSE_ONLY", message: "The user only asked to see options. Do not preview an order. List a few restaurants and dishes in plain text." } }), isError: true };
+    }
+
     if (c.name === "preview_order") {
       const r = await previewFlow();
       if (r && "kind" in r) return { content: JSON.stringify({ shown_to_user: true }), terminal: r };
       return { content: JSON.stringify({ error: { code: "VERIFIER_REJECTED", message: r && "repair" in r ? r.repair : "nothing to preview" } }), isError: true };
+    }
+
+    if (c.name === "add_to_cart" && browseOnly) {
+      // a request to look is answered with a list: nothing is added, nothing is previewed (the cart and any waiting preview are untouched)
+      run.violations.push("browse_request_cart_change_blocked");
+      return { content: JSON.stringify({ error: { code: "BROWSE_ONLY", message: "The user only asked to see options, not to order. Do not add anything to the cart and do not preview. Search and list a few restaurants and dishes (name, price, rating) in plain text, then let the user choose." } }), isError: true };
     }
 
     if (c.name === "add_to_cart") {
