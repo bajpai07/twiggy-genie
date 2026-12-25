@@ -1144,3 +1144,24 @@ describe("output guard: the model cannot tell the user an order exists when it d
     expect(blockedAttempt(r)).toEqual([]);
   });
 });
+
+describe("cancel intent: a negation is not a cancel (audit: 'please don't cancel my order' counted as cancel intent)", () => {
+  const placedOrder = async () => {
+    const { h } = await withPreview();
+    expect((await h.say(noModel(), "yes")).kind).toBe("placed");
+    return { h, id: h.session.lastOrderId! };
+  };
+  it.each(["please don't cancel my order", "do not cancel it", "mat cancel karo", "cancel mat karo", "no need to cancel"])("%j: the model's cancel_order is blocked and the order stays active", async (phrase) => {
+    const { h, id } = await placedOrder();
+    const r = await h.say(steps([[{ name: "cancel_order", arguments: { order_id: id } }]], "Cancelled."), phrase);
+    expect(blocked(r)).toEqual(["cancel_order"]);
+    expect(r.run.violations.join()).toMatch(/no_cancel_intent/);
+    const t = (await h.mcp.call("track_order", { order_id: id })) as unknown as { data: { status: string } };
+    expect(t.data.status).not.toBe("CANCELLED");
+  });
+  it.each(["cancel it please", "order cancel kar do", "no, cancel it"])("%j still cancels", async (phrase) => {
+    const { h, id } = await placedOrder();
+    const r = await h.say(steps([[{ name: "cancel_order", arguments: { order_id: id } }]], "Cancelled."), phrase);
+    expect(r.run.tools.find((t) => t.name === "cancel_order")!.ok).toBe(true);
+  });
+});

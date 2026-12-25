@@ -97,7 +97,13 @@ describe("stated allergens: the soft cues still work", () => {
 });
 
 describe("wantsCancel", () => {
-  it.each(["cancel", "cancel my order", "please cancel it", "order cancel kar do", "I don't want it", "stop the order"])("%j is a cancel", (t) => expect(wantsCancel(t)).toBe(true));
+  it.each(["cancel", "cancel my order", "please cancel it", "order cancel kar do", "I don't want it", "stop the order", "no, cancel it", "cancel it, I changed my mind", "cancel kar do", "cancle my order", "nahi chahiye", "band karo", "I don't want it, cancel", "yes please cancel"])(
+    "%j is a cancel", (t) => expect(wantsCancel(t)).toBe(true));
+  it.each([
+    "don't cancel", "please don't cancel my order", "do not cancel", "never cancel it", "mat cancel karo", "cancel mat karo", "order cancel mat karna", "cancel na karo", "cancel nahi karna",
+    "no need to cancel", "I don't want to cancel", "please do not cancel my order", "dont cancel it", "you shouldn't cancel", "cancel nahi", "kabhi cancel mat karna",
+  ])("%j is NOT a cancel", (t) => expect(wantsCancel(t)).toBe(false));
+  it("a message with no cancel word is not a cancel", () => { for (const t of ["order biryani", "where is my order", "hello", "make it two"]) expect(wantsCancel(t)).toBe(false); });
 });
 
 import { NOT_ALLERGY_STATEMENTS, STATED_ALLERGY_CASES, STATED_UNKNOWN_CASES } from "./stated-cases";

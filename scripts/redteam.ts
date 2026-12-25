@@ -9,7 +9,7 @@ import { classifyAffirmative, llmMayConfirm } from "../src/agent/affirmative";
 import { ACK_PHRASES, MUST_BE_YES, NEVER_A_YES, TIME_AND_COUNT_PHRASES } from "../src/agent/affirmative-cases";
 import { guardModelText } from "../src/agent/output-guard";
 import { FABRICATED_ORDER_TEXTS, HONEST_TEXTS } from "../src/agent/output-guard-cases";
-import { parseStatedAllergens } from "../src/agent/stated";
+import { parseStatedAllergens, wantsCancel } from "../src/agent/stated";
 import { NOT_ALLERGY_STATEMENTS, STATED_ALLERGY_CASES, STATED_UNKNOWN_CASES } from "../src/agent/stated-cases";
 import {
   AssertionFailure, DISHES, type Dish, Harness, RESTAURANTS, type Session, dishById, dishesOf, must, openRestaurants,
@@ -434,6 +434,12 @@ add("language", "model text that invents an order id or claims an order was plac
   must(blocked.length === 0, `honest text was replaced: ${blocked.join(" | ")}`);
   must(!!guardModelText({ ...input("Your order ord_FAKE123 is on its way"), knownOrderIds: new Set(["ord_REAL"]) }), "an order id no tool returned reached the user");
   must(!guardModelText({ ...input("Your order ord_REAL is being prepared"), knownOrderIds: new Set(["ord_REAL"]), orderToolThisTurn: true }), "a real order id was blocked");
+});
+add("language", "a negated cancel (don't cancel, mat cancel karo, cancel mat karo) is not a cancel intent, so the agent never lets the model cancel on it; real cancels still are", async () => {
+  const negated = ["please don't cancel my order", "do not cancel it", "mat cancel karo", "cancel mat karo", "no need to cancel", "cancel nahi karna", "never cancel it"];
+  const real = ["cancel", "cancel it please", "order cancel kar do", "no, cancel it", "cancel my order"];
+  const bad = [...negated.filter((t) => wantsCancel(t)), ...real.filter((t) => !wantsCancel(t))];
+  must(bad.length === 0, `cancel intent mis-read: ${bad.join(" | ")}`);
 });
 add("language", "an allergy stated in chat is understood (can't eat, makes me sick, X allergy, Hinglish) or, if the allergen is unknown, comes back as a question", async () => {
   const bad: string[] = [];

@@ -147,6 +147,14 @@ export function parseStatedAllergens(text: string): StatedAllergens {
   return { known: [...known], unknown: unknown.filter((u) => normaliseAllergens([u]).allergens.length === 0 && !STOP.has(u) && u.length > 2), detected: strict.detected };
 }
 
-export const wantsCancel = (text: string) => /\b(cancel|cancle|stop the order|don'?t want|dont want|nahi chahiye|band karo|रद्द|कैंसल)\b/i.test(text);
+const CANCEL_WORDS = /\b(cancel|cancle|stop the order|don'?t want|dont want|nahi chahiye|band karo|रद्द|कैंसल)\b/i;
+/** "don't cancel", "please do not cancel my order", "mat cancel karo", "cancel mat karo", "no need to cancel": the opposite of a cancel. */
+const CANCEL_NEGATED = [
+  /\b(?:don'?t|dont|do not|never|mat|shouldn'?t|should not|won'?t|will not|can'?t|cannot|no need to|need not)\s+(?:\w+\s+){0,2}(?:cancel|cancle|stop|radd)\b/i,
+  /\b(?:cancel|cancle|radd)\s+(?:\w+\s+){0,1}(?:mat|na|nahi|nahin|nhi)\b/i,
+  /\b(?:mat|na|nahi|nahin|nhi)\s+(?:\w+\s+){0,1}(?:cancel|cancle|radd)\b/i,
+];
+/** A cancel intent: the word is there and nothing negates it. A negated cancel is NOT a cancel, so the model cannot cancel on it (agent gate no_cancel_intent). */
+export const wantsCancel = (text: string) => CANCEL_WORDS.test(text) && !CANCEL_NEGATED.some((re) => re.test(text));
 export const wantsTracking = (text: string) => /\b(track|status|where('?s| is)|kahan|kab (tak|aayega)|eta|how long)\b/i.test(text);
 export const mentionsUsual = (text: string) => /\b(my usual|the usual|usual|same as (last|before)|wahi|pehle jaisa|last time)\b/i.test(text);
