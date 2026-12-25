@@ -309,3 +309,26 @@ describe("unexpected failures", () => {
     expect(JSON.stringify(r2.body)).not.toMatch(/TypeError|undefined|stack/i);
   });
 });
+
+describe("NUL bytes in REST bodies", () => {
+  it("signup and profile edits refuse them with INVALID_INPUT, never a 500", async () => {
+    const s = await call(rest.signup, "POST", "/api/auth/signup", { body: { email: `nul${Math.random().toString(36).slice(2)}@example.com`, password: "password123", city: "Pune", diet: "veg", address: "12 Main\u0000 Road" } });
+    expect(s.status).toBe(400);
+    expect(s.body.error.code).toBe("INVALID_INPUT");
+    const t = await evalUser();
+    const p = await call(rest.mePatch, "PATCH", "/api/me", { token: t, body: { address: "a\u0000b" } });
+    expect(p.status).toBe(400);
+    expect(p.body.error.code).toBe("INVALID_INPUT");
+    const a = await call(rest.mePatch, "PATCH", "/api/me", { token: t, body: { allergens: ["pea\u0000nut"] } });
+    expect(a.status).toBe(400);
+  });
+  it("login with a NUL in the email is a clean error", async () => {
+    const r = await call(rest.login, "POST", "/api/auth/login", { body: { email: "a\u0000@example.com", password: "password123" } });
+    expect(r.status).toBeLessThan(500);
+  });
+  it("/api/eval/token stays lenient: a NUL means 'no input' (defaults), still 200", async () => {
+    const r = await call(rest.evalToken, "POST", "/api/eval/token", { body: { diet: "veg", city: "Pu\u0000ne" } });
+    expect(r.status).toBe(200);
+    expect(r.body.token).toMatch(/^tg_/);
+  });
+});

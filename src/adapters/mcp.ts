@@ -14,6 +14,8 @@ import { getMenu, menuInput, searchInput, searchRestaurants } from "../services/
 import type { Ctx, User } from "../services/context";
 import { cancelOrder, orderIdInput, placeOrder, placeOrderInput, previewOrder, trackOrder } from "../services/orders";
 import { toErrorPayload } from "./errors";
+import { assertNoNul } from "./input-guard";
+import { preflight } from "./mcp-preflight";
 import { cartOutput, menuOutput, orderOutput, previewOutput, searchOutput } from "./mcp-schemas";
 
 type AnyObject = z.ZodObject<z.ZodRawShape>;
@@ -161,7 +163,8 @@ const fail = (e: unknown): ErrorResult => {
 async function callTool(ctx: Ctx, user: User, name: string, rawArgs: unknown): Promise<ToolResult | ErrorResult> {
   try {
     const tool = TOOLS.find((t) => t.name === name);
-    if (!tool) throw new ServiceError("NOT_FOUND", `Unknown tool '${name}'. Available: ${TOOL_NAMES.join(", ")}`);
+    if (!tool) throw new ServiceError("NOT_FOUND", `Unknown tool '${name.replaceAll("\u0000", "")}'. Available: ${TOOL_NAMES.join(", ")}`);
+    assertNoNul(rawArgs, "arguments");
     const args = tool.input.parse(rawArgs ?? {}); // ZodError -> INVALID_INPUT; unknown keys (address, total...) are stripped
     const out = await tool.run(ctx, user, args);
     const checked = tool.output.safeParse(out);
@@ -226,7 +229,9 @@ export async function handleMcp(req: Request, ctx: Ctx): Promise<Response> {
   const server = createMcpServer(ctx, user);
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await server.connect(transport);
-  return transport.handleRequest(await tolerantAccept(req));
+  const pre = await preflight(req);
+  if ("response" in pre) return pre.response;
+  return pre.finish(await transport.handleRequest(await tolerantAccept(pre.request)));
 }
 
 /**

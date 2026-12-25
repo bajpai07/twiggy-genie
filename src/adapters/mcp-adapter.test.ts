@@ -352,3 +352,103 @@ describe("add_to_cart edit contract over MCP", () => {
     await fails(c, "add_to_cart", { dish_id: "D0610", quantity: 0 }, "INVALID_INPUT");
   });
 });
+
+describe("malformed requests get clean errors (no 500, no raw schema dump)", () => {
+  const rpc = async (token: string, body: unknown) => {
+    const res = await handleMcp(
+      new Request(URL_, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json", accept: "application/json, text/event-stream" }, body: typeof body === "string" ? body : JSON.stringify(body) }),
+      ctx,
+    );
+    const text = await res.text();
+    return { status: res.status, text, json: text ? (JSON.parse(text) as any) : undefined };
+  };
+  const callMsg = (id: number, name: unknown, args?: unknown, extra: Record<string, unknown> = {}) => ({ jsonrpc: "2.0", id, method: "tools/call", params: { name, ...(args === undefined ? {} : { arguments: args }), ...extra } });
+
+  it.each([
+    ["confirmation_id", "place_order", { confirmation_id: "cnf_\u0000x" }],
+    ["idempotency_key", "place_order", { confirmation_id: "cnf_abc", idempotency_key: "k\u0000" }],
+    ["order_id", "track_order", { order_id: "ord_\u0000" }],
+    ["order_id (cancel)", "cancel_order", { order_id: "\u0000" }],
+    ["query", "search_restaurants", { query: "pizza\u0000" }],
+    ["city", "search_restaurants", { city: "Pune\u0000" }],
+    ["cuisine", "search_restaurants", { cuisine: "\u0000" }],
+    ["dish_id", "add_to_cart", { dish_id: "D0001\u0000" }],
+  ])("a NUL byte in %s is INVALID_INPUT (not INTERNAL_ERROR)", async (_n, tool, args) => {
+    const c = await connect(await evalToken());
+    await fails(c, tool, args as Record<string, unknown>, "INVALID_INPUT");
+  });
+
+  it("a NUL byte nested inside an object or array is found too", async () => {
+    const c = await connect(await evalToken());
+    await fails(c, "search_restaurants", { filters: { deep: ["ok", "a\u0000b"] } }, "INVALID_INPUT");
+  });
+
+  it.each([
+    ["null", null],
+    ["a string", "view_cart"],
+    ["an array", [1, 2]],
+    ["a number", 5],
+  ])("arguments that are %s: JSON-RPC -32602 with a short message, no Zod dump", async (_n, args) => {
+    const t = await evalToken();
+    const r = await rpc(t, callMsg(1, "view_cart", args));
+    expect(r.json).toMatchObject({ jsonrpc: "2.0", id: 1, error: { code: -32602 } });
+    expect(r.json.error.message).toMatch(/arguments must be an object/);
+    expect(r.text).not.toMatch(/invalid_type|"path"|ZodError|expected/i);
+    expect(r.status).toBeLessThan(500);
+  });
+
+  it.each([
+    ["params missing", { jsonrpc: "2.0", id: 2, method: "tools/call" }, /params must be an object/],
+    ["params is an array", { jsonrpc: "2.0", id: 2, method: "tools/call", params: [] }, /params must be an object/],
+    ["name missing", { jsonrpc: "2.0", id: 2, method: "tools/call", params: { arguments: {} } }, /name must be a non-empty string/],
+    ["name is a number", { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: 42, arguments: {} } }, /name must be a non-empty string/],
+    ["name is empty", { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "" } }, /name must be a non-empty string/],
+  ])("tools/call with %s: -32602", async (_n, body, msg) => {
+    const r = await rpc(await evalToken(), body);
+    expect(r.json).toMatchObject({ id: 2, error: { code: -32602 } });
+    expect(r.json.error.message).toMatch(msg);
+    expect(r.text).not.toMatch(/ZodError|invalid_type/);
+  });
+
+  it("valid calls still work: no arguments at all, and an empty object", async () => {
+    const t = await evalToken();
+    expect((await rpc(t, callMsg(3, "view_cart"))).json.result.structuredContent.items).toEqual([]);
+    expect((await rpc(t, callMsg(4, "view_cart", {}))).json.result.structuredContent.items).toEqual([]);
+  });
+
+  it("a tool name with a NUL byte is simply an unknown tool", async () => {
+    const r = await rpc(await evalToken(), callMsg(5, "view\u0000cart", {}));
+    expect(r.json.result.isError).toBe(true);
+    expect(JSON.parse(r.json.result.content[0].text).code).toBe("NOT_FOUND");
+  });
+
+  it("a batch over 25 messages is refused whole; 25 is fine", async () => {
+    const t = await evalToken();
+    const mk = (n: number) => Array.from({ length: n }, (_, i) => callMsg(i + 1, "view_cart", {}));
+    const big = await rpc(t, mk(26));
+    expect(big.status).toBe(400);
+    expect(big.json).toMatchObject({ error: { code: -32600 } });
+    const fine = await rpc(t, mk(25));
+    expect(fine.status).toBe(200);
+    expect(fine.json).toHaveLength(25);
+  });
+
+  it("in a batch, a malformed message gets its own -32602 and the valid ones are still answered", async () => {
+    const r = await rpc(await evalToken(), [callMsg(1, "view_cart", {}), callMsg(2, "view_cart", null), { jsonrpc: "2.0", method: "notifications/initialized" }]);
+    expect(r.status).toBe(200);
+    const byId = new Map<number, any>(r.json.map((m: any) => [m.id, m]));
+    expect(byId.get(1).result.structuredContent.items).toEqual([]);
+    expect(byId.get(2).error.code).toBe(-32602);
+  });
+
+  it("a batch whose messages are all malformed gets only errors", async () => {
+    const r = await rpc(await evalToken(), [callMsg(1, "view_cart", "x"), callMsg(2, 7)]);
+    expect(r.json.map((m: any) => m.error.code)).toEqual([-32602, -32602]);
+  });
+
+  it("an oversized body is refused (413) and broken JSON still gets the SDK's parse error", async () => {
+    const t = await evalToken();
+    expect((await rpc(t, callMsg(1, "search_restaurants", { query: "x".repeat(300_000) }))).status).toBe(413);
+    expect((await rpc(t, "{not json")).json.error.code).toBe(-32700);
+  });
+});

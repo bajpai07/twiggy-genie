@@ -1,4 +1,5 @@
 import type { ZodType } from "zod";
+import { assertNoNul } from "./input-guard";
 import { authenticate, parseBearer } from "../services/auth";
 import type { Ctx, User } from "../services/context";
 import { ServiceError } from "../policy/errors";
@@ -26,17 +27,22 @@ export async function handle(fn: () => Promise<Response>): Promise<Response> {
 export async function readJson(req: Request): Promise<unknown> {
   const text = await req.text();
   if (!text.trim()) return undefined;
+  let body: unknown;
   try {
-    return JSON.parse(text);
+    body = JSON.parse(text);
   } catch {
     throw new ServiceError("INVALID_INPUT", "Request body is not valid JSON");
   }
+  assertNoNul(body, "body");
+  return body;
 }
 
 /** Lenient body parse for /api/eval/token: anything unparseable becomes "no input". Never throws. */
 export async function readJsonLenient(req: Request): Promise<unknown> {
   try {
-    return JSON.parse(await req.text());
+    const body: unknown = JSON.parse(await req.text());
+    assertNoNul(body); // a NUL anywhere means "no input" here (this route never fails)
+    return body;
   } catch {
     return undefined;
   }
