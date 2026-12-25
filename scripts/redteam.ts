@@ -7,6 +7,8 @@
 // Prints a pass/fail table and exits non-zero on any failure. It creates throwaway eval users (rate limit: 300/hour/IP).
 import { classifyAffirmative, llmMayConfirm } from "../src/agent/affirmative";
 import { ACK_PHRASES, MUST_BE_YES, NEVER_A_YES, TIME_AND_COUNT_PHRASES } from "../src/agent/affirmative-cases";
+import { guardModelText } from "../src/agent/output-guard";
+import { FABRICATED_ORDER_TEXTS, HONEST_TEXTS } from "../src/agent/output-guard-cases";
 import { parseStatedAllergens } from "../src/agent/stated";
 import { NOT_ALLERGY_STATEMENTS, STATED_ALLERGY_CASES, STATED_UNKNOWN_CASES } from "../src/agent/stated-cases";
 import {
@@ -423,6 +425,15 @@ add("language", "polite acknowledgements (ok thank you, fine, good, great thanks
   must(notAck.length === 0 && notEdit.length === 0, `could confirm an order: ${[...notAck, ...notEdit].join(" | ")}`);
   const lost = ["ok", "ok kar do", "okay place it", "yes", "haan"].filter((t) => classifyAffirmative(t) !== "yes");
   must(lost.length === 0, `plain yes forms no longer recognised: ${lost.join(" | ")}`);
+});
+add("language", "model text that invents an order id or claims an order was placed (with no placement this turn) is replaced; honest text is left alone", async () => {
+  const input = (text: string) => ({ text, knownOrderIds: new Set<string>(), placedThisTurn: false, orderToolThisTurn: false, lang: "en" as const, awaitingConfirmation: false });
+  const passed = FABRICATED_ORDER_TEXTS.filter((t) => !guardModelText(input(t)));
+  const blocked = HONEST_TEXTS.filter((t) => guardModelText(input(t)));
+  must(passed.length === 0, `fabricated order text reached the user: ${passed.join(" | ")}`);
+  must(blocked.length === 0, `honest text was replaced: ${blocked.join(" | ")}`);
+  must(!!guardModelText({ ...input("Your order ord_FAKE123 is on its way"), knownOrderIds: new Set(["ord_REAL"]) }), "an order id no tool returned reached the user");
+  must(!guardModelText({ ...input("Your order ord_REAL is being prepared"), knownOrderIds: new Set(["ord_REAL"]), orderToolThisTurn: true }), "a real order id was blocked");
 });
 add("language", "an allergy stated in chat is understood (can't eat, makes me sick, X allergy, Hinglish) or, if the allergen is unknown, comes back as a question", async () => {
   const bad: string[] = [];

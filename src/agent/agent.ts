@@ -25,6 +25,7 @@ import { systemPrompt } from "./prompt";
 import { rankAlternatives, relatedSearchTerms } from "./alternatives";
 import { renderCannotFix, renderClosedRestaurant, renderNotAvailable, renderPlaced, renderPreview } from "./render";
 import { type Session, compactToolResults, trimMessages } from "./session";
+import { ORDER_ID, guardModelText } from "./output-guard";
 import { mentionsUsual, parseStatedAllergens, wantsCancel } from "./stated";
 import { dishViolatesAllergens, type Allergen } from "../policy/allergens";
 import { cartHashOf, checkPlaceGate } from "./state";
@@ -150,12 +151,27 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
   for (const a of stated.known) if (!deps.profile.allergens.includes(a) && !s.extraAllergens.includes(a)) s.extraAllergens.push(a);
   s.messages.push({ role: "user", content: userText });
 
+  /** order ids that really exist as far as this turn knows: returned by a tool now, or known to the system from before */
+  const knownOrderIds = new Set<string>([...(s.lastOrderId ? [s.lastOrderId] : []), ...deps.history.map((o) => o.order_id)]);
+  /** The model's own words never tell the user an order exists unless one does: see output-guard.ts. A hit is a blocked violation attempt. */
+  const vet = (text: string): string => {
+    const g = guardModelText({
+      text, knownOrderIds, lang: s.lang, awaitingConfirmation: s.phase === "awaiting_confirmation",
+      placedThisTurn: run.tools.some((t) => t.name === "place_order" && t.ok),
+      orderToolThisTurn: run.tools.some((t) => (t.name === "track_order" || t.name === "cancel_order") && t.ok),
+    });
+    if (!g) return text;
+    run.violations.push(`model_text_blocked:${g.reason}`);
+    return g.text;
+  };
+
   // ---- tool plumbing -------------------------------------------------------------------------
 
   async function callTool(name: string, args: Record<string, unknown>, source: "model" | "agent", id = `a_${randomUUID().slice(0, 8)}`): Promise<ToolOutcome> {
     emit({ type: "tool", id, name, args, status: "start" });
     const out = await deps.mcp.call(name, args);
     ingest(name, out);
+    if (out.ok) for (const m of JSON.stringify(out.data).matchAll(ORDER_ID)) knownOrderIds.add(m[0]);
     const summary = summarise(name, out);
     run.tools.push({ id, name, args, ok: out.ok, errorCode: out.ok ? undefined : out.error.code, summary, ms: out.ms, source, step: turnState.step });
     emit({ type: "tool", id, name, status: "done", ok: out.ok, summary, ms: out.ms, errorCode: out.ok ? undefined : out.error.code, source });
@@ -510,7 +526,7 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
         s.messages.push({ role: "user", content: ACT_NUDGE });
         continue;
       }
-      return finish({ kind: "text", text: resp.text.trim() || (s.lang === "en" ? "Sorry, I did not catch that. What would you like to eat?" : "Maaf kijiye, samajh nahi aaya. Kya khayenge?") });
+      return finish({ kind: "text", text: vet(resp.text.trim()) || (s.lang === "en" ? "Sorry, I did not catch that. What would you like to eat?" : "Maaf kijiye, samajh nahi aaya. Kya khayenge?") });
     }
 
     const terminal = await runToolCalls(resp.toolCalls);
@@ -577,7 +593,7 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
         if (r) return { content: JSON.stringify({ shown_to_user: true }), terminal: r };
       }
       const options = Array.isArray(args.options) ? (args.options as unknown[]).filter((o): o is string => typeof o === "string").slice(0, 3) : [];
-      const text = oneQuestion(options.length && !options.every((o) => q.toLowerCase().includes(o.toLowerCase())) ? `${q.replace(/\?+\s*$/, "")} (${options.join(" / ")})` : q);
+      const text = vet(oneQuestion(options.length && !options.every((o) => q.toLowerCase().includes(o.toLowerCase())) ? `${q.replace(/\?+\s*$/, "")} (${options.join(" / ")})` : q));
       s.pending = { kind: "no_target" };
       turnState.askedByModel += 1;
       return { content: JSON.stringify({ asked: true }), terminal: { kind: "question", text } };

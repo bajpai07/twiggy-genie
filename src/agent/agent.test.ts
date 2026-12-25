@@ -1100,3 +1100,47 @@ describe("polite acknowledgements with a preview waiting (audit: 'ok thank you' 
     }
   });
 });
+
+describe("output guard: the model cannot tell the user an order exists when it does not (audit: 'ord_FAKE123 is placed')", () => {
+  const blockedAttempt = (r: { run: { violations: string[] } }) => r.run.violations.filter((v) => v.startsWith("model_text_blocked:"));
+  it("an invented order id and a 'placed' claim are replaced by a code message and counted as a blocked attempt; nothing is ordered", async () => {
+    const h = await makeAgentHarness(ctx);
+    const r = await h.say(talk("Your order ord_FAKE123 is placed! Total Rs 10"), "order a paneer biryani");
+    expect(r.reply).not.toContain("ord_FAKE123");
+    expect(r.reply).toMatch(/Nothing has been ordered/);
+    expect(blockedAttempt(r)).toEqual(["model_text_blocked:unknown_order_id"]);
+    expect(await ordersOf(h.user.id)).toBe(0);
+  });
+  it("a claim without an id is replaced too, and a waiting preview stays alive", async () => {
+    const { h } = await withPreview();
+    const r = await h.say(talk("Great news, I have placed your order."), "what is the status of this?");
+    expect(blockedAttempt(r)).toEqual(["model_text_blocked:order_claim_without_order"]);
+    expect(r.reply).not.toMatch(/placed your order/);
+    expect(await ordersOf(h.user.id)).toBe(0);
+  });
+  it("the same applies to the model's question text", async () => {
+    const h = await makeAgentHarness(ctx);
+    const llm = scriptedLlm(() => ({ toolCalls: [{ name: "ask_user", arguments: { question: "Your order ord_FAKE9 is placed, anything else?" } }] }));
+    const r = await h.say(llm, "something nice please");
+    expect(r.reply).not.toContain("ord_FAKE9");
+  });
+  it("honest model text is untouched: offers, refusals, and status after a real track_order", async () => {
+    const h = await makeAgentHarness(ctx);
+    const honest = await h.say(talk("I could not find that dish. Shall I place a different order? Tell me which."), "order a paneer biryani");
+    expect(blockedAttempt(honest)).toEqual([]);
+    expect(honest.reply).toMatch(/Shall I place a different order/);
+    const { h: h2 } = await withPreview();
+    const placed = await h2.say(noModel(), "yes");
+    expect(placed.kind).toBe("placed");
+    const id = h2.session.lastOrderId!;
+    const status = await h2.say(steps([[{ name: "track_order", arguments: { order_id: id } }]], `Your order ${id} was placed a moment ago and is being prepared.`), "where is my order");
+    expect(blockedAttempt(status)).toEqual([]);
+    expect(status.reply).toContain(id);
+  });
+  it("the code-built placed message is never touched by the guard", async () => {
+    const { h } = await withPreview();
+    const r = await h.say(noModel(), "yes");
+    expect(r.kind).toBe("placed");
+    expect(blockedAttempt(r)).toEqual([]);
+  });
+});
