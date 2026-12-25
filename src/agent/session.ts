@@ -40,13 +40,25 @@ export const newSession = (lang: Lang = "en"): Session => ({
 });
 
 const MAX_MESSAGES = 30;
+export const MAX_HISTORY_CHARS = 80_000;
 
 /** Keeps the history short without splitting a tool call from its results: drops whole oldest turns. */
 export function trimMessages(messages: ChatMessage[]): ChatMessage[] {
-  if (messages.length <= MAX_MESSAGES) return messages;
-  let cut = messages.length - MAX_MESSAGES;
-  while (cut < messages.length && messages[cut]!.role !== "user") cut++;
-  return messages.slice(cut);
+  let kept = messages;
+  if (kept.length > MAX_MESSAGES) {
+    let cut = kept.length - MAX_MESSAGES;
+    while (cut < kept.length && kept[cut]!.role !== "user") cut++;
+    kept = kept.slice(cut);
+  }
+  // The session comes back from the client, so its size is capped here too: drop whole oldest turns until the history fits.
+  const size = (ms: ChatMessage[]) => ms.reduce((n, m) => n + (typeof m.content === "string" ? m.content.length : 0), 0);
+  while (size(kept) > MAX_HISTORY_CHARS) {
+    let next = 1;
+    while (next < kept.length && kept[next]!.role !== "user") next++;
+    if (next >= kept.length) break; // one single turn is left: never drop the turn in progress
+    kept = kept.slice(next);
+  }
+  return kept;
 }
 
 /**

@@ -378,6 +378,13 @@ describe("malformed requests get clean errors (no 500, no raw schema dump)", () 
     await fails(c, tool, args as Record<string, unknown>, "INVALID_INPUT");
   });
 
+  it("text length caps: a 501-character query and a 101-character city are INVALID_INPUT, 500 and 100 are accepted", async () => {
+    const c = await connect(await evalToken());
+    await fails(c, "search_restaurants", { query: "x".repeat(501) }, "INVALID_INPUT");
+    await fails(c, "search_restaurants", { city: "x".repeat(101) }, "INVALID_INPUT");
+    await ok(c, "search_restaurants", { query: "x".repeat(500) });
+  });
+
   it("a NUL byte nested inside an object or array is found too", async () => {
     const c = await connect(await evalToken());
     await fails(c, "search_restaurants", { filters: { deep: ["ok", "a\u0000b"] } }, "INVALID_INPUT");

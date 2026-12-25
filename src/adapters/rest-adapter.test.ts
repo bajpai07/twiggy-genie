@@ -332,3 +332,14 @@ describe("NUL bytes in REST bodies", () => {
     expect(r.body.token).toMatch(/^tg_/);
   });
 });
+
+describe("input length caps", () => {
+  it("signup refuses over-long city / diet / allergen lists with INVALID_INPUT", async () => {
+    const base = { email: `cap${Math.random().toString(36).slice(2)}@example.com`, password: "password123", city: "Pune", diet: "veg" };
+    for (const extra of [{ city: "x".repeat(101) }, { diet: "v".repeat(101) }, { allergens: Array.from({ length: 31 }, (_, i) => `a${i}`) }, { allergens: ["x".repeat(101)] }]) {
+      const r = await call(rest.signup, "POST", "/api/auth/signup", { body: { ...base, ...extra } });
+      expect(r.status, JSON.stringify(extra).slice(0, 40)).toBe(400);
+      expect(r.body.error.code).toBe("INVALID_INPUT");
+    }
+  });
+});

@@ -12,9 +12,9 @@ import { generateToken, hashPassword, hashToken, verifyPassword } from "./tokens
 export const signupInput = z.object({
   email: z.string().email().max(200),
   password: z.string().min(8).max(200),
-  city: z.string().min(1),
-  diet: z.string().min(1),
-  allergens: z.array(z.string()).default([]),
+  city: z.string().min(1).max(100),
+  diet: z.string().min(1).max(100),
+  allergens: z.array(z.string().max(100)).max(30).default([]),
   address: z.string().max(300).optional(),
   address_lat: z.number().min(-90).max(90).optional(),
   address_lng: z.number().min(-180).max(180).optional(),
@@ -22,16 +22,16 @@ export const signupInput = z.object({
 });
 /** PATCH /api/me: every field optional, at least one required. null clears address and budget. Same strict rules as signup. */
 export const profilePatchInput = z.object({
-  city: z.string().min(1).optional(),
-  diet: z.string().min(1).optional(),
-  allergens: z.array(z.string()).optional(),
+  city: z.string().min(1).max(100).optional(),
+  diet: z.string().min(1).max(100).optional(),
+  allergens: z.array(z.string().max(100)).max(30).optional(),
   address: z.string().max(300).nullable().optional(),
   address_lat: z.number().min(-90).max(90).nullable().optional(),
   address_lng: z.number().min(-180).max(180).nullable().optional(),
   default_budget: z.number().int().positive().nullable().optional(),
 }).strict().refine((v) => Object.keys(v).length > 0, { message: "send at least one field to change" });
 
-export const loginInput = z.object({ email: z.string().email(), password: z.string().min(1) });
+export const loginInput = z.object({ email: z.string().email().max(200), password: z.string().min(1).max(200) });
 
 export type PublicProfile = {
   user_id: string;

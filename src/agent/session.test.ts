@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ChatMessage } from "./llm/types";
-import { compactToolResults } from "./session";
+import { MAX_HISTORY_CHARS, compactToolResults, trimMessages } from "./session";
 
 describe("compactToolResults", () => {
   const big = (n: number) => "x".repeat(n);
@@ -14,5 +14,28 @@ describe("compactToolResults", () => {
     expect((out[3] as any).content).toHaveLength(500);
     expect((out[4] as any).content).toHaveLength(500);
     expect((msgs[1] as any).content).toHaveLength(500); // the input is not mutated
+  });
+});
+
+describe("trimMessages (the session comes back from the client, so its size is capped server-side)", () => {
+  const turn = (i: number, size: number): ChatMessage[] => [{ role: "user", content: `q${i}` }, { role: "assistant", content: "a".repeat(size) }];
+  it("caps the number of messages and starts on a user message", () => {
+    const msgs = Array.from({ length: 40 }, (_, i) => turn(i, 5)).flat();
+    const out = trimMessages(msgs);
+    expect(out.length).toBeLessThanOrEqual(30);
+    expect(out[0]!.role).toBe("user");
+  });
+  it("caps the total characters by dropping whole oldest turns, keeping the newest", () => {
+    const msgs = Array.from({ length: 10 }, (_, i) => turn(i, 20_000)).flat();
+    const out = trimMessages(msgs);
+    expect(out.reduce((n, m) => n + (m as { content: string }).content.length, 0)).toBeLessThanOrEqual(MAX_HISTORY_CHARS);
+    expect(out[0]!.role).toBe("user");
+    expect((out.at(-2) as { content: string }).content).toBe("q9");
+  });
+  it("never drops the only turn, even if it is huge, and leaves small histories untouched", () => {
+    const one = turn(0, MAX_HISTORY_CHARS * 2);
+    expect(trimMessages(one)).toEqual(one);
+    const small = turn(1, 10);
+    expect(trimMessages(small)).toEqual(small);
   });
 });

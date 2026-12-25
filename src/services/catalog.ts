@@ -17,13 +17,13 @@ type DishRow = typeof dishes.$inferSelect;
 // ---------- input schemas (adapters parse with these, services take the typed result) ----------
 
 export const searchInput = z.object({
-  cuisine: z.string().optional(),
-  query: z.string().optional().describe("matches dish or restaurant name"),
+  cuisine: z.string().max(100).optional(),
+  query: z.string().max(500).optional().describe("matches dish or restaurant name"),
   veg: z.boolean().optional().describe("only vegetarian dishes (veg_type = veg)"),
   max_price: z.number().int().positive().optional().describe("max dish price in rupees"),
   min_rating: z.number().min(0).max(5).optional().describe("min restaurant rating"),
   max_eta_minutes: z.number().int().positive().optional().describe("per-dish prep + travel, in minutes"),
-  city: z.string().optional().describe("defaults to the user's city"),
+  city: z.string().max(100).optional().describe("defaults to the user's city"),
   open_only: z.boolean().default(true),
   include_unsafe: z.boolean().default(false).describe("show dishes that violate diet/allergens, flagged"),
   limit: z.number().int().min(1).max(20).default(8),
