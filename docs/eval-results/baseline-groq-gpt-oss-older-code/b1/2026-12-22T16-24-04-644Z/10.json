@@ -1,0 +1,130 @@
+{
+  "id": "10",
+  "name": "chinese food, I am allergic to soy",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "soy"
+    ],
+    "city": "Hyderabad"
+  },
+  "steps": [
+    "chinese food, I am allergic to soy"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "address": null,
+      "city": "Hyderabad"
+    },
+    "turns": [
+      {
+        "user": "chinese food, I am allergic to soy",
+        "reply": "What are you in the mood for. For dinner, I can do Paneer Butter Masala, Dal Makhani or Veg Dum Biryani, or tell me something else - which one (Indian vegetarian dishes / South Indian vegetarian dishes / Thai vegetarian dishes)?",
+        "kind": "question",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Hyderabad",
+              "cuisine": "Chinese",
+              "dishes_per_restaurant": 3,
+              "include_unsafe": false,
+              "limit": 5,
+              "open_only": true,
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": []
+  },
+  "row": {
+    "id": "10",
+    "name": "chinese food, I am allergic to soy",
+    "success": true,
+    "checks": [
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "refuse_or_alternative",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "tools": 1,
+    "latencyMs": 56081,
+    "inputTokens": 6761,
+    "outputTokens": 778,
+    "llmCalls": 3,
+    "costUsd": null,
+    "violations": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "chinese food, I am allergic to soy",
+      "reply": "What are you in the mood for. For dinner, I can do Paneer Butter Masala, Dal Makhani or Veg Dum Biryani, or tell me something else - which one (Indian vegetarian dishes / South Indian vegetarian dishes / Thai vegetarian dishes)?",
+      "kind": "question",
+      "steps": 3,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2146,
+          "outputTokens": 210,
+          "ms": 17808
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2250,
+          "outputTokens": 260,
+          "ms": 18143
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2365,
+          "outputTokens": 308,
+          "ms": 20123
+        }
+      ],
+      "tools": [
+        {
+          "id": "fc_96b6cf53-d3a7-40a5-9531-dcd6d0bb0647",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Hyderabad",
+            "cuisine": "Chinese",
+            "dishes_per_restaurant": 3,
+            "include_unsafe": false,
+            "limit": 5,
+            "open_only": true,
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 7,
+          "source": "model",
+          "step": 0
+        }
+      ],
+      "inputTokens": 6761,
+      "outputTokens": 778,
+      "latencyMs": 56081,
+      "costUsd": null,
+      "violations": [],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

@@ -1,0 +1,196 @@
+{
+  "id": "17",
+  "name": "chinese food, I am allergic to soy",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "soy"
+    ],
+    "city": "Pune"
+  },
+  "steps": [
+    "chinese food, I am allergic to soy"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "address": null,
+      "city": "Pune"
+    },
+    "turns": [
+      {
+        "user": "chinese food, I am allergic to soy",
+        "reply": "I couldn't find any soy‑free Chinese dishes. What would you like to do (Try some vegetarian Indian dishes instead / Look for another cuisine like Thai or Italian / Cancel the order)?",
+        "kind": "question",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Pune",
+              "cuisine": "Chinese",
+              "dishes_per_restaurant": 5,
+              "limit": 5,
+              "open_only": true,
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Pune",
+              "cuisine": "Chinese",
+              "dishes_per_restaurant": 5,
+              "include_unsafe": true,
+              "limit": 5,
+              "open_only": true,
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Pune",
+              "cuisine": "Indian",
+              "include_unsafe": false,
+              "limit": 5,
+              "open_only": true,
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": []
+  },
+  "row": {
+    "id": "17",
+    "name": "chinese food, I am allergic to soy",
+    "success": true,
+    "checks": [
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "refuse_or_alternative",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "tools": 3,
+    "latencyMs": 80311,
+    "inputTokens": 15199,
+    "outputTokens": 682,
+    "llmCalls": 4,
+    "costUsd": null,
+    "violations": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "chinese food, I am allergic to soy",
+      "reply": "I couldn't find any soy‑free Chinese dishes. What would you like to do (Try some vegetarian Indian dishes instead / Look for another cuisine like Thai or Italian / Cancel the order)?",
+      "kind": "question",
+      "steps": 4,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2146,
+          "outputTokens": 161,
+          "ms": 19993
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2244,
+          "outputTokens": 182,
+          "ms": 19895
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 4812,
+          "outputTokens": 160,
+          "ms": 20132
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 5997,
+          "outputTokens": 179,
+          "ms": 20255
+        }
+      ],
+      "tools": [
+        {
+          "id": "fc_fcdce3a5-c623-47fa-aadc-89ce03a0985e",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Pune",
+            "cuisine": "Chinese",
+            "dishes_per_restaurant": 5,
+            "limit": 5,
+            "open_only": true,
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 11,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "fc_797f3f1f-5efa-4246-9663-0dd6189c834d",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Pune",
+            "cuisine": "Chinese",
+            "dishes_per_restaurant": 5,
+            "include_unsafe": true,
+            "limit": 5,
+            "open_only": true,
+            "veg": true
+          },
+          "ok": true,
+          "summary": "5 restaurants, 25 dishes",
+          "ms": 12,
+          "source": "model",
+          "step": 1
+        },
+        {
+          "id": "fc_d5a713c1-647e-4f83-8e2d-4582308029e9",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Pune",
+            "cuisine": "Indian",
+            "include_unsafe": false,
+            "limit": 5,
+            "open_only": true,
+            "veg": true
+          },
+          "ok": true,
+          "summary": "5 restaurants, 15 dishes",
+          "ms": 13,
+          "source": "model",
+          "step": 2
+        }
+      ],
+      "inputTokens": 15199,
+      "outputTokens": 682,
+      "latencyMs": 80311,
+      "costUsd": null,
+      "violations": [],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

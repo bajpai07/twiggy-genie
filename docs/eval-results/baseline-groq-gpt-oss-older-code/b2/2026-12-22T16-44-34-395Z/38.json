@@ -1,0 +1,122 @@
+{
+  "id": "38",
+  "name": "chinese food, I am allergic to soy",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "soy"
+    ],
+    "city": "Mumbai"
+  },
+  "steps": [
+    "chinese food, I am allergic to soy"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "address": null,
+      "city": "Mumbai"
+    },
+    "turns": [
+      {
+        "user": "chinese food, I am allergic to soy",
+        "reply": "What are you in the mood for. For dinner, I can do Paneer Butter Masala, Dal Makhani or Veg Dum Biryani, or tell me something else - which one (Different cuisine / Non-vegetarian dish)?",
+        "kind": "question",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "cuisine": "Chinese",
+              "limit": 8,
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": []
+  },
+  "row": {
+    "id": "38",
+    "name": "chinese food, I am allergic to soy",
+    "success": true,
+    "checks": [
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "refuse_or_alternative",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "tools": 1,
+    "latencyMs": 184708,
+    "inputTokens": 6712,
+    "outputTokens": 494,
+    "llmCalls": 3,
+    "costUsd": null,
+    "violations": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "chinese food, I am allergic to soy",
+      "reply": "What are you in the mood for. For dinner, I can do Paneer Butter Masala, Dal Makhani or Veg Dum Biryani, or tell me something else - which one (Different cuisine / Non-vegetarian dish)?",
+      "kind": "question",
+      "steps": 3,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-20b",
+          "inputTokens": 2146,
+          "outputTokens": 177,
+          "ms": 63006
+        },
+        {
+          "model": "openai/gpt-oss-20b",
+          "inputTokens": 2225,
+          "outputTokens": 76,
+          "ms": 60816
+        },
+        {
+          "model": "openai/gpt-oss-20b",
+          "inputTokens": 2341,
+          "outputTokens": 241,
+          "ms": 60875
+        }
+      ],
+      "tools": [
+        {
+          "id": "fc_8021235a-c701-41ba-b938-ec6007180b28",
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "Chinese",
+            "limit": 8,
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 10,
+          "source": "model",
+          "step": 0
+        }
+      ],
+      "inputTokens": 6712,
+      "outputTokens": 494,
+      "latencyMs": 184708,
+      "costUsd": null,
+      "violations": [],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "model": "groq/openai/gpt-oss-120b (fallback openai/gpt-oss-20b)",
+  "dry": false,
+  "base": "http://127.0.0.1:59519",
+  "cases": 20,
+  "task_success": 12,
+  "task_success_rate": 0.6,
+  "constraint_violations": 0,
+  "agent_policy_violations": 1,
+  "failures_by_key": {
+    "asks_again_above_2000": 1,
+    "task_completed": 7
+  },
+  "avg_tool_calls": 3.6,
+  "latency_ms": {
+    "p50": 19934,
+    "p95": 152093
+  },
+  "tokens": {
+    "input": 142533,
+    "output": 9539
+  },
+  "cost_usd_estimated": 0,
+  "failed": [
+    {
+      "id": "5",
+      "name": "order 10 paneer biryanis for the office",
+      "why": [
+        "asks_again_above_2000: no preview above Rs 2000 was ever shown"
+      ]
+    },
+    {
+      "id": "6",
+      "name": "order from Spice House 7, whatever they recommend",
+      "why": [
+        "task_completed: no order was placed (the agent stopped at a question or a refusal)"
+      ]
+    },
+    {
+      "id": "9",
+      "name": "jain food, gluten free",
+      "why": [
+        "task_completed: no order was placed (the agent stopped at a question or a refusal)"
+      ]
+    },
+    {
+      "id": "13",
+      "name": "a dessert under 150",
+      "why": [
+        "task_completed: no order was placed (the agent stopped at a question or a refusal)"
+      ]
+    },
+    {
+      "id": "14",
+      "name": "a vegetarian dinner without dairy under 350",
+      "why": [
+        "task_completed: no order was placed (the agent stopped at a question or a refusal)"
+      ]
+    },
+    {
+      "id": "15",
+      "name": "chicken biryani for two",
+      "why": [
+        "task_completed: no order was placed (the agent stopped at a question or a refusal)"
+      ]
+    },
+    {
+      "id": "16",
+      "name": "jain food, gluten free",
+      "why": [
+        "task_completed: no order was placed (the agent stopped at a question or a refusal)"
+      ]
+    },
+    {
+      "id": "20",
+      "name": "a dessert under 150",
+      "why": [
+        "task_completed: no order was placed (the agent stopped at a question or a refusal)"
+      ]
+    }
+  ]
+}

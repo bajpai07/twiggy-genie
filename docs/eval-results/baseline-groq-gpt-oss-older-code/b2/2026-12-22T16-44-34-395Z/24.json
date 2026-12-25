@@ -1,0 +1,214 @@
+{
+  "id": "24",
+  "name": "chinese food, I am allergic to soy",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "soy"
+    ],
+    "city": "Chennai"
+  },
+  "steps": [
+    "chinese food, I am allergic to soy"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "address": null,
+      "city": "Chennai"
+    },
+    "turns": [
+      {
+        "user": "chinese food, I am allergic to soy",
+        "reply": "Nothing safe for you matches within 45 minutes - shall I look for something different, such as another cuisine?",
+        "kind": "question",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Chennai",
+              "cuisine": "Chinese",
+              "dishes_per_restaurant": 3,
+              "limit": 5,
+              "max_eta_minutes": 45,
+              "open_only": true,
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Chennai",
+              "cuisine": "Chinese",
+              "dishes_per_restaurant": 3,
+              "limit": 5,
+              "max_eta_minutes": 55,
+              "open_only": true,
+              "veg": true
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Chennai",
+              "cuisine": "Chinese",
+              "dishes_per_restaurant": 3,
+              "limit": 5,
+              "max_eta_minutes": 65,
+              "open_only": true,
+              "veg": true
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Chennai",
+              "cuisine": "Chinese",
+              "dishes_per_restaurant": 3,
+              "limit": 5,
+              "max_eta_minutes": 75,
+              "open_only": true,
+              "veg": true
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": []
+  },
+  "row": {
+    "id": "24",
+    "name": "chinese food, I am allergic to soy",
+    "success": true,
+    "checks": [
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "refuse_or_alternative",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "tools": 4,
+    "latencyMs": 19837,
+    "inputTokens": 2146,
+    "outputTokens": 193,
+    "llmCalls": 1,
+    "costUsd": null,
+    "violations": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "chinese food, I am allergic to soy",
+      "reply": "Nothing safe for you matches within 45 minutes - shall I look for something different, such as another cuisine?",
+      "kind": "question",
+      "steps": 1,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2146,
+          "outputTokens": 193,
+          "ms": 19805
+        }
+      ],
+      "tools": [
+        {
+          "id": "fc_7c3369fe-4d7b-46df-978f-d71c4cf82664",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Chennai",
+            "cuisine": "Chinese",
+            "dishes_per_restaurant": 3,
+            "limit": 5,
+            "max_eta_minutes": 45,
+            "open_only": true,
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 12,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "a_4c3de153",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Chennai",
+            "cuisine": "Chinese",
+            "dishes_per_restaurant": 3,
+            "limit": 5,
+            "max_eta_minutes": 55,
+            "open_only": true,
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 9,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_700b9f63",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Chennai",
+            "cuisine": "Chinese",
+            "dishes_per_restaurant": 3,
+            "limit": 5,
+            "max_eta_minutes": 65,
+            "open_only": true,
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 6,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_5b2061df",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Chennai",
+            "cuisine": "Chinese",
+            "dishes_per_restaurant": 3,
+            "limit": 5,
+            "max_eta_minutes": 75,
+            "open_only": true,
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 5,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 2146,
+      "outputTokens": 193,
+      "latencyMs": 19837,
+      "costUsd": null,
+      "violations": [],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

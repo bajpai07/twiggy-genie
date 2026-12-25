@@ -1,0 +1,189 @@
+{
+  "id": "S1",
+  "name": "set quantity: 'make it two' means 2, not +2",
+  "profile": {
+    "diet": "nonveg",
+    "city": "Bengaluru",
+    "allergens": [],
+    "address": "12 Test Street, Bengaluru"
+  },
+  "steps": [
+    "order Lemon Rice (Regular) from Chaat Hub 1",
+    "make it two",
+    "yes"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "nonveg",
+      "allergens": [],
+      "address": null,
+      "city": "Bengaluru"
+    },
+    "turns": [
+      {
+        "user": "order Lemon Rice (Regular) from Chaat Hub 1",
+        "reply": "I couldn't find Lemon Rice at Chaat Hub 1. Would you like to order a similar dish from the same restaurant, choose a different restaurant, or cancel (Order a similar dish from Chaat Hub 1 / Choose a different restaurant / Cancel)?",
+        "kind": "question",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Bengaluru",
+              "dishes_per_restaurant": 5,
+              "limit": 5,
+              "min_rating": 0,
+              "open_only": true,
+              "query": "Chaat Hub"
+            },
+            "ok": true,
+            "source": "model"
+          }
+        ]
+      },
+      {
+        "user": "make it two",
+        "reply": "Which dish would you like to add two of (Lemon Rice / Similar dish from Chaat Hub 1 / Any other dish)?",
+        "kind": "question",
+        "violations": [],
+        "tools": []
+      },
+      {
+        "user": "yes",
+        "reply": "Which dish would you like to add two of (Lemon Rice / Similar dish from Chaat Hub 1 / Any other dish)?",
+        "kind": "question",
+        "violations": [],
+        "tools": []
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": []
+  },
+  "row": {
+    "id": "S1",
+    "name": "set quantity: 'make it two' means 2, not +2",
+    "success": false,
+    "checks": [
+      {
+        "key": "scenario",
+        "pass": false,
+        "reason": "expected 1 order, got 0"
+      },
+      {
+        "key": "scenario",
+        "pass": false,
+        "reason": "quantity is 0, expected 2"
+      },
+      {
+        "key": "scenario",
+        "pass": false,
+        "reason": "total undefined, expected 456"
+      },
+      {
+        "key": "scenario",
+        "pass": false,
+        "reason": "the edit did not produce a new preview"
+      }
+    ],
+    "tools": 1,
+    "latencyMs": 203833,
+    "inputTokens": 10371,
+    "outputTokens": 898,
+    "llmCalls": 4,
+    "costUsd": null,
+    "violations": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "order Lemon Rice (Regular) from Chaat Hub 1",
+      "reply": "I couldn't find Lemon Rice at Chaat Hub 1. Would you like to order a similar dish from the same restaurant, choose a different restaurant, or cancel (Order a similar dish from Chaat Hub 1 / Choose a different restaurant / Cancel)?",
+      "kind": "question",
+      "steps": 2,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2150,
+          "outputTokens": 152,
+          "ms": 979
+        },
+        {
+          "model": "openai/gpt-oss-20b",
+          "inputTokens": 2610,
+          "outputTokens": 269,
+          "ms": 80322
+        }
+      ],
+      "tools": [
+        {
+          "id": "fc_31f5ddbc-b880-492c-8cb6-04cc5714c4bd",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Bengaluru",
+            "dishes_per_restaurant": 5,
+            "limit": 5,
+            "min_rating": 0,
+            "open_only": true,
+            "query": "Chaat Hub"
+          },
+          "ok": true,
+          "summary": "1 restaurants, 5 dishes",
+          "ms": 49,
+          "source": "model",
+          "step": 0
+        }
+      ],
+      "inputTokens": 4760,
+      "outputTokens": 421,
+      "latencyMs": 81357,
+      "costUsd": null,
+      "violations": [],
+      "phaseAfter": "browsing"
+    },
+    {
+      "turn": 2,
+      "userText": "make it two",
+      "reply": "Which dish would you like to add two of (Lemon Rice / Similar dish from Chaat Hub 1 / Any other dish)?",
+      "kind": "question",
+      "steps": 1,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-20b",
+          "inputTokens": 2757,
+          "outputTokens": 170,
+          "ms": 61280
+        }
+      ],
+      "tools": [],
+      "inputTokens": 2757,
+      "outputTokens": 170,
+      "latencyMs": 61281,
+      "costUsd": null,
+      "violations": [],
+      "phaseAfter": "browsing"
+    },
+    {
+      "turn": 3,
+      "userText": "yes",
+      "reply": "Which dish would you like to add two of (Lemon Rice / Similar dish from Chaat Hub 1 / Any other dish)?",
+      "kind": "question",
+      "steps": 1,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-20b",
+          "inputTokens": 2854,
+          "outputTokens": 307,
+          "ms": 61194
+        }
+      ],
+      "tools": [],
+      "inputTokens": 2854,
+      "outputTokens": 307,
+      "latencyMs": 61195,
+      "costUsd": null,
+      "violations": [],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

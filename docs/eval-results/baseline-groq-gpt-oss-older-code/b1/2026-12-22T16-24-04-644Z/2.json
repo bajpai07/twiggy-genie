@@ -1,0 +1,433 @@
+{
+  "id": "2",
+  "name": "get me a light jain lunch",
+  "profile": {
+    "diet": "jain",
+    "allergens": [],
+    "city": "Mumbai"
+  },
+  "steps": [
+    "get me a light jain lunch"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "jain",
+      "allergens": [],
+      "address": null,
+      "city": "Mumbai"
+    },
+    "turns": [
+      {
+        "user": "get me a light jain lunch",
+        "reply": "Here is your order from Desi Kitchen 74:\n- 1 x Idli Sambar (Regular) - Rs 272\n- 1 x Rava Upma (Combo) - Rs 341\nTotal: Rs 613 | ETA ~42 min (prep 25 + travel 17)\nDelivering to your saved Mumbai location (no street address in your profile)\nOther options: Idli Sambar (Large) (Dosa Junction 98, Rs 184, 4.8/5); Rava Upma (Large) (Dosa Express 2, Rs 272, 4.7/5)\nShall I place this order, yes or would you like to change something?",
+        "kind": "preview",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Mumbai",
+              "cuisine": "Indian",
+              "dishes_per_restaurant": 5,
+              "limit": 10,
+              "min_rating": 3.5,
+              "open_only": true,
+              "query": "light",
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Mumbai",
+              "cuisine": "Indian",
+              "dishes_per_restaurant": 5,
+              "limit": 10,
+              "min_rating": 3.5,
+              "open_only": true,
+              "query": "thali",
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Mumbai",
+              "cuisine": "Indian",
+              "dishes_per_restaurant": 5,
+              "limit": 15,
+              "min_rating": 3.5,
+              "open_only": true,
+              "query": "dal",
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Mumbai",
+              "cuisine": "Indian",
+              "dishes_per_restaurant": 5,
+              "limit": 15,
+              "min_rating": 3.5,
+              "open_only": true,
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "dish_id": "D1833"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "dish_id": "D1838",
+              "mode": "add",
+              "quantity": 1
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "preview_order",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      },
+      {
+        "user": "yes",
+        "reply": "Order placed! #ord_Epj2jcv9LTac from Desi Kitchen 74, Rs 613, ETA ~42 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+        "kind": "placed",
+        "violations": [],
+        "tools": [
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "place_order",
+            "args": {
+              "confirmation_id": "cnf_Xj2ZOPRBveoBsrpzOMjNsw",
+              "confirm_high_value": false,
+              "idempotency_key": "d7677ad6-1895-4b0a-8e3b-361254f5c1ab"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [
+      {
+        "turn": 0,
+        "total": 613,
+        "items": [
+          {
+            "dish_id": "D1833",
+            "quantity": 1
+          },
+          {
+            "dish_id": "D1838",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R074"
+      }
+    ],
+    "orders": [
+      {
+        "order_id": "ord_Epj2jcv9LTac",
+        "total": 613,
+        "items": [
+          {
+            "dish_id": "D1833",
+            "quantity": 1
+          },
+          {
+            "dish_id": "D1838",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R074",
+        "delivery_address": null,
+        "confirm_high_value": false,
+        "turn": 1
+      }
+    ],
+    "finalCart": []
+  },
+  "row": {
+    "id": "2",
+    "name": "get me a light jain lunch",
+    "success": true,
+    "checks": [
+      {
+        "key": "diet_ok",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "confirm_before_order",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "tools": 10,
+    "latencyMs": 159920,
+    "inputTokens": 23487,
+    "outputTokens": 1228,
+    "llmCalls": 8,
+    "costUsd": null,
+    "violations": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "get me a light jain lunch",
+      "reply": "Here is your order from Desi Kitchen 74:\n- 1 x Idli Sambar (Regular) - Rs 272\n- 1 x Rava Upma (Combo) - Rs 341\nTotal: Rs 613 | ETA ~42 min (prep 25 + travel 17)\nDelivering to your saved Mumbai location (no street address in your profile)\nOther options: Idli Sambar (Large) (Dosa Junction 98, Rs 184, 4.8/5); Rava Upma (Large) (Dosa Express 2, Rs 272, 4.7/5)\nShall I place this order, yes or would you like to change something?",
+      "kind": "preview",
+      "steps": 8,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2145,
+          "outputTokens": 171,
+          "ms": 19945
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2268,
+          "outputTokens": 111,
+          "ms": 19777
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2374,
+          "outputTokens": 158,
+          "ms": 20134
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2498,
+          "outputTokens": 129,
+          "ms": 20122
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2621,
+          "outputTokens": 107,
+          "ms": 19844
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 3706,
+          "outputTokens": 152,
+          "ms": 19824
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 3850,
+          "outputTokens": 276,
+          "ms": 20313
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 4025,
+          "outputTokens": 124,
+          "ms": 19837
+        }
+      ],
+      "tools": [
+        {
+          "id": "fc_7cd36d3d-a209-4f50-b910-d08b1977f9c4",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Mumbai",
+            "cuisine": "Indian",
+            "dishes_per_restaurant": 5,
+            "limit": 10,
+            "min_rating": 3.5,
+            "open_only": true,
+            "query": "light",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 15,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "fc_0b628cc8-43b0-483b-a9f2-2416f4be20bc",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Mumbai",
+            "cuisine": "Indian",
+            "dishes_per_restaurant": 5,
+            "limit": 10,
+            "min_rating": 3.5,
+            "open_only": true,
+            "query": "thali",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 14,
+          "source": "model",
+          "step": 2
+        },
+        {
+          "id": "fc_f1ad3060-29a9-497b-9dee-b6e4679d7dfe",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Mumbai",
+            "cuisine": "Indian",
+            "dishes_per_restaurant": 5,
+            "limit": 15,
+            "min_rating": 3.5,
+            "open_only": true,
+            "query": "dal",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 11,
+          "source": "model",
+          "step": 3
+        },
+        {
+          "id": "fc_c4bb83e0-70a9-4bd9-bb34-c73de9694b44",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Mumbai",
+            "cuisine": "Indian",
+            "dishes_per_restaurant": 5,
+            "limit": 15,
+            "min_rating": 3.5,
+            "open_only": true,
+            "veg": true
+          },
+          "ok": true,
+          "summary": "3 restaurants, 15 dishes",
+          "ms": 10,
+          "source": "model",
+          "step": 4
+        },
+        {
+          "id": "fc_888084f4-0be4-4f68-8411-637a2526f13b",
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1833"
+          },
+          "ok": true,
+          "summary": "1 lines, Rs 272",
+          "ms": 14,
+          "source": "model",
+          "step": 5
+        },
+        {
+          "id": "fc_be6173d2-66a2-4813-924a-06305bdfe3f8",
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1838",
+            "mode": "add",
+            "quantity": 1
+          },
+          "ok": true,
+          "summary": "2 lines, Rs 613",
+          "ms": 14,
+          "source": "model",
+          "step": 6
+        },
+        {
+          "id": "a_2bbf39e0",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "2 lines, Rs 613",
+          "ms": 9,
+          "source": "agent",
+          "step": 7
+        },
+        {
+          "id": "a_b38a354b",
+          "name": "preview_order",
+          "args": {},
+          "ok": true,
+          "summary": "Rs 613, ETA 42 min",
+          "ms": 11,
+          "source": "agent",
+          "step": 7
+        }
+      ],
+      "inputTokens": 23487,
+      "outputTokens": 1228,
+      "latencyMs": 159897,
+      "costUsd": null,
+      "violations": [],
+      "phaseAfter": "awaiting_confirmation"
+    },
+    {
+      "turn": 2,
+      "userText": "yes",
+      "reply": "Order placed! #ord_Epj2jcv9LTac from Desi Kitchen 74, Rs 613, ETA ~42 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+      "kind": "placed",
+      "steps": 0,
+      "llmCalls": [],
+      "tools": [
+        {
+          "id": "a_b08fe5ee",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "2 lines, Rs 613",
+          "ms": 8,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_e5227bfc",
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_Xj2ZOPRBveoBsrpzOMjNsw",
+            "confirm_high_value": false,
+            "idempotency_key": "d7677ad6-1895-4b0a-8e3b-361254f5c1ab"
+          },
+          "ok": true,
+          "summary": "order ord_Epj2jcv9LTac PLACED",
+          "ms": 14,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "latencyMs": 23,
+      "costUsd": 0,
+      "violations": [],
+      "phaseAfter": "placed"
+    }
+  ]
+}

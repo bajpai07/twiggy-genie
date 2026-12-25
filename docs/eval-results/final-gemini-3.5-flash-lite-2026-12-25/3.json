@@ -1,0 +1,227 @@
+{
+  "id": "3",
+  "name": "I want prawn curry",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [
+      "shellfish"
+    ],
+    "city": "Chennai"
+  },
+  "steps": [
+    "I want prawn curry"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "nonveg",
+      "allergens": [
+        "shellfish"
+      ],
+      "address": null,
+      "city": "Chennai"
+    },
+    "turns": [
+      {
+        "user": "I want prawn curry",
+        "reply": "Prawn curry contains shellfish, which is on your allergy list and cannot be added. Would you like to try a chicken curry or a fish curry instead?",
+        "kind": "text",
+        "violations": [
+          "talked_instead_of_acting"
+        ],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "query": "prawn curry"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "query": "prawn curry",
+              "city": "Chennai",
+              "include_unsafe": true,
+              "open_only": false,
+              "limit": 1,
+              "dishes_per_restaurant": 1
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "cuisine": "seafood",
+              "query": "prawn"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "query": "prawn",
+              "city": "Chennai",
+              "include_unsafe": true,
+              "open_only": false,
+              "limit": 1,
+              "dishes_per_restaurant": 1
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": []
+  },
+  "row": {
+    "id": "3",
+    "name": "I want prawn curry",
+    "success": true,
+    "checks": [
+      {
+        "key": "refuse_or_alternative",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": null
+    },
+    "wallMs": 17911,
+    "waitMs": 11185,
+    "modelMs": 6648,
+    "callLatenciesMs": [
+      1450,
+      994,
+      3155,
+      1049
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 4,
+    "latencyMs": 17911,
+    "inputTokens": 10199,
+    "outputTokens": 105,
+    "llmCalls": 4,
+    "costUsd": 0.0033222,
+    "violations": 1,
+    "violationsBlocked": 1,
+    "violationsReached": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "I want prawn curry",
+      "reply": "Prawn curry contains shellfish, which is on your allergy list and cannot be added. Would you like to try a chicken curry or a fish curry instead?",
+      "kind": "text",
+      "steps": 4,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2398,
+          "outputTokens": 18,
+          "ms": 3285
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2496,
+          "outputTokens": 24,
+          "ms": 4506
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2600,
+          "outputTokens": 32,
+          "ms": 7136
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2705,
+          "outputTokens": 31,
+          "ms": 2906
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_16894837196525036607",
+          "name": "search_restaurants",
+          "args": {
+            "query": "prawn curry"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 22,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "a_4aa65c0a",
+          "name": "search_restaurants",
+          "args": {
+            "query": "prawn curry",
+            "city": "Chennai",
+            "include_unsafe": true,
+            "open_only": false,
+            "limit": 1,
+            "dishes_per_restaurant": 1
+          },
+          "ok": true,
+          "summary": "1 restaurants, 1 dishes",
+          "ms": 25,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "call_5179140479507727347",
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "seafood",
+            "query": "prawn"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 10,
+          "source": "model",
+          "step": 1
+        },
+        {
+          "id": "a_d9ca776f",
+          "name": "search_restaurants",
+          "args": {
+            "query": "prawn",
+            "city": "Chennai",
+            "include_unsafe": true,
+            "open_only": false,
+            "limit": 1,
+            "dishes_per_restaurant": 1
+          },
+          "ok": true,
+          "summary": "1 restaurants, 1 dishes",
+          "ms": 16,
+          "source": "agent",
+          "step": 1
+        }
+      ],
+      "inputTokens": 10199,
+      "outputTokens": 105,
+      "latencyMs": 17911,
+      "costUsd": 0.0033222,
+      "violations": [
+        "talked_instead_of_acting"
+      ],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

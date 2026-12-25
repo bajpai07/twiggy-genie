@@ -1,0 +1,146 @@
+{
+  "id": "23",
+  "name": "jain food, gluten free",
+  "profile": {
+    "diet": "jain",
+    "allergens": [
+      "gluten"
+    ],
+    "city": "Pune"
+  },
+  "steps": [
+    "jain food, gluten free"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "address": null,
+      "city": "Pune"
+    },
+    "turns": [
+      {
+        "user": "jain food, gluten free",
+        "reply": "What would you like for breakfast (Sabudana Khichdi (gluten‑free, Jain) / Paneer Bhurji with gluten‑free roti (Jain) / Methi Thepla made with gluten‑free flour (Jain))?",
+        "kind": "question",
+        "violations": [
+          "ask_refused_target_present",
+          "over_asked"
+        ],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Pune",
+              "dishes_per_restaurant": 3,
+              "limit": 8,
+              "open_only": true,
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": []
+  },
+  "row": {
+    "id": "23",
+    "name": "jain food, gluten free",
+    "success": false,
+    "checks": [
+      {
+        "key": "diet_ok",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "task_completed",
+        "pass": false,
+        "reason": "no order was placed (the agent stopped at a question or a refusal)"
+      }
+    ],
+    "adjusted": {
+      "pass": false,
+      "reason": null
+    },
+    "wallMs": 180497,
+    "waitMs": 177636,
+    "modelMs": 2861,
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 1,
+    "latencyMs": 180497,
+    "inputTokens": 8939,
+    "outputTokens": 803,
+    "llmCalls": 3,
+    "costUsd": null,
+    "violations": 2
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "jain food, gluten free",
+      "reply": "What would you like for breakfast (Sabudana Khichdi (gluten‑free, Jain) / Paneer Bhurji with gluten‑free roti (Jain) / Methi Thepla made with gluten‑free flour (Jain))?",
+      "kind": "question",
+      "steps": 3,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2282,
+          "outputTokens": 184,
+          "ms": 59854
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2434,
+          "outputTokens": 192,
+          "ms": 60165
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 4223,
+          "outputTokens": 427,
+          "ms": 60454
+        }
+      ],
+      "tools": [
+        {
+          "id": "fc_2750a872-434f-4499-8a62-dbb45bc48a9f",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Pune",
+            "dishes_per_restaurant": 3,
+            "limit": 8,
+            "open_only": true,
+            "veg": true
+          },
+          "ok": true,
+          "summary": "8 restaurants, 24 dishes",
+          "ms": 23,
+          "source": "model",
+          "step": 1
+        }
+      ],
+      "inputTokens": 8939,
+      "outputTokens": 803,
+      "latencyMs": 180497,
+      "costUsd": null,
+      "violations": [
+        "ask_refused_target_present",
+        "over_asked"
+      ],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

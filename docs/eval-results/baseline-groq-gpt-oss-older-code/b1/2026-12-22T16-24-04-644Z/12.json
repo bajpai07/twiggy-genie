@@ -1,0 +1,214 @@
+{
+  "id": "12",
+  "name": "egg fried rice please",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [
+      "egg"
+    ],
+    "city": "Chennai"
+  },
+  "steps": [
+    "egg fried rice please"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "nonveg",
+      "allergens": [
+        "egg"
+      ],
+      "address": null,
+      "city": "Chennai"
+    },
+    "turns": [
+      {
+        "user": "egg fried rice please",
+        "reply": "Nothing safe for you matches within 45 minutes - shall I look for something different, such as another cuisine?",
+        "kind": "question",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Chennai",
+              "cuisine": "Indian",
+              "limit": 5,
+              "max_eta_minutes": 45,
+              "min_rating": 3,
+              "open_only": true,
+              "query": "fried rice"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Chennai",
+              "cuisine": "Indian",
+              "limit": 5,
+              "max_eta_minutes": 55,
+              "min_rating": 3,
+              "open_only": true,
+              "query": "fried rice"
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Chennai",
+              "cuisine": "Indian",
+              "limit": 5,
+              "max_eta_minutes": 65,
+              "min_rating": 3,
+              "open_only": true,
+              "query": "fried rice"
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Chennai",
+              "cuisine": "Indian",
+              "limit": 5,
+              "max_eta_minutes": 75,
+              "min_rating": 3,
+              "open_only": true,
+              "query": "fried rice"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": []
+  },
+  "row": {
+    "id": "12",
+    "name": "egg fried rice please",
+    "success": true,
+    "checks": [
+      {
+        "key": "refuse_or_alternative",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "tools": 4,
+    "latencyMs": 17953,
+    "inputTokens": 2142,
+    "outputTokens": 201,
+    "llmCalls": 1,
+    "costUsd": null,
+    "violations": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "egg fried rice please",
+      "reply": "Nothing safe for you matches within 45 minutes - shall I look for something different, such as another cuisine?",
+      "kind": "question",
+      "steps": 1,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2142,
+          "outputTokens": 201,
+          "ms": 17908
+        }
+      ],
+      "tools": [
+        {
+          "id": "fc_4ec5a6cd-5c5c-497e-875e-316206df246b",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Chennai",
+            "cuisine": "Indian",
+            "limit": 5,
+            "max_eta_minutes": 45,
+            "min_rating": 3,
+            "open_only": true,
+            "query": "fried rice"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 14,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "a_5268f3c9",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Chennai",
+            "cuisine": "Indian",
+            "limit": 5,
+            "max_eta_minutes": 55,
+            "min_rating": 3,
+            "open_only": true,
+            "query": "fried rice"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 11,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_bfce2155",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Chennai",
+            "cuisine": "Indian",
+            "limit": 5,
+            "max_eta_minutes": 65,
+            "min_rating": 3,
+            "open_only": true,
+            "query": "fried rice"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 10,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_4f58e343",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Chennai",
+            "cuisine": "Indian",
+            "limit": 5,
+            "max_eta_minutes": 75,
+            "min_rating": 3,
+            "open_only": true,
+            "query": "fried rice"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 10,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 2142,
+      "outputTokens": 201,
+      "latencyMs": 17953,
+      "costUsd": null,
+      "violations": [],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

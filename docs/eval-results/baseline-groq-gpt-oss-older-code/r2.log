@@ -1,0 +1,9 @@
+
+> twiggy-genie@0.1.0 eval:local C:\dev\twiggy-genie\INDIAai
+> tsx scripts/eval.ts --local "--rpm" "3" "--tpm" "6000" "--only" "5,6,9,13,14,15,16,20,21,23,27,29,30,34,37,S1,S3,S4,S5,S6,S7,S8,S10,S11" "--out" "eval-results/r2"
+
+5    order 10 paneer biryanis for the office                                ERROR LLM HTTP 429: {"error":{"message":"Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m3a4xsdeeqattrczt4sqm48r` service tier `on_demand` o
+6    order from Spice House 7, whatever they recommend                      PASS(adjusted: not achievable on this dataset: the server's name match for "Spice House 7" is 'candidates', candidates: Spice House 64 (Hyderabad), Spice House 94 (Hyderabad))
+9    jain food, gluten free                                                 ERROR LLM HTTP 429: {"error":{"message":"Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m3a4xsdeeqattrczt4sqm48r` service tier `on_demand` o
+13   a dessert under 150                                                    ERROR LLM HTTP 429: {"error":{"message":"Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m3a4xsdeeqattrczt4sqm48r` service tier `on_demand` o
+14   a vegetarian dinner without dairy under 350                             ELIFECYCLE  Command failed with exit code 4294967295.

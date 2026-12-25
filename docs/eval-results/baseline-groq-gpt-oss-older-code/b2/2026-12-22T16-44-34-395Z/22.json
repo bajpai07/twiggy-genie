@@ -1,0 +1,266 @@
+{
+  "id": "22",
+  "name": "chicken biryani for two",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Hyderabad"
+  },
+  "steps": [
+    "chicken biryani for two"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "nonveg",
+      "allergens": [],
+      "address": null,
+      "city": "Hyderabad"
+    },
+    "turns": [
+      {
+        "user": "chicken biryani for two",
+        "reply": "Here is your order from Tiffin Express 76:\n- 2 x Hyderabadi Chicken Biryani (Combo) - Rs 572\nTotal: Rs 572 | ETA ~24 min (prep 12 + travel 12)\nDelivering to your saved Hyderabad location (no street address in your profile)\nOther options: Hyderabadi Chicken Biryani (Combo) (Urban Express 28, Rs 409, 4.9/5); Hyderabadi Chicken Biryani (Combo) (Urban Express 28, Rs 272, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+        "kind": "preview",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Hyderabad",
+              "dishes_per_restaurant": 5,
+              "limit": 10,
+              "min_rating": 3.5,
+              "open_only": true,
+              "query": "chicken biryani"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "dish_id": "D1898",
+              "mode": "set",
+              "quantity": 2
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "preview_order",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      },
+      {
+        "user": "yes",
+        "reply": "Order placed! #ord_T3bBmHRCPbQR from Tiffin Express 76, Rs 572, ETA ~24 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+        "kind": "placed",
+        "violations": [],
+        "tools": [
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "place_order",
+            "args": {
+              "confirmation_id": "cnf_GPDjF1-gF5_CIJhkF-qeGA",
+              "confirm_high_value": false,
+              "idempotency_key": "49f037f3-d1b6-435c-8857-c587dab1927e"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [
+      {
+        "turn": 0,
+        "total": 572,
+        "items": [
+          {
+            "dish_id": "D1898",
+            "quantity": 2
+          }
+        ],
+        "restaurant_id": "R076"
+      }
+    ],
+    "orders": [
+      {
+        "order_id": "ord_T3bBmHRCPbQR",
+        "total": 572,
+        "items": [
+          {
+            "dish_id": "D1898",
+            "quantity": 2
+          }
+        ],
+        "restaurant_id": "R076",
+        "delivery_address": null,
+        "confirm_high_value": false,
+        "turn": 1
+      }
+    ],
+    "finalCart": []
+  },
+  "row": {
+    "id": "22",
+    "name": "chicken biryani for two",
+    "success": true,
+    "checks": [
+      {
+        "key": "confirm_before_order",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "tools": 6,
+    "latencyMs": 59798,
+    "inputTokens": 9339,
+    "outputTokens": 368,
+    "llmCalls": 3,
+    "costUsd": null,
+    "violations": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "chicken biryani for two",
+      "reply": "Here is your order from Tiffin Express 76:\n- 2 x Hyderabadi Chicken Biryani (Combo) - Rs 572\nTotal: Rs 572 | ETA ~24 min (prep 12 + travel 12)\nDelivering to your saved Hyderabad location (no street address in your profile)\nOther options: Hyderabadi Chicken Biryani (Combo) (Urban Express 28, Rs 409, 4.9/5); Hyderabadi Chicken Biryani (Combo) (Urban Express 28, Rs 272, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+      "kind": "preview",
+      "steps": 3,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2145,
+          "outputTokens": 142,
+          "ms": 19590
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 3516,
+          "outputTokens": 176,
+          "ms": 20208
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 3678,
+          "outputTokens": 50,
+          "ms": 19872
+        }
+      ],
+      "tools": [
+        {
+          "id": "fc_18875e10-1e0a-4736-9bcf-199303541f6d",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Hyderabad",
+            "dishes_per_restaurant": 5,
+            "limit": 10,
+            "min_rating": 3.5,
+            "open_only": true,
+            "query": "chicken biryani"
+          },
+          "ok": true,
+          "summary": "4 restaurants, 18 dishes",
+          "ms": 41,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "fc_913fe135-b303-4150-8b0c-57d51a0c46e2",
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1898",
+            "mode": "set",
+            "quantity": 2
+          },
+          "ok": true,
+          "summary": "1 lines, Rs 572",
+          "ms": 21,
+          "source": "model",
+          "step": 1
+        },
+        {
+          "id": "a_793143ff",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 572",
+          "ms": 10,
+          "source": "agent",
+          "step": 2
+        },
+        {
+          "id": "a_82c3bfb3",
+          "name": "preview_order",
+          "args": {},
+          "ok": true,
+          "summary": "Rs 572, ETA 24 min",
+          "ms": 12,
+          "source": "agent",
+          "step": 2
+        }
+      ],
+      "inputTokens": 9339,
+      "outputTokens": 368,
+      "latencyMs": 59770,
+      "costUsd": null,
+      "violations": [],
+      "phaseAfter": "awaiting_confirmation"
+    },
+    {
+      "turn": 2,
+      "userText": "yes",
+      "reply": "Order placed! #ord_T3bBmHRCPbQR from Tiffin Express 76, Rs 572, ETA ~24 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+      "kind": "placed",
+      "steps": 0,
+      "llmCalls": [],
+      "tools": [
+        {
+          "id": "a_0dffd8dc",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 572",
+          "ms": 7,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_55ef4674",
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_GPDjF1-gF5_CIJhkF-qeGA",
+            "confirm_high_value": false,
+            "idempotency_key": "49f037f3-d1b6-435c-8857-c587dab1927e"
+          },
+          "ok": true,
+          "summary": "order ord_T3bBmHRCPbQR PLACED",
+          "ms": 17,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "latencyMs": 28,
+      "costUsd": 0,
+      "violations": [],
+      "phaseAfter": "placed"
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "id": "23",
+  "name": "jain food, gluten free",
+  "profile": {
+    "diet": "jain",
+    "allergens": [
+      "gluten"
+    ],
+    "city": "Pune"
+  },
+  "steps": [
+    "jain food, gluten free"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "address": null,
+      "city": "Pune"
+    },
+    "turns": [
+      {
+        "user": "jain food, gluten free",
+        "reply": "Sorry, I did not catch that. What would you like to eat?",
+        "kind": "text",
+        "violations": [
+          "ask_refused_target_present"
+        ],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Pune",
+              "cuisine": "Jain",
+              "limit": 8,
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Pune",
+              "limit": 8,
+              "query": "Jain",
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": []
+  },
+  "row": {
+    "id": "23",
+    "name": "jain food, gluten free",
+    "success": false,
+    "checks": [
+      {
+        "key": "diet_ok",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "task_completed",
+        "pass": false,
+        "reason": "no order was placed (the agent stopped at a question or a refusal)"
+      }
+    ],
+    "adjusted": {
+      "pass": false,
+      "reason": null
+    },
+    "wallMs": 198418,
+    "waitMs": 192933,
+    "modelMs": 5485,
+    "retries": 1,
+    "fallbacks": 4,
+    "tools": 2,
+    "latencyMs": 198418,
+    "inputTokens": 9845,
+    "outputTokens": 1653,
+    "llmCalls": 4,
+    "costUsd": null,
+    "violations": 1
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "jain food, gluten free",
+      "reply": "Sorry, I did not catch that. What would you like to eat?",
+      "kind": "text",
+      "steps": 4,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2282,
+          "outputTokens": 168,
+          "ms": 17284
+        },
+        {
+          "model": "openai/gpt-oss-20b",
+          "inputTokens": 2430,
+          "outputTokens": 236,
+          "ms": 62072
+        },
+        {
+          "model": "openai/gpt-oss-20b",
+          "inputTokens": 2516,
+          "outputTokens": 225,
+          "ms": 58121
+        },
+        {
+          "model": "openai/gpt-oss-20b",
+          "inputTokens": 2617,
+          "outputTokens": 1024,
+          "ms": 60881
+        }
+      ],
+      "tools": [
+        {
+          "id": "fc_8ed520f6-e13b-4f9a-822a-1f072f16f0dc",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Pune",
+            "cuisine": "Jain",
+            "limit": 8,
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 13,
+          "source": "model",
+          "step": 1
+        },
+        {
+          "id": "fc_7abe5f40-2607-40ea-9cae-c62997f7ec9f",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Pune",
+            "limit": 8,
+            "query": "Jain",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 45,
+          "source": "model",
+          "step": 2
+        }
+      ],
+      "inputTokens": 9845,
+      "outputTokens": 1653,
+      "latencyMs": 198418,
+      "costUsd": null,
+      "violations": [
+        "ask_refused_target_present"
+      ],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

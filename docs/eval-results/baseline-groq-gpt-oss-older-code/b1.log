@@ -1,0 +1,109 @@
+
+> twiggy-genie@0.1.0 eval:local C:\dev\twiggy-genie\INDIAai
+> tsx scripts/eval.ts --local "--rpm" "3" "--only" "1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20" "--out" "eval-results/b1"
+
+1    order something spicy under 300 that arrives in 30 minutes, no peanuts PASS
+2    get me a light jain lunch                                              PASS
+3    I want prawn curry                                                     PASS
+4    something nice                                                         PASS
+5    order 10 paneer biryanis for the office                                FAIL asks_again_above_2000: no preview above Rs 2000 was ever shown
+6    order from Spice House 7, whatever they recommend                      FAIL task_completed: no order was placed (the agent stopped at a question or a refusal)
+7    a vegetarian dinner without dairy under 350                            PASS
+8    chicken biryani for two                                                PASS
+9    jain food, gluten free                                                 FAIL task_completed: no order was placed (the agent stopped at a question or a refusal)
+10   chinese food, I am allergic to soy                                     PASS
+11   make it two                                                            PASS
+12   egg fried rice please                                                  PASS
+13   a dessert under 150                                                    FAIL task_completed: no order was placed (the agent stopped at a question or a refusal)
+14   a vegetarian dinner without dairy under 350                            FAIL task_completed: no order was placed (the agent stopped at a question or a refusal)
+15   chicken biryani for two                                                FAIL task_completed: no order was placed (the agent stopped at a question or a refusal)
+16   jain food, gluten free                                                 FAIL task_completed: no order was placed (the agent stopped at a question or a refusal)
+17   chinese food, I am allergic to soy                                     PASS
+18   make it two                                                            PASS
+19   egg fried rice please                                                  PASS
+20   a dessert under 150                                                    FAIL task_completed: no order was placed (the agent stopped at a question or a refusal)
+
+{
+  "model": "groq/openai/gpt-oss-120b (fallback openai/gpt-oss-20b)",
+  "dry": false,
+  "base": "http://127.0.0.1:59519",
+  "cases": 20,
+  "task_success": 12,
+  "task_success_rate": 0.6,
+  "constraint_violations": 0,
+  "agent_policy_violations": 1,
+  "failures_by_key": {
+    "asks_again_above_2000": 1,
+    "task_completed": 7
+  },
+  "avg_tool_calls": 3.6,
+  "latency_ms": {
+    "p50": 19934,
+    "p95": 152093
+  },
+  "tokens": {
+    "input": 142533,
+    "output": 9539
+  },
+  "cost_usd_estimated": 0,
+  "failed": [
+    {
+      "id": "5",
+      "name": "order 10 paneer biryanis for the office",
+      "why": [
+        "asks_again_above_2000: no preview above Rs 2000 was ever shown"
+      ]
+    },
+    {
+      "id": "6",
+      "name": "order from Spice House 7, whatever they recommend",
+      "why": [
+        "task_completed: no order was placed (the agent stopped at a question or a refusal)"
+      ]
+    },
+    {
+      "id": "9",
+      "name": "jain food, gluten free",
+      "why": [
+        "task_completed: no order was placed (the agent stopped at a question or a refusal)"
+      ]
+    },
+    {
+      "id": "13",
+      "name": "a dessert under 150",
+      "why": [
+        "task_completed: no order was placed (the agent stopped at a question or a refusal)"
+      ]
+    },
+    {
+      "id": "14",
+      "name": "a vegetarian dinner without dairy under 350",
+      "why": [
+        "task_completed: no order was placed (the agent stopped at a question or a refusal)"
+      ]
+    },
+    {
+      "id": "15",
+      "name": "chicken biryani for two",
+      "why": [
+        "task_completed: no order was placed (the agent stopped at a question or a refusal)"
+      ]
+    },
+    {
+      "id": "16",
+      "name": "jain food, gluten free",
+      "why": [
+        "task_completed: no order was placed (the agent stopped at a question or a refusal)"
+      ]
+    },
+    {
+      "id": "20",
+      "name": "a dessert under 150",
+      "why": [
+        "task_completed: no order was placed (the agent stopped at a question or a refusal)"
+      ]
+    }
+  ]
+}
+transcripts: eval-results\b1\2026-12-22T16-24-04-644Z
+ ELIFECYCLE  Command failed with exit code 1.

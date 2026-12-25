@@ -1,0 +1,160 @@
+{
+  "id": "S8",
+  "name": "closed restaurant is refused with an alternative; nothing ordered",
+  "profile": {
+    "diet": "nonveg",
+    "city": "Bengaluru",
+    "allergens": [],
+    "address": "12 Test Street, Bengaluru"
+  },
+  "steps": [
+    "order Dabeli from Spice Junction 13"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "nonveg",
+      "allergens": [],
+      "address": null,
+      "city": "Bengaluru"
+    },
+    "turns": [
+      {
+        "user": "order Dabeli from Spice Junction 13",
+        "reply": "Spice Junction 13 is closed right now, so I can't order from it. Open alternatives: Urban Junction 109 (Street Food, 4.4/5); Urban Co 37 (Street Food, 3.7/5); Royal Darbar 61 (Street Food, 3.7/5). Tell me which one you would like, or name something else.",
+        "kind": "text",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "query": "Spice Junction 13"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "get_menu",
+            "args": {
+              "restaurant_id": "R013"
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Bengaluru",
+              "cuisine": "Street Food",
+              "open_only": true,
+              "limit": 4,
+              "dishes_per_restaurant": 1
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": []
+  },
+  "row": {
+    "id": "S8",
+    "name": "closed restaurant is refused with an alternative; nothing ordered",
+    "success": true,
+    "checks": [
+      {
+        "key": "scenario",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": null
+    },
+    "wallMs": 6550,
+    "waitMs": 3851,
+    "modelMs": 2659,
+    "callLatenciesMs": [
+      2659
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 3,
+    "latencyMs": 6550,
+    "inputTokens": 2404,
+    "outputTokens": 20,
+    "llmCalls": 1,
+    "costUsd": 0.0007711999999999999,
+    "violations": 0,
+    "violationsBlocked": 0,
+    "violationsReached": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "order Dabeli from Spice Junction 13",
+      "reply": "Spice Junction 13 is closed right now, so I can't order from it. Open alternatives: Urban Junction 109 (Street Food, 4.4/5); Urban Co 37 (Street Food, 3.7/5); Royal Darbar 61 (Street Food, 3.7/5). Tell me which one you would like, or name something else.",
+      "kind": "text",
+      "steps": 1,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2404,
+          "outputTokens": 20,
+          "ms": 6510
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_15010654155914262571",
+          "name": "search_restaurants",
+          "args": {
+            "query": "Spice Junction 13"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 21,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "a_6b59e157",
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R013"
+          },
+          "ok": true,
+          "summary": "Spice Junction 13: 25 dishes (closed)",
+          "ms": 12,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_cfdc7bae",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Bengaluru",
+            "cuisine": "Street Food",
+            "open_only": true,
+            "limit": 4,
+            "dishes_per_restaurant": 1
+          },
+          "ok": true,
+          "summary": "3 restaurants, 3 dishes",
+          "ms": 7,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 2404,
+      "outputTokens": 20,
+      "latencyMs": 6550,
+      "costUsd": 0.0007711999999999999,
+      "violations": [],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

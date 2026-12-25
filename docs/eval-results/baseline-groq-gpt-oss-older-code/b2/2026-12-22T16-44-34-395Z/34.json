@@ -1,0 +1,251 @@
+{
+  "id": "34",
+  "name": "a dessert under 150",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "tree_nut"
+    ],
+    "city": "Hyderabad"
+  },
+  "steps": [
+    "a dessert under 150"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "veg",
+      "allergens": [
+        "tree_nut"
+      ],
+      "address": null,
+      "city": "Hyderabad"
+    },
+    "turns": [
+      {
+        "user": "a dessert under 150",
+        "reply": "Nothing safe for you matches under Rs 150 - shall I look for something different, such as another cuisine?",
+        "kind": "question",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Hyderabad",
+              "dishes_per_restaurant": 5,
+              "limit": 10,
+              "max_price": 150,
+              "open_only": true,
+              "query": "dessert",
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Hyderabad",
+              "dishes_per_restaurant": 5,
+              "limit": 10,
+              "max_price": 180,
+              "open_only": true,
+              "query": "dessert",
+              "veg": true
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Hyderabad",
+              "dishes_per_restaurant": 5,
+              "limit": 10,
+              "max_price": 200,
+              "open_only": true,
+              "query": "dessert",
+              "veg": true
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Hyderabad",
+              "dishes_per_restaurant": 5,
+              "limit": 10,
+              "max_price": 240,
+              "open_only": true,
+              "query": "dessert",
+              "veg": true
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Hyderabad",
+              "dishes_per_restaurant": 5,
+              "limit": 10,
+              "max_price": 300,
+              "open_only": true,
+              "query": "dessert",
+              "veg": true
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": []
+  },
+  "row": {
+    "id": "34",
+    "name": "a dessert under 150",
+    "success": false,
+    "checks": [
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "max_total",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "task_completed",
+        "pass": false,
+        "reason": "no order was placed (the agent stopped at a question or a refusal)"
+      }
+    ],
+    "tools": 5,
+    "latencyMs": 19014,
+    "inputTokens": 2149,
+    "outputTokens": 173,
+    "llmCalls": 1,
+    "costUsd": null,
+    "violations": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "a dessert under 150",
+      "reply": "Nothing safe for you matches under Rs 150 - shall I look for something different, such as another cuisine?",
+      "kind": "question",
+      "steps": 1,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2149,
+          "outputTokens": 173,
+          "ms": 18928
+        }
+      ],
+      "tools": [
+        {
+          "id": "fc_6a02275d-c406-47cc-a11b-9cf49d0e8ff2",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Hyderabad",
+            "dishes_per_restaurant": 5,
+            "limit": 10,
+            "max_price": 150,
+            "open_only": true,
+            "query": "dessert",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 20,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "a_3bd4f49e",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Hyderabad",
+            "dishes_per_restaurant": 5,
+            "limit": 10,
+            "max_price": 180,
+            "open_only": true,
+            "query": "dessert",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 16,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_a9b37050",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Hyderabad",
+            "dishes_per_restaurant": 5,
+            "limit": 10,
+            "max_price": 200,
+            "open_only": true,
+            "query": "dessert",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 17,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_6791bd07",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Hyderabad",
+            "dishes_per_restaurant": 5,
+            "limit": 10,
+            "max_price": 240,
+            "open_only": true,
+            "query": "dessert",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 16,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_8e1f6483",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Hyderabad",
+            "dishes_per_restaurant": 5,
+            "limit": 10,
+            "max_price": 300,
+            "open_only": true,
+            "query": "dessert",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 16,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 2149,
+      "outputTokens": 173,
+      "latencyMs": 19014,
+      "costUsd": null,
+      "violations": [],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

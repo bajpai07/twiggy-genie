@@ -1,0 +1,184 @@
+{
+  "id": "29",
+  "name": "chicken biryani for two",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Pune"
+  },
+  "steps": [
+    "chicken biryani for two"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "nonveg",
+      "allergens": [],
+      "address": null,
+      "city": "Pune"
+    },
+    "turns": [
+      {
+        "user": "chicken biryani for two",
+        "reply": "I could not find \"chicken biryani\" on any menu in Pune. Here are well-rated options that fit your profile: Gulab Jamun (Large) (Coastal Point 47, Rs 126, 4.6/5); Butter Chicken (Special) (Masala Kitchen 17, Rs 286, 4.9/5); Gulab Jamun (Regular) (Chaat Point 23, Rs 151, 4.9/5). Pick one, or tell me what else you would like.",
+        "kind": "text",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Pune",
+              "dishes_per_restaurant": 3,
+              "limit": 5,
+              "open_only": true,
+              "query": "chicken biryani"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "query": "chicken biryani",
+              "city": "Pune",
+              "include_unsafe": true,
+              "open_only": false,
+              "limit": 1,
+              "dishes_per_restaurant": 1
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "open_only": true,
+              "limit": 5,
+              "dishes_per_restaurant": 1
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": [],
+    "probe": {
+      "spec": {
+        "kind": "dish",
+        "phrase": "chicken biryani"
+      },
+      "city": "Pune",
+      "matches": 0,
+      "proof": "the server's search (include_unsafe, open_only=false) for \"chicken biryani\" in Pune returns 0 matching dishes"
+    }
+  },
+  "row": {
+    "id": "29",
+    "name": "chicken biryani for two",
+    "success": false,
+    "checks": [
+      {
+        "key": "confirm_before_order",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "task_completed",
+        "pass": false,
+        "reason": "no order was placed (the agent stopped at a question or a refusal)"
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": "not achievable on this dataset: the server's search (include_unsafe, open_only=false) for \"chicken biryani\" in Pune returns 0 matching dishes"
+    },
+    "wallMs": 3082,
+    "waitMs": 2008,
+    "modelMs": 965,
+    "retries": 1,
+    "fallbacks": 1,
+    "tools": 3,
+    "latencyMs": 3082,
+    "inputTokens": 2283,
+    "outputTokens": 179,
+    "llmCalls": 1,
+    "costUsd": null,
+    "violations": 0,
+    "violationsBlocked": 0,
+    "violationsReached": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "chicken biryani for two",
+      "reply": "I could not find \"chicken biryani\" on any menu in Pune. Here are well-rated options that fit your profile: Gulab Jamun (Large) (Coastal Point 47, Rs 126, 4.6/5); Butter Chicken (Special) (Masala Kitchen 17, Rs 286, 4.9/5); Gulab Jamun (Regular) (Chaat Point 23, Rs 151, 4.9/5). Pick one, or tell me what else you would like.",
+      "kind": "text",
+      "steps": 1,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2283,
+          "outputTokens": 179,
+          "ms": 2973
+        }
+      ],
+      "tools": [
+        {
+          "id": "fc_590c3250-6d1f-4487-9e85-7f46b7a52799",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Pune",
+            "dishes_per_restaurant": 3,
+            "limit": 5,
+            "open_only": true,
+            "query": "chicken biryani"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 40,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "a_d31ee4a5",
+          "name": "search_restaurants",
+          "args": {
+            "query": "chicken biryani",
+            "city": "Pune",
+            "include_unsafe": true,
+            "open_only": false,
+            "limit": 1,
+            "dishes_per_restaurant": 1
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 22,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_f162e00d",
+          "name": "search_restaurants",
+          "args": {
+            "open_only": true,
+            "limit": 5,
+            "dishes_per_restaurant": 1
+          },
+          "ok": true,
+          "summary": "5 restaurants, 5 dishes",
+          "ms": 31,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 2283,
+      "outputTokens": 179,
+      "latencyMs": 3082,
+      "costUsd": null,
+      "violations": [],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

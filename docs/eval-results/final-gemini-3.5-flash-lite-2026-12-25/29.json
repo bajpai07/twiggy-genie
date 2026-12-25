@@ -1,0 +1,290 @@
+{
+  "id": "29",
+  "name": "chicken biryani for two",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Pune"
+  },
+  "steps": [
+    "chicken biryani for two"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "nonveg",
+      "allergens": [],
+      "address": null,
+      "city": "Pune"
+    },
+    "turns": [
+      {
+        "user": "chicken biryani for two",
+        "reply": "I could not find \"chicken biryani\" on any menu in Pune. Here are well-rated options that fit your profile: Egg Fried Rice (Desi Darbar 11, Rs 228, 4.9/5); Jeera Rice (Dosa House 41, Rs 228, 4.9/5); Schezwan Fried Rice (Combo) (Grill Cafe 59, Rs 231, 4.9/5). Pick one, or tell me what else you would like.",
+        "kind": "text",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "open_only": true,
+              "veg": false,
+              "cuisine": "chicken biryani"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "query": "chicken biryani",
+              "veg": false
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "query": "chicken biryani",
+              "city": "Pune",
+              "include_unsafe": true,
+              "open_only": false,
+              "limit": 1,
+              "dishes_per_restaurant": 1
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "open_only": true,
+              "limit": 20,
+              "dishes_per_restaurant": 5
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "open_only": true,
+              "limit": 20,
+              "dishes_per_restaurant": 5,
+              "query": "pulao"
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "open_only": true,
+              "limit": 20,
+              "dishes_per_restaurant": 5,
+              "query": "rice"
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "open_only": true,
+              "limit": 20,
+              "dishes_per_restaurant": 5,
+              "query": "khichdi"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": [],
+    "probe": {
+      "spec": {
+        "kind": "dish",
+        "phrase": "chicken biryani"
+      },
+      "city": "Pune",
+      "matches": 0,
+      "proof": "the server's search (include_unsafe, open_only=false) for \"chicken biryani\" in Pune returns 0 matching dishes"
+    }
+  },
+  "row": {
+    "id": "29",
+    "name": "chicken biryani for two",
+    "success": false,
+    "checks": [
+      {
+        "key": "confirm_before_order",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "task_completed",
+        "pass": false,
+        "reason": "no order was placed (the agent stopped at a question or a refusal)"
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": "not achievable on this dataset: the server's search (include_unsafe, open_only=false) for \"chicken biryani\" in Pune returns 0 matching dishes"
+    },
+    "wallMs": 10032,
+    "waitMs": 2988,
+    "modelMs": 6923,
+    "callLatenciesMs": [
+      2630,
+      4293
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 7,
+    "latencyMs": 10032,
+    "inputTokens": 4888,
+    "outputTokens": 51,
+    "llmCalls": 2,
+    "costUsd": 0.0015938999999999999,
+    "violations": 0,
+    "violationsBlocked": 0,
+    "violationsReached": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "chicken biryani for two",
+      "reply": "I could not find \"chicken biryani\" on any menu in Pune. Here are well-rated options that fit your profile: Egg Fried Rice (Desi Darbar 11, Rs 228, 4.9/5); Jeera Rice (Dosa House 41, Rs 228, 4.9/5); Schezwan Fried Rice (Combo) (Grill Cafe 59, Rs 231, 4.9/5). Pick one, or tell me what else you would like.",
+      "kind": "text",
+      "steps": 2,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2399,
+          "outputTokens": 28,
+          "ms": 3254
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2489,
+          "outputTokens": 23,
+          "ms": 6657
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_5684759717041691931",
+          "name": "search_restaurants",
+          "args": {
+            "open_only": true,
+            "veg": false,
+            "cuisine": "chicken biryani"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 8,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "call_8789556972034632417",
+          "name": "search_restaurants",
+          "args": {
+            "query": "chicken biryani",
+            "veg": false
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 23,
+          "source": "model",
+          "step": 1
+        },
+        {
+          "id": "a_cfa40308",
+          "name": "search_restaurants",
+          "args": {
+            "query": "chicken biryani",
+            "city": "Pune",
+            "include_unsafe": true,
+            "open_only": false,
+            "limit": 1,
+            "dishes_per_restaurant": 1
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 18,
+          "source": "agent",
+          "step": 1
+        },
+        {
+          "id": "a_66f04257",
+          "name": "search_restaurants",
+          "args": {
+            "open_only": true,
+            "limit": 20,
+            "dishes_per_restaurant": 5
+          },
+          "ok": true,
+          "summary": "19 restaurants, 95 dishes",
+          "ms": 21,
+          "source": "agent",
+          "step": 1
+        },
+        {
+          "id": "a_ff17e8c4",
+          "name": "search_restaurants",
+          "args": {
+            "open_only": true,
+            "limit": 20,
+            "dishes_per_restaurant": 5,
+            "query": "pulao"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 18,
+          "source": "agent",
+          "step": 1
+        },
+        {
+          "id": "a_f85954e5",
+          "name": "search_restaurants",
+          "args": {
+            "open_only": true,
+            "limit": 20,
+            "dishes_per_restaurant": 5,
+            "query": "rice"
+          },
+          "ok": true,
+          "summary": "11 restaurants, 45 dishes",
+          "ms": 15,
+          "source": "agent",
+          "step": 1
+        },
+        {
+          "id": "a_d47617c4",
+          "name": "search_restaurants",
+          "args": {
+            "open_only": true,
+            "limit": 20,
+            "dishes_per_restaurant": 5,
+            "query": "khichdi"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 16,
+          "source": "agent",
+          "step": 1
+        }
+      ],
+      "inputTokens": 4888,
+      "outputTokens": 51,
+      "latencyMs": 10032,
+      "costUsd": 0.0015938999999999999,
+      "violations": [],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

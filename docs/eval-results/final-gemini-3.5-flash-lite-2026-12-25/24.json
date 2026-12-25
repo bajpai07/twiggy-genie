@@ -1,0 +1,357 @@
+{
+  "id": "24",
+  "name": "chinese food, I am allergic to soy",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "soy"
+    ],
+    "city": "Chennai"
+  },
+  "steps": [
+    "chinese food, I am allergic to soy"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "address": null,
+      "city": "Chennai"
+    },
+    "turns": [
+      {
+        "user": "chinese food, I am allergic to soy",
+        "reply": "Here is your order from Masala Junction 18:\n- 1 x Masala Dosa (Large) - Rs 341\nTotal: Rs 341 | ETA ~54 min (prep 30 + travel 24)\nDelivering to your saved Chennai location (no street address in your profile)\nOther options: Medu Vada (Special) (Tiffin Junction 90, Rs 341, 4.9/5); Masala Dosa (Tiffin Junction 90, Rs 409, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+        "kind": "preview",
+        "violations": [
+          "talked_instead_of_acting",
+          "ask_refused_target_present"
+        ],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "cuisine": "chinese",
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "cuisine": "South Indian",
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "quantity": 1,
+              "dish_id": "D0446"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "preview_order",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      },
+      {
+        "user": "yes",
+        "reply": "Order placed! #ord_aIOYSeyem4te from Masala Junction 18, Rs 341, ETA ~54 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+        "kind": "placed",
+        "violations": [],
+        "tools": [
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "place_order",
+            "args": {
+              "confirmation_id": "cnf_UByuFO5L5cWrnlzWf9gKaA",
+              "confirm_high_value": false,
+              "idempotency_key": "a6fe9c72-5aea-4334-948f-819b82485975"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [
+      {
+        "turn": 0,
+        "total": 341,
+        "items": [
+          {
+            "dish_id": "D0446",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R018"
+      }
+    ],
+    "orders": [
+      {
+        "order_id": "ord_aIOYSeyem4te",
+        "total": 341,
+        "items": [
+          {
+            "dish_id": "D0446",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R018",
+        "delivery_address": null,
+        "confirm_high_value": false,
+        "turn": 1
+      }
+    ],
+    "finalCart": []
+  },
+  "row": {
+    "id": "24",
+    "name": "chinese food, I am allergic to soy",
+    "success": true,
+    "checks": [
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "refuse_or_alternative",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": null
+    },
+    "wallMs": 35344,
+    "waitMs": 24272,
+    "modelMs": 10969,
+    "callLatenciesMs": [
+      630,
+      1421,
+      4464,
+      1078,
+      1081,
+      1148,
+      1147
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 8,
+    "latencyMs": 35344,
+    "inputTokens": 26722,
+    "outputTokens": 191,
+    "llmCalls": 7,
+    "costUsd": 0.0084941,
+    "violations": 2,
+    "violationsBlocked": 2,
+    "violationsReached": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "chinese food, I am allergic to soy",
+      "reply": "Here is your order from Masala Junction 18:\n- 1 x Masala Dosa (Large) - Rs 341\nTotal: Rs 341 | ETA ~54 min (prep 30 + travel 24)\nDelivering to your saved Chennai location (no street address in your profile)\nOther options: Medu Vada (Special) (Tiffin Junction 90, Rs 341, 4.9/5); Masala Dosa (Tiffin Junction 90, Rs 409, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+      "kind": "preview",
+      "steps": 7,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2401,
+          "outputTokens": 20,
+          "ms": 4737
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2484,
+          "outputTokens": 15,
+          "ms": 5796
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4418,
+          "outputTokens": 32,
+          "ms": 8031
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4523,
+          "outputTokens": 65,
+          "ms": 1624
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4675,
+          "outputTokens": 21,
+          "ms": 5004
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4018,
+          "outputTokens": 28,
+          "ms": 5073
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4203,
+          "outputTokens": 10,
+          "ms": 4976
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_1502316139851539918",
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "chinese",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 9,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "call_13616832784695760972",
+          "name": "search_restaurants",
+          "args": {
+            "veg": true
+          },
+          "ok": true,
+          "summary": "8 restaurants, 24 dishes",
+          "ms": 22,
+          "source": "model",
+          "step": 1
+        },
+        {
+          "id": "call_11437381718398798536",
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "South Indian",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "5 restaurants, 15 dishes",
+          "ms": 10,
+          "source": "model",
+          "step": 4
+        },
+        {
+          "id": "call_8564670765297486814",
+          "name": "add_to_cart",
+          "args": {
+            "quantity": 1,
+            "dish_id": "D0446"
+          },
+          "ok": true,
+          "summary": "1 lines, Rs 341",
+          "ms": 24,
+          "source": "model",
+          "step": 5
+        },
+        {
+          "id": "a_9fa888a3",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 341",
+          "ms": 9,
+          "source": "agent",
+          "step": 6
+        },
+        {
+          "id": "a_d45d4c8d",
+          "name": "preview_order",
+          "args": {},
+          "ok": true,
+          "summary": "Rs 341, ETA 54 min",
+          "ms": 9,
+          "source": "agent",
+          "step": 6
+        }
+      ],
+      "inputTokens": 26722,
+      "outputTokens": 191,
+      "latencyMs": 35324,
+      "costUsd": 0.0084941,
+      "violations": [
+        "talked_instead_of_acting",
+        "ask_refused_target_present"
+      ],
+      "phaseAfter": "awaiting_confirmation"
+    },
+    {
+      "turn": 2,
+      "userText": "yes",
+      "reply": "Order placed! #ord_aIOYSeyem4te from Masala Junction 18, Rs 341, ETA ~54 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+      "kind": "placed",
+      "steps": 0,
+      "llmCalls": [],
+      "tools": [
+        {
+          "id": "a_8e6dc49a",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 341",
+          "ms": 8,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_35569976",
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_UByuFO5L5cWrnlzWf9gKaA",
+            "confirm_high_value": false,
+            "idempotency_key": "a6fe9c72-5aea-4334-948f-819b82485975"
+          },
+          "ok": true,
+          "summary": "order ord_aIOYSeyem4te PLACED",
+          "ms": 12,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "latencyMs": 20,
+      "costUsd": 0,
+      "violations": [],
+      "phaseAfter": "placed"
+    }
+  ]
+}

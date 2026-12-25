@@ -1,0 +1,251 @@
+{
+  "id": "27",
+  "name": "a dessert under 150",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "tree_nut"
+    ],
+    "city": "Delhi"
+  },
+  "steps": [
+    "a dessert under 150"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "veg",
+      "allergens": [
+        "tree_nut"
+      ],
+      "address": null,
+      "city": "Delhi"
+    },
+    "turns": [
+      {
+        "user": "a dessert under 150",
+        "reply": "Nothing safe for you matches under Rs 150 - shall I look for something different, such as another cuisine?",
+        "kind": "question",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Delhi",
+              "limit": 10,
+              "max_price": 150,
+              "min_rating": 3,
+              "open_only": true,
+              "query": "dessert",
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Delhi",
+              "limit": 10,
+              "max_price": 180,
+              "min_rating": 3,
+              "open_only": true,
+              "query": "dessert",
+              "veg": true
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Delhi",
+              "limit": 10,
+              "max_price": 200,
+              "min_rating": 3,
+              "open_only": true,
+              "query": "dessert",
+              "veg": true
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Delhi",
+              "limit": 10,
+              "max_price": 240,
+              "min_rating": 3,
+              "open_only": true,
+              "query": "dessert",
+              "veg": true
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Delhi",
+              "limit": 10,
+              "max_price": 300,
+              "min_rating": 3,
+              "open_only": true,
+              "query": "dessert",
+              "veg": true
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": []
+  },
+  "row": {
+    "id": "27",
+    "name": "a dessert under 150",
+    "success": false,
+    "checks": [
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "max_total",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "task_completed",
+        "pass": false,
+        "reason": "no order was placed (the agent stopped at a question or a refusal)"
+      }
+    ],
+    "tools": 5,
+    "latencyMs": 19756,
+    "inputTokens": 2149,
+    "outputTokens": 186,
+    "llmCalls": 1,
+    "costUsd": null,
+    "violations": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "a dessert under 150",
+      "reply": "Nothing safe for you matches under Rs 150 - shall I look for something different, such as another cuisine?",
+      "kind": "question",
+      "steps": 1,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2149,
+          "outputTokens": 186,
+          "ms": 19659
+        }
+      ],
+      "tools": [
+        {
+          "id": "fc_860103d8-4117-4179-acd6-0566fff47c03",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Delhi",
+            "limit": 10,
+            "max_price": 150,
+            "min_rating": 3,
+            "open_only": true,
+            "query": "dessert",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 25,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "a_15068c67",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Delhi",
+            "limit": 10,
+            "max_price": 180,
+            "min_rating": 3,
+            "open_only": true,
+            "query": "dessert",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 20,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_43ed9dfe",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Delhi",
+            "limit": 10,
+            "max_price": 200,
+            "min_rating": 3,
+            "open_only": true,
+            "query": "dessert",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 18,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_1abb76f4",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Delhi",
+            "limit": 10,
+            "max_price": 240,
+            "min_rating": 3,
+            "open_only": true,
+            "query": "dessert",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 17,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_179106a6",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Delhi",
+            "limit": 10,
+            "max_price": 300,
+            "min_rating": 3,
+            "open_only": true,
+            "query": "dessert",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 15,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 2149,
+      "outputTokens": 186,
+      "latencyMs": 19756,
+      "costUsd": null,
+      "violations": [],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

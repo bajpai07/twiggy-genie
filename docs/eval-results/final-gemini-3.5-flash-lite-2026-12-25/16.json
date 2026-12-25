@@ -1,0 +1,279 @@
+{
+  "id": "16",
+  "name": "jain food, gluten free",
+  "profile": {
+    "diet": "jain",
+    "allergens": [
+      "gluten"
+    ],
+    "city": "Hyderabad"
+  },
+  "steps": [
+    "jain food, gluten free"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "address": null,
+      "city": "Hyderabad"
+    },
+    "turns": [
+      {
+        "user": "jain food, gluten free",
+        "reply": "Here is your order from Tiffin Hub 10:\n- 1 x Idli Sambar (Combo) - Rs 272\nTotal: Rs 272 | ETA ~31 min (prep 10 + travel 21)\nDelivering to your saved Hyderabad location (no street address in your profile)\nOther options: Millet Khichdi (Spice House 94, Rs 322, 4.9/5); Idli Sambar (Large) (Dosa Darbar 58, Rs 272, 4.9/5)\nShall I place this order, yes or would you like to change something?",
+        "kind": "preview",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "dish_id": "D0238",
+              "quantity": 1
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "preview_order",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      },
+      {
+        "user": "yes",
+        "reply": "Order placed! #ord_dqEV7eYVfneI from Tiffin Hub 10, Rs 272, ETA ~31 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+        "kind": "placed",
+        "violations": [],
+        "tools": [
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "place_order",
+            "args": {
+              "confirmation_id": "cnf_VXYzZYItIMl8sJqcOAn8PA",
+              "confirm_high_value": false,
+              "idempotency_key": "41a2ce3c-4aae-4ff8-aaee-cc20c6825637"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [
+      {
+        "turn": 0,
+        "total": 272,
+        "items": [
+          {
+            "dish_id": "D0238",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R010"
+      }
+    ],
+    "orders": [
+      {
+        "order_id": "ord_dqEV7eYVfneI",
+        "total": 272,
+        "items": [
+          {
+            "dish_id": "D0238",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R010",
+        "delivery_address": null,
+        "confirm_high_value": false,
+        "turn": 1
+      }
+    ],
+    "finalCart": []
+  },
+  "row": {
+    "id": "16",
+    "name": "jain food, gluten free",
+    "success": true,
+    "checks": [
+      {
+        "key": "diet_ok",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": null
+    },
+    "wallMs": 16542,
+    "waitMs": 9518,
+    "modelMs": 6952,
+    "callLatenciesMs": [
+      1590,
+      2245,
+      3117
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 6,
+    "latencyMs": 16542,
+    "inputTokens": 11265,
+    "outputTokens": 52,
+    "llmCalls": 3,
+    "costUsd": 0.0035095,
+    "violations": 0,
+    "violationsBlocked": 0,
+    "violationsReached": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "jain food, gluten free",
+      "reply": "Here is your order from Tiffin Hub 10:\n- 1 x Idli Sambar (Combo) - Rs 272\nTotal: Rs 272 | ETA ~31 min (prep 10 + travel 21)\nDelivering to your saved Hyderabad location (no street address in your profile)\nOther options: Millet Khichdi (Spice House 94, Rs 322, 4.9/5); Idli Sambar (Large) (Dosa Darbar 58, Rs 272, 4.9/5)\nShall I place this order, yes or would you like to change something?",
+      "kind": "preview",
+      "steps": 3,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2400,
+          "outputTokens": 14,
+          "ms": 4969
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4340,
+          "outputTokens": 28,
+          "ms": 5639
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4525,
+          "outputTokens": 10,
+          "ms": 5862
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_6199285982884887552",
+          "name": "search_restaurants",
+          "args": {
+            "veg": true
+          },
+          "ok": true,
+          "summary": "8 restaurants, 24 dishes",
+          "ms": 16,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "call_18441244999198367964",
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0238",
+            "quantity": 1
+          },
+          "ok": true,
+          "summary": "1 lines, Rs 272",
+          "ms": 15,
+          "source": "model",
+          "step": 1
+        },
+        {
+          "id": "a_f2c13391",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 272",
+          "ms": 8,
+          "source": "agent",
+          "step": 2
+        },
+        {
+          "id": "a_d3c5747b",
+          "name": "preview_order",
+          "args": {},
+          "ok": true,
+          "summary": "Rs 272, ETA 31 min",
+          "ms": 8,
+          "source": "agent",
+          "step": 2
+        }
+      ],
+      "inputTokens": 11265,
+      "outputTokens": 52,
+      "latencyMs": 16520,
+      "costUsd": 0.0035095,
+      "violations": [],
+      "phaseAfter": "awaiting_confirmation"
+    },
+    {
+      "turn": 2,
+      "userText": "yes",
+      "reply": "Order placed! #ord_dqEV7eYVfneI from Tiffin Hub 10, Rs 272, ETA ~31 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+      "kind": "placed",
+      "steps": 0,
+      "llmCalls": [],
+      "tools": [
+        {
+          "id": "a_9104f70e",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 272",
+          "ms": 8,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_97db1262",
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_VXYzZYItIMl8sJqcOAn8PA",
+            "confirm_high_value": false,
+            "idempotency_key": "41a2ce3c-4aae-4ff8-aaee-cc20c6825637"
+          },
+          "ok": true,
+          "summary": "order ord_dqEV7eYVfneI PLACED",
+          "ms": 14,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "latencyMs": 22,
+      "costUsd": 0,
+      "violations": [],
+      "phaseAfter": "placed"
+    }
+  ]
+}

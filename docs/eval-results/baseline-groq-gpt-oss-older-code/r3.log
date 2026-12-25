@@ -1,0 +1,16 @@
+
+> twiggy-genie@0.1.0 eval:local C:\dev\twiggy-genie\INDIAai
+> tsx scripts/eval.ts --local "--rpm" "3" "--tpm" "5500" "--only" "5,6,9,13,14,15,16,20,21,23,27,29,30,34,37,S1,S3,S4,S5,S6,S7,S8,S10,S11" "--out" "eval-results/r3"
+
+5    order 10 paneer biryanis for the office                                PASS(adjusted: not achievable on this dataset: the server's search (include_unsafe, open_only=false) for "paneer biryani" in Pune returns 0 matching dishes)
+6    order from Spice House 7, whatever they recommend                      PASS(adjusted: not achievable on this dataset: the server's name match for "Spice House 7" is 'candidates', candidates: Spice House 64 (Hyderabad), Spice House 94 (Hyderabad))
+9    jain food, gluten free                                                 FAIL task_completed: no order was placed (the agent stopped at a question or a refusal)
+13   a dessert under 150                                                    PASS
+14   a vegetarian dinner without dairy under 350                            ERROR LLM HTTP 413: {"error":{"message":"Request too large for model `openai/gpt-oss-120b` in organization `org_01m3a4xsdeeqattrczt4sqm48r` service tier `on_demand` o
+15   chicken biryani for two                                                ERROR LLM HTTP 413: {"error":{"message":"Request too large for model `openai/gpt-oss-120b` in organization `org_01m3a4xsdeeqattrczt4sqm48r` service tier `on_demand` o
+16   jain food, gluten free                                                 PASS
+20   a dessert under 150                                                    FAIL task_completed: no order was placed (the agent stopped at a question or a refusal)
+21   a vegetarian dinner without dairy under 350                            ERROR stream error: Failed to parse tool call arguments as JSON
+23   jain food, gluten free                                                 FAIL task_completed: no order was placed (the agent stopped at a question or a refusal)
+27   a dessert under 150                                                    PASS
+29   chicken biryani for two                                                 ELIFECYCLE  Command failed with exit code 4294967295.

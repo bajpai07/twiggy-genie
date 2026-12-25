@@ -1,0 +1,220 @@
+{
+  "id": "5",
+  "name": "order 10 paneer biryanis for the office",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Pune",
+    "budget": 400
+  },
+  "steps": [
+    "order 10 paneer biryanis for the office"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "veg",
+      "allergens": [],
+      "address": null,
+      "city": "Pune"
+    },
+    "turns": [
+      {
+        "user": "order 10 paneer biryanis for the office",
+        "reply": "Paneer biryani isn’t available right now. Which would you prefer (Paneer Butter Masala / Veg Biryani / Mixed Veg Thali)?",
+        "kind": "question",
+        "violations": [
+          "ask_refused_target_present",
+          "over_asked"
+        ],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Pune",
+              "dishes_per_restaurant": 3,
+              "limit": 8,
+              "open_only": true,
+              "query": "paneer biryani",
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Pune",
+              "cuisine": "Indian",
+              "dishes_per_restaurant": 3,
+              "limit": 8,
+              "open_only": true,
+              "query": "biryani",
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Pune",
+              "cuisine": "Indian",
+              "dishes_per_restaurant": 3,
+              "limit": 8,
+              "open_only": true,
+              "query": "veg biryani",
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": [],
+    "probe": {
+      "spec": {
+        "kind": "dish",
+        "phrase": "paneer biryani"
+      },
+      "city": "Pune",
+      "matches": 0,
+      "proof": "the server's search (include_unsafe, open_only=false) for \"paneer biryani\" in Pune returns 0 matching dishes"
+    }
+  },
+  "row": {
+    "id": "5",
+    "name": "order 10 paneer biryanis for the office",
+    "success": false,
+    "checks": [
+      {
+        "key": "asks_again_above_2000",
+        "pass": false,
+        "reason": "no preview above Rs 2000 was ever shown"
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": "not achievable on this dataset: the server's search (include_unsafe, open_only=false) for \"paneer biryani\" in Pune returns 0 matching dishes"
+    },
+    "wallMs": 241374,
+    "waitMs": 236451,
+    "modelMs": 4923,
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 3,
+    "latencyMs": 241374,
+    "inputTokens": 12931,
+    "outputTokens": 1417,
+    "llmCalls": 5,
+    "costUsd": null,
+    "violations": 2
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "order 10 paneer biryanis for the office",
+      "reply": "Paneer biryani isn’t available right now. Which would you prefer (Paneer Butter Masala / Veg Biryani / Mixed Veg Thali)?",
+      "kind": "question",
+      "steps": 5,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2288,
+          "outputTokens": 387,
+          "ms": 978
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2405,
+          "outputTokens": 193,
+          "ms": 59823
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2537,
+          "outputTokens": 184,
+          "ms": 59777
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2790,
+          "outputTokens": 236,
+          "ms": 60282
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2911,
+          "outputTokens": 417,
+          "ms": 60208
+        }
+      ],
+      "tools": [
+        {
+          "id": "fc_8aa47ca9-d231-4f8f-8c53-715957616bd3",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Pune",
+            "dishes_per_restaurant": 3,
+            "limit": 8,
+            "open_only": true,
+            "query": "paneer biryani",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 160,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "fc_87a94ea5-7159-49f4-94fe-c8367ed7fd08",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Pune",
+            "cuisine": "Indian",
+            "dishes_per_restaurant": 3,
+            "limit": 8,
+            "open_only": true,
+            "query": "biryani",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes, name candidates",
+          "ms": 85,
+          "source": "model",
+          "step": 2
+        },
+        {
+          "id": "fc_cd2ba22d-7764-49ad-9966-480f3ff294cc",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Pune",
+            "cuisine": "Indian",
+            "dishes_per_restaurant": 3,
+            "limit": 8,
+            "open_only": true,
+            "query": "veg biryani",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 44,
+          "source": "model",
+          "step": 3
+        }
+      ],
+      "inputTokens": 12931,
+      "outputTokens": 1417,
+      "latencyMs": 241374,
+      "costUsd": null,
+      "violations": [
+        "ask_refused_target_present",
+        "over_asked"
+      ],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

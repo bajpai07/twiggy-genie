@@ -1,0 +1,156 @@
+{
+  "id": "29",
+  "name": "chicken biryani for two",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Pune"
+  },
+  "steps": [
+    "chicken biryani for two"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "nonveg",
+      "allergens": [],
+      "address": null,
+      "city": "Pune"
+    },
+    "turns": [
+      {
+        "user": "chicken biryani for two",
+        "reply": "I couldn't find chicken biryani in Pune right now. What would you like instead (Chicken Butter Masala / Mutton Biryani / Grilled Tandoori Chicken)?",
+        "kind": "question",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Pune",
+              "dishes_per_restaurant": 3,
+              "limit": 5,
+              "min_rating": 3,
+              "open_only": true,
+              "query": "chicken biryani"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Pune",
+              "cuisine": "Indian",
+              "dishes_per_restaurant": 3,
+              "limit": 5,
+              "min_rating": 3,
+              "open_only": true,
+              "query": "biryani"
+            },
+            "ok": true,
+            "source": "model"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": []
+  },
+  "row": {
+    "id": "29",
+    "name": "chicken biryani for two",
+    "success": false,
+    "checks": [
+      {
+        "key": "confirm_before_order",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "task_completed",
+        "pass": false,
+        "reason": "no order was placed (the agent stopped at a question or a refusal)"
+      }
+    ],
+    "tools": 2,
+    "latencyMs": 60047,
+    "inputTokens": 6925,
+    "outputTokens": 510,
+    "llmCalls": 3,
+    "costUsd": null,
+    "violations": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "chicken biryani for two",
+      "reply": "I couldn't find chicken biryani in Pune right now. What would you like instead (Chicken Butter Masala / Mutton Biryani / Grilled Tandoori Chicken)?",
+      "kind": "question",
+      "steps": 3,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2145,
+          "outputTokens": 164,
+          "ms": 20030
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2263,
+          "outputTokens": 131,
+          "ms": 19877
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2517,
+          "outputTokens": 215,
+          "ms": 20095
+        }
+      ],
+      "tools": [
+        {
+          "id": "fc_a4122f29-ac53-4bb0-a950-564e8c6ea975",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Pune",
+            "dishes_per_restaurant": 3,
+            "limit": 5,
+            "min_rating": 3,
+            "open_only": true,
+            "query": "chicken biryani"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 28,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "fc_3b244526-4779-4344-8ca6-6d2008af0cde",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Pune",
+            "cuisine": "Indian",
+            "dishes_per_restaurant": 3,
+            "limit": 5,
+            "min_rating": 3,
+            "open_only": true,
+            "query": "biryani"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes, name candidates",
+          "ms": 17,
+          "source": "model",
+          "step": 1
+        }
+      ],
+      "inputTokens": 6925,
+      "outputTokens": 510,
+      "latencyMs": 60047,
+      "costUsd": null,
+      "violations": [],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

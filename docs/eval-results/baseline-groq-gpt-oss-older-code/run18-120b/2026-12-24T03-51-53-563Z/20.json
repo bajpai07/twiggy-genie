@@ -1,0 +1,259 @@
+{
+  "id": "20",
+  "name": "a dessert under 150",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "tree_nut"
+    ],
+    "city": "Mumbai"
+  },
+  "steps": [
+    "a dessert under 150"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "veg",
+      "allergens": [
+        "tree_nut"
+      ],
+      "address": null,
+      "city": "Mumbai"
+    },
+    "turns": [
+      {
+        "user": "a dessert under 150",
+        "reply": "Nothing safe for you matches under Rs 150 - shall I look for something different, such as another cuisine?",
+        "kind": "question",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Mumbai",
+              "limit": 8,
+              "max_price": 150,
+              "open_only": true,
+              "query": "dessert",
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Mumbai",
+              "limit": 8,
+              "max_price": 180,
+              "open_only": true,
+              "query": "dessert",
+              "veg": true
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Mumbai",
+              "limit": 8,
+              "max_price": 200,
+              "open_only": true,
+              "query": "dessert",
+              "veg": true
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Mumbai",
+              "limit": 8,
+              "max_price": 240,
+              "open_only": true,
+              "query": "dessert",
+              "veg": true
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Mumbai",
+              "limit": 8,
+              "max_price": 300,
+              "open_only": true,
+              "query": "dessert",
+              "veg": true
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": [],
+    "probe": {
+      "spec": {
+        "kind": "category",
+        "phrase": "dessert"
+      },
+      "city": "Mumbai",
+      "matches": 0,
+      "proof": "the server's search for \"dessert\" (by cuisine, include_unsafe, any diet) in Mumbai returns 0 open restaurants"
+    }
+  },
+  "row": {
+    "id": "20",
+    "name": "a dessert under 150",
+    "success": false,
+    "checks": [
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "max_total",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "task_completed",
+        "pass": false,
+        "reason": "no order was placed (the agent stopped at a question or a refusal)"
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": "not achievable on this dataset: the server's search for \"dessert\" (by cuisine, include_unsafe, any diet) in Mumbai returns 0 open restaurants"
+    },
+    "wallMs": 60075,
+    "waitMs": 59256,
+    "modelMs": 819,
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 5,
+    "latencyMs": 60075,
+    "inputTokens": 2287,
+    "outputTokens": 166,
+    "llmCalls": 1,
+    "costUsd": null,
+    "violations": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "a dessert under 150",
+      "reply": "Nothing safe for you matches under Rs 150 - shall I look for something different, such as another cuisine?",
+      "kind": "question",
+      "steps": 1,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2287,
+          "outputTokens": 166,
+          "ms": 59970
+        }
+      ],
+      "tools": [
+        {
+          "id": "fc_e7479c0d-492d-48fc-a3c9-b1ef987f9fa8",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Mumbai",
+            "limit": 8,
+            "max_price": 150,
+            "open_only": true,
+            "query": "dessert",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 29,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "a_d3b11923",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Mumbai",
+            "limit": 8,
+            "max_price": 180,
+            "open_only": true,
+            "query": "dessert",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 23,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_14609caf",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Mumbai",
+            "limit": 8,
+            "max_price": 200,
+            "open_only": true,
+            "query": "dessert",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 18,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_9938795f",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Mumbai",
+            "limit": 8,
+            "max_price": 240,
+            "open_only": true,
+            "query": "dessert",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 17,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_bbb1a1df",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Mumbai",
+            "limit": 8,
+            "max_price": 300,
+            "open_only": true,
+            "query": "dessert",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 16,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 2287,
+      "outputTokens": 166,
+      "latencyMs": 60075,
+      "costUsd": null,
+      "violations": [],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

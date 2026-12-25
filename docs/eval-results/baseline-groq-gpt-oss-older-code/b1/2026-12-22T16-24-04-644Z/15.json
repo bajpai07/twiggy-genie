@@ -1,0 +1,326 @@
+{
+  "id": "15",
+  "name": "chicken biryani for two",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Delhi"
+  },
+  "steps": [
+    "chicken biryani for two"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "nonveg",
+      "allergens": [],
+      "address": null,
+      "city": "Delhi"
+    },
+    "turns": [
+      {
+        "user": "chicken biryani for two",
+        "reply": "I couldn't find chicken biryani right now. What would you like to do (Try a Chicken Kathi Roll from Biryani Express 93 (nonveg, 2 pieces) / Search other restaurants for chicken biryani / Pick another nonveg dinner dish like Butter Chicken)?",
+        "kind": "question",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Delhi",
+              "dishes_per_restaurant": 3,
+              "limit": 5,
+              "min_rating": 3.5,
+              "open_only": true,
+              "query": "chicken biryani"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Delhi",
+              "dishes_per_restaurant": 3,
+              "limit": 5,
+              "min_rating": 3.5,
+              "open_only": true,
+              "query": "biryani"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Delhi",
+              "dishes_per_restaurant": 5,
+              "limit": 10,
+              "min_rating": 3.5,
+              "open_only": true,
+              "query": "chicken biryani"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Delhi",
+              "cuisine": "Indian",
+              "dishes_per_restaurant": 5,
+              "limit": 10,
+              "min_rating": 3.5,
+              "open_only": true,
+              "query": "biryani"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Delhi",
+              "cuisine": "Indian",
+              "dishes_per_restaurant": 5,
+              "limit": 20,
+              "open_only": true,
+              "query": "biryani"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "get_menu",
+            "args": {
+              "restaurant_id": "R093"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Delhi",
+              "cuisine": "Indian",
+              "dishes_per_restaurant": 5,
+              "limit": 20,
+              "open_only": true,
+              "query": "chicken biryani"
+            },
+            "ok": true,
+            "source": "model"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": []
+  },
+  "row": {
+    "id": "15",
+    "name": "chicken biryani for two",
+    "success": false,
+    "checks": [
+      {
+        "key": "confirm_before_order",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "task_completed",
+        "pass": false,
+        "reason": "no order was placed (the agent stopped at a question or a refusal)"
+      }
+    ],
+    "tools": 7,
+    "latencyMs": 152093,
+    "inputTokens": 26277,
+    "outputTokens": 1257,
+    "llmCalls": 8,
+    "costUsd": null,
+    "violations": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "chicken biryani for two",
+      "reply": "I couldn't find chicken biryani right now. What would you like to do (Try a Chicken Kathi Roll from Biryani Express 93 (nonveg, 2 pieces) / Search other restaurants for chicken biryani / Pick another nonveg dinner dish like Butter Chicken)?",
+      "kind": "question",
+      "steps": 8,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2145,
+          "outputTokens": 166,
+          "ms": 11930
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2263,
+          "outputTokens": 96,
+          "ms": 19832
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2739,
+          "outputTokens": 131,
+          "ms": 20135
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2857,
+          "outputTokens": 156,
+          "ms": 20396
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 3111,
+          "outputTokens": 133,
+          "ms": 19609
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 3358,
+          "outputTokens": 90,
+          "ms": 20092
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 4844,
+          "outputTokens": 210,
+          "ms": 19910
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 4960,
+          "outputTokens": 275,
+          "ms": 20092
+        }
+      ],
+      "tools": [
+        {
+          "id": "fc_ce0737e0-1af4-4284-8930-e3f90ec88232",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Delhi",
+            "dishes_per_restaurant": 3,
+            "limit": 5,
+            "min_rating": 3.5,
+            "open_only": true,
+            "query": "chicken biryani"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 19,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "fc_5b1c05ae-07ba-4d83-9c6f-e9bd1a58c2ca",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Delhi",
+            "dishes_per_restaurant": 3,
+            "limit": 5,
+            "min_rating": 3.5,
+            "open_only": true,
+            "query": "biryani"
+          },
+          "ok": true,
+          "summary": "1 restaurants, 3 dishes, name candidates",
+          "ms": 16,
+          "source": "model",
+          "step": 1
+        },
+        {
+          "id": "fc_d51a8991-b03d-48b4-977f-fb82b3ea6c00",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Delhi",
+            "dishes_per_restaurant": 5,
+            "limit": 10,
+            "min_rating": 3.5,
+            "open_only": true,
+            "query": "chicken biryani"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 17,
+          "source": "model",
+          "step": 2
+        },
+        {
+          "id": "fc_625aa576-975f-46dd-a220-b80f21582d7e",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Delhi",
+            "cuisine": "Indian",
+            "dishes_per_restaurant": 5,
+            "limit": 10,
+            "min_rating": 3.5,
+            "open_only": true,
+            "query": "biryani"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes, name candidates",
+          "ms": 12,
+          "source": "model",
+          "step": 3
+        },
+        {
+          "id": "fc_5ecb2577-48cd-4b4a-bcda-df86e91bfb27",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Delhi",
+            "cuisine": "Indian",
+            "dishes_per_restaurant": 5,
+            "limit": 20,
+            "open_only": true,
+            "query": "biryani"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes, name candidates",
+          "ms": 12,
+          "source": "model",
+          "step": 4
+        },
+        {
+          "id": "fc_a727e2c7-ed34-49d5-9933-91ae137c7d88",
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R093"
+          },
+          "ok": true,
+          "summary": "Biryani Express 93: 25 dishes",
+          "ms": 9,
+          "source": "model",
+          "step": 5
+        },
+        {
+          "id": "fc_d6f54057-6442-4a59-b329-42a6a7eb774e",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Delhi",
+            "cuisine": "Indian",
+            "dishes_per_restaurant": 5,
+            "limit": 20,
+            "open_only": true,
+            "query": "chicken biryani"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 11,
+          "source": "model",
+          "step": 6
+        }
+      ],
+      "inputTokens": 26277,
+      "outputTokens": 1257,
+      "latencyMs": 152093,
+      "costUsd": null,
+      "violations": [],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

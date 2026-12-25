@@ -1,0 +1,28 @@
+{
+  "id": "37",
+  "name": "jain food, gluten free",
+  "profile": {
+    "diet": "jain",
+    "allergens": [
+      "gluten"
+    ],
+    "city": "Bengaluru"
+  },
+  "steps": [
+    "jain food, gluten free"
+  ],
+  "error": "LLM HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m3a4xsdeeqattrczt4sqm48r` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 198390, Requested 2808. Please try again in 8m37.535999999s. Need more tokens? Upgrade to Dev Tier today at htt",
+  "partial": {
+    "profile": {
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "address": null,
+      "city": "Bengaluru"
+    },
+    "turns": [],
+    "failed_step": "jain food, gluten free",
+    "runs": []
+  }
+}

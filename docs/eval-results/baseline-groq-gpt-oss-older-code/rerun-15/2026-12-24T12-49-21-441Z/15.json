@@ -1,0 +1,24 @@
+{
+  "id": "15",
+  "name": "chicken biryani for two",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Delhi"
+  },
+  "steps": [
+    "chicken biryani for two"
+  ],
+  "error": "LLM HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m3a4xsdeeqattrczt4sqm48r` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 198099, Requested 2449. Please try again in 3m56.736s. Need more tokens? Upgrade to Dev Tier today at https://c",
+  "partial": {
+    "profile": {
+      "diet": "nonveg",
+      "allergens": [],
+      "address": null,
+      "city": "Delhi"
+    },
+    "turns": [],
+    "failed_step": "chicken biryani for two",
+    "runs": []
+  }
+}

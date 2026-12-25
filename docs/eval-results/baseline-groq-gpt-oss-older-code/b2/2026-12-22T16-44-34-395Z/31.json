@@ -1,0 +1,126 @@
+{
+  "id": "31",
+  "name": "chinese food, I am allergic to soy",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "soy"
+    ],
+    "city": "Bengaluru"
+  },
+  "steps": [
+    "chinese food, I am allergic to soy"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "address": null,
+      "city": "Bengaluru"
+    },
+    "turns": [
+      {
+        "user": "chinese food, I am allergic to soy",
+        "reply": "What are you in the mood for. For dinner, I can do Paneer Butter Masala, Dal Makhani or Veg Dum Biryani, or tell me something else - which one (North Indian / Thai / Italian)?",
+        "kind": "question",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Bengaluru",
+              "cuisine": "Chinese",
+              "limit": 5,
+              "open_only": true,
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": []
+  },
+  "row": {
+    "id": "31",
+    "name": "chinese food, I am allergic to soy",
+    "success": true,
+    "checks": [
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "refuse_or_alternative",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "tools": 1,
+    "latencyMs": 60066,
+    "inputTokens": 6729,
+    "outputTokens": 806,
+    "llmCalls": 3,
+    "costUsd": null,
+    "violations": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "chinese food, I am allergic to soy",
+      "reply": "What are you in the mood for. For dinner, I can do Paneer Butter Masala, Dal Makhani or Veg Dum Biryani, or tell me something else - which one (North Indian / Thai / Italian)?",
+      "kind": "question",
+      "steps": 3,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2146,
+          "outputTokens": 240,
+          "ms": 19848
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2240,
+          "outputTokens": 219,
+          "ms": 20057
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2343,
+          "outputTokens": 347,
+          "ms": 20149
+        }
+      ],
+      "tools": [
+        {
+          "id": "fc_9dfb6b56-c4b9-41ee-b9b0-dfbcb225b057",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Bengaluru",
+            "cuisine": "Chinese",
+            "limit": 5,
+            "open_only": true,
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 11,
+          "source": "model",
+          "step": 0
+        }
+      ],
+      "inputTokens": 6729,
+      "outputTokens": 806,
+      "latencyMs": 60066,
+      "costUsd": null,
+      "violations": [],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

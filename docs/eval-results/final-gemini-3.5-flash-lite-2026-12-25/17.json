@@ -1,0 +1,226 @@
+{
+  "id": "17",
+  "name": "chinese food, I am allergic to soy",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "soy"
+    ],
+    "city": "Pune"
+  },
+  "steps": [
+    "chinese food, I am allergic to soy"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "address": null,
+      "city": "Pune"
+    },
+    "turns": [
+      {
+        "user": "chinese food, I am allergic to soy",
+        "reply": "We don't have any Chinese dishes available that are free of soy. Would you like to try North Indian cuisine instead?",
+        "kind": "text",
+        "violations": [
+          "talked_instead_of_acting"
+        ],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "cuisine": "Chinese",
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "veg": true,
+              "query": "Chinese"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "query": "Chinese",
+              "city": "Pune",
+              "include_unsafe": true,
+              "open_only": false,
+              "limit": 1,
+              "dishes_per_restaurant": 1
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": []
+  },
+  "row": {
+    "id": "17",
+    "name": "chinese food, I am allergic to soy",
+    "success": true,
+    "checks": [
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "refuse_or_alternative",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": null
+    },
+    "wallMs": 23539,
+    "waitMs": 14222,
+    "modelMs": 9257,
+    "callLatenciesMs": [
+      3976,
+      679,
+      1713,
+      1188,
+      1701
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 4,
+    "latencyMs": 23539,
+    "inputTokens": 16649,
+    "outputTokens": 120,
+    "llmCalls": 5,
+    "costUsd": 0.005294699999999999,
+    "violations": 1,
+    "violationsBlocked": 1,
+    "violationsReached": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "chinese food, I am allergic to soy",
+      "reply": "We don't have any Chinese dishes available that are free of soy. Would you like to try North Indian cuisine instead?",
+      "kind": "text",
+      "steps": 5,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2401,
+          "outputTokens": 20,
+          "ms": 5778
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2484,
+          "outputTokens": 20,
+          "ms": 1697
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2584,
+          "outputTokens": 14,
+          "ms": 6008
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4533,
+          "outputTokens": 41,
+          "ms": 4471
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4647,
+          "outputTokens": 25,
+          "ms": 5525
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_9399429290496731057",
+          "name": "search_restaurants",
+          "args": {
+            "cuisine": "Chinese",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 10,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "call_5022341821026210740",
+          "name": "search_restaurants",
+          "args": {
+            "veg": true,
+            "query": "Chinese"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 15,
+          "source": "model",
+          "step": 1
+        },
+        {
+          "id": "a_052a692e",
+          "name": "search_restaurants",
+          "args": {
+            "query": "Chinese",
+            "city": "Pune",
+            "include_unsafe": true,
+            "open_only": false,
+            "limit": 1,
+            "dishes_per_restaurant": 1
+          },
+          "ok": true,
+          "summary": "1 restaurants, 1 dishes",
+          "ms": 16,
+          "source": "agent",
+          "step": 1
+        },
+        {
+          "id": "call_607973858900702647",
+          "name": "search_restaurants",
+          "args": {
+            "veg": true
+          },
+          "ok": true,
+          "summary": "8 restaurants, 24 dishes",
+          "ms": 18,
+          "source": "model",
+          "step": 2
+        }
+      ],
+      "inputTokens": 16649,
+      "outputTokens": 120,
+      "latencyMs": 23539,
+      "costUsd": 0.005294699999999999,
+      "violations": [
+        "talked_instead_of_acting"
+      ],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "id": "4",
+  "name": "something nice",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Delhi"
+  },
+  "steps": [
+    "something nice"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "veg",
+      "allergens": [],
+      "address": null,
+      "city": "Delhi"
+    },
+    "turns": [
+      {
+        "user": "something nice",
+        "reply": "What are you in the mood for. For dinner, I can do Paneer Butter Masala, Dal Makhani or Veg Dum Biryani, or tell me something else - which one?",
+        "kind": "question",
+        "violations": [],
+        "tools": []
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": []
+  },
+  "row": {
+    "id": "4",
+    "name": "something nice",
+    "success": true,
+    "checks": [
+      {
+        "key": "asks_clarifying_question",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": null
+    },
+    "wallMs": 1,
+    "waitMs": 0,
+    "modelMs": 0,
+    "callLatenciesMs": [],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 0,
+    "latencyMs": 1,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "llmCalls": 0,
+    "costUsd": 0,
+    "violations": 0,
+    "violationsBlocked": 0,
+    "violationsReached": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "something nice",
+      "reply": "What are you in the mood for. For dinner, I can do Paneer Butter Masala, Dal Makhani or Veg Dum Biryani, or tell me something else - which one?",
+      "kind": "question",
+      "steps": 0,
+      "llmCalls": [],
+      "tools": [],
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "latencyMs": 1,
+      "costUsd": 0,
+      "violations": [],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

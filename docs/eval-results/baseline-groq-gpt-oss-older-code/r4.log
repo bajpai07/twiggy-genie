@@ -1,0 +1,7 @@
+
+> twiggy-genie@0.1.0 eval:local C:\dev\twiggy-genie\INDIAai
+> tsx scripts/eval.ts --local "--rpm" "3" "--tpm" "5500" "--only" "9,14,15,20,21,23,29,30,34,36,37,S1,S3,S4,S5,S6,S7,S8,S10,S11" "--out" "eval-results/r4"
+
+9    jain food, gluten free                                                 FAIL task_completed: no order was placed (the agent stopped at a question or a refusal)
+14   a vegetarian dinner without dairy under 350                            PASS
+15   chicken biryani for two                                                 ELIFECYCLE  Command failed with exit code 4294967295.

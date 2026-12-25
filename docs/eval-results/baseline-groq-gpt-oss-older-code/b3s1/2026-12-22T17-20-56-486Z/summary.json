@@ -1,0 +1,35 @@
+{
+  "model": "groq/openai/gpt-oss-120b (fallback openai/gpt-oss-20b)",
+  "dry": false,
+  "base": "http://127.0.0.1:53639",
+  "cases": 1,
+  "task_success": 0,
+  "task_success_rate": 0,
+  "constraint_violations": 0,
+  "agent_policy_violations": 0,
+  "failures_by_key": {
+    "scenario": 4
+  },
+  "avg_tool_calls": 1,
+  "latency_ms": {
+    "p50": 203833,
+    "p95": 203833
+  },
+  "tokens": {
+    "input": 10371,
+    "output": 898
+  },
+  "cost_usd_estimated": null,
+  "failed": [
+    {
+      "id": "S1",
+      "name": "set quantity: 'make it two' means 2, not +2",
+      "why": [
+        "scenario: expected 1 order, got 0",
+        "scenario: quantity is 0, expected 2",
+        "scenario: total undefined, expected 456",
+        "scenario: the edit did not produce a new preview"
+      ]
+    }
+  ]
+}

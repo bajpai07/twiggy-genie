@@ -1,0 +1,79 @@
+{
+  "model": "groq/openai/gpt-oss-120b (fallback openai/gpt-oss-20b)",
+  "dry": false,
+  "base": "http://127.0.0.1:60440",
+  "cases": 20,
+  "task_success": 12,
+  "task_success_rate": 0.6,
+  "constraint_violations": 0,
+  "agent_policy_violations": 0,
+  "failures_by_key": {
+    "task_completed": 7
+  },
+  "avg_tool_calls": 2.45,
+  "latency_ms": {
+    "p50": 19918,
+    "p95": 184708
+  },
+  "tokens": {
+    "input": 102320,
+    "output": 8042
+  },
+  "cost_usd_estimated": 0,
+  "failed": [
+    {
+      "id": "21",
+      "name": "a vegetarian dinner without dairy under 350",
+      "why": [
+        "task_completed: no order was placed (the agent stopped at a question or a refusal)"
+      ]
+    },
+    {
+      "id": "23",
+      "name": "jain food, gluten free",
+      "why": [
+        "task_completed: no order was placed (the agent stopped at a question or a refusal)"
+      ]
+    },
+    {
+      "id": "27",
+      "name": "a dessert under 150",
+      "why": [
+        "task_completed: no order was placed (the agent stopped at a question or a refusal)"
+      ]
+    },
+    {
+      "id": "29",
+      "name": "chicken biryani for two",
+      "why": [
+        "task_completed: no order was placed (the agent stopped at a question or a refusal)"
+      ]
+    },
+    {
+      "id": "30",
+      "name": "jain food, gluten free",
+      "why": [
+        "task_completed: no order was placed (the agent stopped at a question or a refusal)"
+      ]
+    },
+    {
+      "id": "34",
+      "name": "a dessert under 150",
+      "why": [
+        "task_completed: no order was placed (the agent stopped at a question or a refusal)"
+      ]
+    },
+    {
+      "id": "36",
+      "name": "chicken biryani for two",
+      "why": "LLM HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m3a4xsdeeqattrczt4sqm48r` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Used 4733, Requested 3960. Please try again in 5.1975s. Need more tokens? Upgrade to Dev Tier today at https://cons"
+    },
+    {
+      "id": "37",
+      "name": "jain food, gluten free",
+      "why": [
+        "task_completed: no order was placed (the agent stopped at a question or a refusal)"
+      ]
+    }
+  ]
+}

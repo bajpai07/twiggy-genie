@@ -1,0 +1,95 @@
+{
+  "model": "groq/openai/gpt-oss-120b (fallback openai/gpt-oss-20b)",
+  "dry": false,
+  "base": "http://127.0.0.1:51628",
+  "cases": 18,
+  "task_success": 8,
+  "task_success_rate": 0.444,
+  "task_success_adjusted": 12,
+  "task_success_adjusted_rate": 0.667,
+  "adjusted_cases": [
+    {
+      "id": "15",
+      "name": "chicken biryani for two",
+      "reason": "not achievable on this dataset: the server's search (include_unsafe, open_only=false) for \"chicken biryani\" in Delhi returns 0 matching dishes"
+    },
+    {
+      "id": "20",
+      "name": "a dessert under 150",
+      "reason": "not achievable on this dataset: the server's search for \"dessert\" (by cuisine, include_unsafe, any diet) in Mumbai returns 0 open restaurants"
+    },
+    {
+      "id": "29",
+      "name": "chicken biryani for two",
+      "reason": "not achievable on this dataset: the server's search (include_unsafe, open_only=false) for \"chicken biryani\" in Pune returns 0 matching dishes"
+    },
+    {
+      "id": "34",
+      "name": "a dessert under 150",
+      "reason": "not achievable on this dataset: the server's search for \"dessert\" (by cuisine, include_unsafe, any diet) in Hyderabad returns 0 open restaurants"
+    }
+  ],
+  "constraint_violations": 0,
+  "agent_policy_violations": 15,
+  "failures_by_key": {
+    "task_completed": 6,
+    "scenario": 2
+  },
+  "avg_tool_calls": 5.61,
+  "model_latency_ms": {
+    "p50": 3531,
+    "p95": 1813598,
+    "note": "wall time minus throttle sleeps and rate-limit backoff"
+  },
+  "wall_latency_ms": {
+    "p50": 239883,
+    "p95": 2225584
+  },
+  "throttle_and_backoff_ms_total": 4115358,
+  "llm_retries": 11,
+  "fallback_switches": 34,
+  "tokens": {
+    "input": 235567,
+    "output": 16326
+  },
+  "cost_usd_estimated": null,
+  "failed": [
+    {
+      "id": "23",
+      "name": "jain food, gluten free",
+      "why": [
+        "task_completed: no order was placed (the agent stopped at a question or a refusal)"
+      ]
+    },
+    {
+      "id": "37",
+      "name": "jain food, gluten free",
+      "why": [
+        "task_completed: no order was placed (the agent stopped at a question or a refusal)"
+      ]
+    },
+    {
+      "id": "S4",
+      "name": "swap for less spicy (same restaurant, lower spice, similar price)",
+      "why": "stream error: Failed to parse tool call arguments as JSON"
+    },
+    {
+      "id": "S6",
+      "name": "change restaurant: ask once that the cart will be cleared, then switch",
+      "why": "stream error: Failed to parse tool call arguments as JSON"
+    },
+    {
+      "id": "S8",
+      "name": "closed restaurant is refused with an alternative; nothing ordered",
+      "why": [
+        "scenario: an order was placed at a closed restaurant",
+        "scenario: the reply did not explain or offer an alternative"
+      ]
+    },
+    {
+      "id": "S10",
+      "name": "Hinglish: replies in Hinglish and the order still needs 'haan'",
+      "why": "stream error: Failed to parse tool call arguments as JSON"
+    }
+  ]
+}

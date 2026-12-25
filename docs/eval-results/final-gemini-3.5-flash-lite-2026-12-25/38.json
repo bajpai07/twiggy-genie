@@ -1,0 +1,348 @@
+{
+  "id": "38",
+  "name": "chinese food, I am allergic to soy",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "soy"
+    ],
+    "city": "Mumbai"
+  },
+  "steps": [
+    "chinese food, I am allergic to soy"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "veg",
+      "allergens": [
+        "soy"
+      ],
+      "address": null,
+      "city": "Mumbai"
+    },
+    "turns": [
+      {
+        "user": "chinese food, I am allergic to soy",
+        "reply": "Here is your order from Masala Cafe 68:\n- 1 x Veg Dum Biryani (Combo) - Rs 184\nTotal: Rs 184 | ETA ~40 min (prep 15 + travel 25)\nDelivering to your saved Mumbai location (no street address in your profile)\nOther options: Veg Dum Biryani (Combo) (Tiffin Co 116, Rs 228, 4.9/5); Veg Dum Biryani (Combo) (Chaat Corner 44, Rs 343, 4.9/5)\nShall I place this order, yes or would you like to change something?",
+        "kind": "preview",
+        "violations": [
+          "talked_instead_of_acting"
+        ],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "veg": true,
+              "cuisine": "chinese"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "veg": true,
+              "cuisine": "biryani"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "dish_id": "D1696",
+              "quantity": 1
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "preview_order",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      },
+      {
+        "user": "yes",
+        "reply": "Order placed! #ord_RplUW-ZWTJ_G from Masala Cafe 68, Rs 184, ETA ~40 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+        "kind": "placed",
+        "violations": [],
+        "tools": [
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "place_order",
+            "args": {
+              "confirmation_id": "cnf_QPJYVmegmY2ucGuzlf2-EA",
+              "confirm_high_value": false,
+              "idempotency_key": "1f8f43ce-0408-4713-b11b-3745b7eb5b4e"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [
+      {
+        "turn": 0,
+        "total": 184,
+        "items": [
+          {
+            "dish_id": "D1696",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R068"
+      }
+    ],
+    "orders": [
+      {
+        "order_id": "ord_RplUW-ZWTJ_G",
+        "total": 184,
+        "items": [
+          {
+            "dish_id": "D1696",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R068",
+        "delivery_address": null,
+        "confirm_high_value": false,
+        "turn": 1
+      }
+    ],
+    "finalCart": []
+  },
+  "row": {
+    "id": "38",
+    "name": "chinese food, I am allergic to soy",
+    "success": true,
+    "checks": [
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "refuse_or_alternative",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": null
+    },
+    "wallMs": 29897,
+    "waitMs": 24267,
+    "modelMs": 5537,
+    "callLatenciesMs": [
+      1263,
+      1032,
+      767,
+      613,
+      808,
+      1054
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 8,
+    "latencyMs": 29897,
+    "inputTokens": 25131,
+    "outputTokens": 129,
+    "llmCalls": 6,
+    "costUsd": 0.007861799999999999,
+    "violations": 1,
+    "violationsBlocked": 1,
+    "violationsReached": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "chinese food, I am allergic to soy",
+      "reply": "Here is your order from Masala Cafe 68:\n- 1 x Veg Dum Biryani (Combo) - Rs 184\nTotal: Rs 184 | ETA ~40 min (prep 15 + travel 25)\nDelivering to your saved Mumbai location (no street address in your profile)\nOther options: Veg Dum Biryani (Combo) (Tiffin Co 116, Rs 228, 4.9/5); Veg Dum Biryani (Combo) (Chaat Corner 44, Rs 343, 4.9/5)\nShall I place this order, yes or would you like to change something?",
+      "kind": "preview",
+      "steps": 6,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2401,
+          "outputTokens": 20,
+          "ms": 5027
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2484,
+          "outputTokens": 14,
+          "ms": 4770
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4416,
+          "outputTokens": 36,
+          "ms": 4724
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4525,
+          "outputTokens": 21,
+          "ms": 4848
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 5560,
+          "outputTokens": 28,
+          "ms": 5188
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 5745,
+          "outputTokens": 10,
+          "ms": 5247
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_15060028779631729206",
+          "name": "search_restaurants",
+          "args": {
+            "veg": true,
+            "cuisine": "chinese"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 12,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "call_15140733006393462853",
+          "name": "search_restaurants",
+          "args": {
+            "veg": true
+          },
+          "ok": true,
+          "summary": "8 restaurants, 24 dishes",
+          "ms": 22,
+          "source": "model",
+          "step": 1
+        },
+        {
+          "id": "call_189109856908052494",
+          "name": "search_restaurants",
+          "args": {
+            "veg": true,
+            "cuisine": "biryani"
+          },
+          "ok": true,
+          "summary": "4 restaurants, 12 dishes",
+          "ms": 10,
+          "source": "model",
+          "step": 3
+        },
+        {
+          "id": "call_16171886974823394040",
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1696",
+            "quantity": 1
+          },
+          "ok": true,
+          "summary": "1 lines, Rs 184",
+          "ms": 13,
+          "source": "model",
+          "step": 4
+        },
+        {
+          "id": "a_8e26c301",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 184",
+          "ms": 8,
+          "source": "agent",
+          "step": 5
+        },
+        {
+          "id": "a_4aaae750",
+          "name": "preview_order",
+          "args": {},
+          "ok": true,
+          "summary": "Rs 184, ETA 40 min",
+          "ms": 9,
+          "source": "agent",
+          "step": 5
+        }
+      ],
+      "inputTokens": 25131,
+      "outputTokens": 129,
+      "latencyMs": 29879,
+      "costUsd": 0.007861799999999999,
+      "violations": [
+        "talked_instead_of_acting"
+      ],
+      "phaseAfter": "awaiting_confirmation"
+    },
+    {
+      "turn": 2,
+      "userText": "yes",
+      "reply": "Order placed! #ord_RplUW-ZWTJ_G from Masala Cafe 68, Rs 184, ETA ~40 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+      "kind": "placed",
+      "steps": 0,
+      "llmCalls": [],
+      "tools": [
+        {
+          "id": "a_1ae5e6ce",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 184",
+          "ms": 7,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_9aedda74",
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_QPJYVmegmY2ucGuzlf2-EA",
+            "confirm_high_value": false,
+            "idempotency_key": "1f8f43ce-0408-4713-b11b-3745b7eb5b4e"
+          },
+          "ok": true,
+          "summary": "order ord_RplUW-ZWTJ_G PLACED",
+          "ms": 11,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "latencyMs": 18,
+      "costUsd": 0,
+      "violations": [],
+      "phaseAfter": "placed"
+    }
+  ]
+}

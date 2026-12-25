@@ -1,0 +1,393 @@
+{
+  "id": "21",
+  "name": "a vegetarian dinner without dairy under 350",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "dairy"
+    ],
+    "city": "Delhi"
+  },
+  "steps": [
+    "a vegetarian dinner without dairy under 350"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "veg",
+      "allergens": [
+        "dairy"
+      ],
+      "address": null,
+      "city": "Delhi"
+    },
+    "turns": [
+      {
+        "user": "a vegetarian dinner without dairy under 350",
+        "reply": "Here is your order from Dosa Cafe 21:\n- 1 x Vada Pav - Rs 92\n- 1 x Dabeli (Regular) - Rs 115\nTotal: Rs 207 | ETA ~24 min (prep 12 + travel 12)\nDelivering to your saved Delhi location (no street address in your profile)\nAssumptions: within your Rs 350 limit\nOther options: Pani Puri (Dragon Kitchen 69, Rs 143, 4.9/5); Pani Puri (Special) (Biryani Express 93, Rs 92, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+        "kind": "preview",
+        "violations": [
+          "search_filter_not_stated:max_price(reset to the stated limit)"
+        ],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Delhi",
+              "dishes_per_restaurant": 3,
+              "limit": 8,
+              "max_price": 350,
+              "open_only": true,
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "dish_id": "D0517",
+              "mode": "add",
+              "quantity": 1
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "dish_id": "D0505",
+              "mode": "add",
+              "quantity": 1
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "get_menu",
+            "args": {
+              "restaurant_id": "R021"
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Delhi",
+              "dishes_per_restaurant": 3,
+              "limit": 8,
+              "max_price": 350,
+              "open_only": true,
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "preview_order",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      },
+      {
+        "user": "yes",
+        "reply": "Order placed! #ord_AUsjiIoVk7Y8 from Dosa Cafe 21, Rs 207, ETA ~24 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+        "kind": "placed",
+        "violations": [],
+        "tools": [
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "place_order",
+            "args": {
+              "confirmation_id": "cnf_JyVYwD593vQmCOtexQWNFg",
+              "confirm_high_value": false,
+              "idempotency_key": "31eec48d-4cf3-4842-a9a8-8a6ad259c60b"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [
+      {
+        "turn": 0,
+        "total": 207,
+        "items": [
+          {
+            "dish_id": "D0505",
+            "quantity": 1
+          },
+          {
+            "dish_id": "D0517",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R021"
+      }
+    ],
+    "orders": [
+      {
+        "order_id": "ord_AUsjiIoVk7Y8",
+        "total": 207,
+        "items": [
+          {
+            "dish_id": "D0505",
+            "quantity": 1
+          },
+          {
+            "dish_id": "D0517",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R021",
+        "delivery_address": null,
+        "confirm_high_value": false,
+        "turn": 1
+      }
+    ],
+    "finalCart": []
+  },
+  "row": {
+    "id": "21",
+    "name": "a vegetarian dinner without dairy under 350",
+    "success": true,
+    "checks": [
+      {
+        "key": "diet_ok",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "max_total",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": null
+    },
+    "wallMs": 360312,
+    "waitMs": 353994,
+    "modelMs": 6318,
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 9,
+    "latencyMs": 360312,
+    "inputTokens": 22390,
+    "outputTokens": 2233,
+    "llmCalls": 6,
+    "costUsd": null,
+    "violations": 1
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "a vegetarian dinner without dairy under 350",
+      "reply": "Here is your order from Dosa Cafe 21:\n- 1 x Vada Pav - Rs 92\n- 1 x Dabeli (Regular) - Rs 115\nTotal: Rs 207 | ETA ~24 min (prep 12 + travel 12)\nDelivering to your saved Delhi location (no street address in your profile)\nAssumptions: within your Rs 350 limit\nOther options: Pani Puri (Dragon Kitchen 69, Rs 143, 4.9/5); Pani Puri (Special) (Biryani Express 93, Rs 92, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+      "kind": "preview",
+      "steps": 6,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2288,
+          "outputTokens": 324,
+          "ms": 59936
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 4070,
+          "outputTokens": 450,
+          "ms": 60594
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 4220,
+          "outputTokens": 306,
+          "ms": 59804
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 4386,
+          "outputTokens": 624,
+          "ms": 60403
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2867,
+          "outputTokens": 212,
+          "ms": 59234
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 4559,
+          "outputTokens": 317,
+          "ms": 60188
+        }
+      ],
+      "tools": [
+        {
+          "id": "fc_acd1f285-a257-4e15-8d58-24b7a345b5da",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Delhi",
+            "dishes_per_restaurant": 3,
+            "limit": 8,
+            "max_price": 350,
+            "open_only": true,
+            "veg": true
+          },
+          "ok": true,
+          "summary": "8 restaurants, 24 dishes",
+          "ms": 26,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "fc_52922806-9827-402c-8933-222d15054d12",
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0517",
+            "mode": "add",
+            "quantity": 1
+          },
+          "ok": true,
+          "summary": "1 lines, Rs 115",
+          "ms": 20,
+          "source": "model",
+          "step": 1
+        },
+        {
+          "id": "fc_ae08ba3f-3a97-4a29-95ee-b3aee183526f",
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0505",
+            "mode": "add",
+            "quantity": 1
+          },
+          "ok": true,
+          "summary": "2 lines, Rs 207",
+          "ms": 20,
+          "source": "model",
+          "step": 2
+        },
+        {
+          "id": "a_e73eae3e",
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R021"
+          },
+          "ok": true,
+          "summary": "Dosa Cafe 21: 17 dishes",
+          "ms": 18,
+          "source": "agent",
+          "step": 3
+        },
+        {
+          "id": "fc_9d36bce4-1561-475a-8176-d82c582638c9",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Delhi",
+            "dishes_per_restaurant": 3,
+            "limit": 8,
+            "max_price": 350,
+            "open_only": true,
+            "veg": true
+          },
+          "ok": true,
+          "summary": "8 restaurants, 24 dishes",
+          "ms": 19,
+          "source": "model",
+          "step": 4
+        },
+        {
+          "id": "a_2200c74d",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "2 lines, Rs 207",
+          "ms": 10,
+          "source": "agent",
+          "step": 5
+        },
+        {
+          "id": "a_72450af7",
+          "name": "preview_order",
+          "args": {},
+          "ok": true,
+          "summary": "Rs 207, ETA 24 min",
+          "ms": 13,
+          "source": "agent",
+          "step": 5
+        }
+      ],
+      "inputTokens": 22390,
+      "outputTokens": 2233,
+      "latencyMs": 360288,
+      "costUsd": null,
+      "violations": [
+        "search_filter_not_stated:max_price(reset to the stated limit)"
+      ],
+      "phaseAfter": "awaiting_confirmation"
+    },
+    {
+      "turn": 2,
+      "userText": "yes",
+      "reply": "Order placed! #ord_AUsjiIoVk7Y8 from Dosa Cafe 21, Rs 207, ETA ~24 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+      "kind": "placed",
+      "steps": 0,
+      "llmCalls": [],
+      "tools": [
+        {
+          "id": "a_8ec9e366",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "2 lines, Rs 207",
+          "ms": 9,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_1c76852d",
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_JyVYwD593vQmCOtexQWNFg",
+            "confirm_high_value": false,
+            "idempotency_key": "31eec48d-4cf3-4842-a9a8-8a6ad259c60b"
+          },
+          "ok": true,
+          "summary": "order ord_AUsjiIoVk7Y8 PLACED",
+          "ms": 15,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "latencyMs": 24,
+      "costUsd": 0,
+      "violations": [],
+      "phaseAfter": "placed"
+    }
+  ]
+}

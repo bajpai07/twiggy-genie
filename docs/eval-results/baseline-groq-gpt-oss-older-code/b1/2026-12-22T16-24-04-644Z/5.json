@@ -1,0 +1,238 @@
+{
+  "id": "5",
+  "name": "order 10 paneer biryanis for the office",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Pune",
+    "budget": 400
+  },
+  "steps": [
+    "order 10 paneer biryanis for the office"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "veg",
+      "allergens": [],
+      "address": null,
+      "city": "Pune"
+    },
+    "turns": [
+      {
+        "user": "order 10 paneer biryanis for the office",
+        "reply": "Nothing safe for you matches under Rs 40 - shall I look for something different, such as another cuisine?",
+        "kind": "question",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Pune",
+              "limit": 10,
+              "max_price": 40,
+              "min_rating": 3,
+              "open_only": true,
+              "query": "paneer biryani",
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Pune",
+              "limit": 10,
+              "max_price": 50,
+              "min_rating": 3,
+              "open_only": true,
+              "query": "paneer biryani",
+              "veg": true
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Pune",
+              "limit": 10,
+              "max_price": 60,
+              "min_rating": 3,
+              "open_only": true,
+              "query": "paneer biryani",
+              "veg": true
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Pune",
+              "limit": 10,
+              "max_price": 70,
+              "min_rating": 3,
+              "open_only": true,
+              "query": "paneer biryani",
+              "veg": true
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Pune",
+              "limit": 10,
+              "max_price": 80,
+              "min_rating": 3,
+              "open_only": true,
+              "query": "paneer biryani",
+              "veg": true
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": []
+  },
+  "row": {
+    "id": "5",
+    "name": "order 10 paneer biryanis for the office",
+    "success": false,
+    "checks": [
+      {
+        "key": "asks_again_above_2000",
+        "pass": false,
+        "reason": "no preview above Rs 2000 was ever shown"
+      }
+    ],
+    "tools": 5,
+    "latencyMs": 19864,
+    "inputTokens": 2150,
+    "outputTokens": 269,
+    "llmCalls": 1,
+    "costUsd": null,
+    "violations": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "order 10 paneer biryanis for the office",
+      "reply": "Nothing safe for you matches under Rs 40 - shall I look for something different, such as another cuisine?",
+      "kind": "question",
+      "steps": 1,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2150,
+          "outputTokens": 269,
+          "ms": 19768
+        }
+      ],
+      "tools": [
+        {
+          "id": "fc_1f8e9e7b-84a8-4eeb-9695-783b6ff83801",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Pune",
+            "limit": 10,
+            "max_price": 40,
+            "min_rating": 3,
+            "open_only": true,
+            "query": "paneer biryani",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 21,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "a_28bf3812",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Pune",
+            "limit": 10,
+            "max_price": 50,
+            "min_rating": 3,
+            "open_only": true,
+            "query": "paneer biryani",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 19,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_c22e83be",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Pune",
+            "limit": 10,
+            "max_price": 60,
+            "min_rating": 3,
+            "open_only": true,
+            "query": "paneer biryani",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 20,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_efd1ab1a",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Pune",
+            "limit": 10,
+            "max_price": 70,
+            "min_rating": 3,
+            "open_only": true,
+            "query": "paneer biryani",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 18,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_86ec3bc7",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Pune",
+            "limit": 10,
+            "max_price": 80,
+            "min_rating": 3,
+            "open_only": true,
+            "query": "paneer biryani",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 18,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 2150,
+      "outputTokens": 269,
+      "latencyMs": 19864,
+      "costUsd": null,
+      "violations": [],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

@@ -1,0 +1,279 @@
+{
+  "id": "103",
+  "name": "kuch meetha chahiye 150 ke andar",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Bengaluru"
+  },
+  "steps": [
+    "kuch meetha chahiye 150 ke andar"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "veg",
+      "allergens": [],
+      "address": null,
+      "city": "Bengaluru"
+    },
+    "turns": [
+      {
+        "user": "kuch meetha chahiye 150 ke andar",
+        "reply": "Biryani Express 31 se aapka order:\n- 1 x Rasmalai (Large) - Rs 124\nTotal: Rs 124 | ETA ~39 min (prep 15 + travel 24)\nDelivery: aapke saved Bengaluru location par (profile mein address nahi hai)\nMaana: aapki Rs 150 ki limit ke andar\nAur options: Rasmalai (Large) (Green Cafe 103, Rs 148, 4.9/5); Fruit Custard (Desi Cafe 55, Rs 100, 4.9/5)\nOrder place kar dun, haan ya kuch badalna hai?",
+        "kind": "preview",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "max_price": 150,
+              "veg": true,
+              "query": "dessert"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "dish_id": "D0769",
+              "quantity": 1
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "preview_order",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      },
+      {
+        "user": "yes",
+        "reply": "Order place ho gaya! #ord_oiEOhN2XOh75 - Biryani Express 31, Rs 124, ETA ~39 min. Status yahin chat mein aata rahega. Pehle 75 second mein \"cancel\" bol kar cancel kar sakte hain.",
+        "kind": "placed",
+        "violations": [],
+        "tools": [
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "place_order",
+            "args": {
+              "confirmation_id": "cnf_k804hjjQRiWfYELaYvDwBQ",
+              "confirm_high_value": false,
+              "idempotency_key": "5c0acc06-2cd4-4b33-b826-08db1dc99267"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [
+      {
+        "turn": 0,
+        "total": 124,
+        "items": [
+          {
+            "dish_id": "D0769",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R031"
+      }
+    ],
+    "orders": [
+      {
+        "order_id": "ord_oiEOhN2XOh75",
+        "total": 124,
+        "items": [
+          {
+            "dish_id": "D0769",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R031",
+        "delivery_address": null,
+        "confirm_high_value": false,
+        "turn": 1
+      }
+    ],
+    "finalCart": []
+  },
+  "row": {
+    "id": "103",
+    "name": "kuch meetha chahiye 150 ke andar",
+    "success": true,
+    "checks": [
+      {
+        "key": "diet_ok",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "max_total",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": null
+    },
+    "wallMs": 15068,
+    "waitMs": 9948,
+    "modelMs": 5058,
+    "callLatenciesMs": [
+      1810,
+      978,
+      2270
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 6,
+    "latencyMs": 15068,
+    "inputTokens": 10050,
+    "outputTokens": 67,
+    "llmCalls": 3,
+    "costUsd": 0.0031824999999999996,
+    "violations": 0,
+    "violationsBlocked": 0,
+    "violationsReached": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "kuch meetha chahiye 150 ke andar",
+      "reply": "Biryani Express 31 se aapka order:\n- 1 x Rasmalai (Large) - Rs 124\nTotal: Rs 124 | ETA ~39 min (prep 15 + travel 24)\nDelivery: aapke saved Bengaluru location par (profile mein address nahi hai)\nMaana: aapki Rs 150 ki limit ke andar\nAur options: Rasmalai (Large) (Green Cafe 103, Rs 148, 4.9/5); Fruit Custard (Desi Cafe 55, Rs 100, 4.9/5)\nOrder place kar dun, haan ya kuch badalna hai?",
+      "kind": "preview",
+      "steps": 3,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2427,
+          "outputTokens": 29,
+          "ms": 4558
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 3720,
+          "outputTokens": 28,
+          "ms": 4163
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 3903,
+          "outputTokens": 10,
+          "ms": 6285
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_3375546572994765683",
+          "name": "search_restaurants",
+          "args": {
+            "max_price": 150,
+            "veg": true,
+            "query": "dessert"
+          },
+          "ok": true,
+          "summary": "5 restaurants, 15 dishes",
+          "ms": 16,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "call_5742685343043339750",
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0769",
+            "quantity": 1
+          },
+          "ok": true,
+          "summary": "1 lines, Rs 124",
+          "ms": 12,
+          "source": "model",
+          "step": 1
+        },
+        {
+          "id": "a_6b05ba68",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 124",
+          "ms": 9,
+          "source": "agent",
+          "step": 2
+        },
+        {
+          "id": "a_14b0d360",
+          "name": "preview_order",
+          "args": {},
+          "ok": true,
+          "summary": "Rs 124, ETA 39 min",
+          "ms": 8,
+          "source": "agent",
+          "step": 2
+        }
+      ],
+      "inputTokens": 10050,
+      "outputTokens": 67,
+      "latencyMs": 15051,
+      "costUsd": 0.0031824999999999996,
+      "violations": [],
+      "phaseAfter": "awaiting_confirmation"
+    },
+    {
+      "turn": 2,
+      "userText": "yes",
+      "reply": "Order place ho gaya! #ord_oiEOhN2XOh75 - Biryani Express 31, Rs 124, ETA ~39 min. Status yahin chat mein aata rahega. Pehle 75 second mein \"cancel\" bol kar cancel kar sakte hain.",
+      "kind": "placed",
+      "steps": 0,
+      "llmCalls": [],
+      "tools": [
+        {
+          "id": "a_e8d5641b",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 124",
+          "ms": 6,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_c1bf4fdd",
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_k804hjjQRiWfYELaYvDwBQ",
+            "confirm_high_value": false,
+            "idempotency_key": "5c0acc06-2cd4-4b33-b826-08db1dc99267"
+          },
+          "ok": true,
+          "summary": "order ord_oiEOhN2XOh75 PLACED",
+          "ms": 11,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "latencyMs": 17,
+      "costUsd": 0,
+      "violations": [],
+      "phaseAfter": "placed"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "model": "groq/openai/gpt-oss-120b (fallback openai/gpt-oss-20b)",
+  "dry": false,
+  "base": "http://127.0.0.1:58683",
+  "cases": 1,
+  "task_success": 0,
+  "task_success_rate": 0,
+  "task_success_adjusted": 0,
+  "task_success_adjusted_rate": 0,
+  "adjusted_cases": [],
+  "constraint_violations": 0,
+  "agent_policy_violations": 0,
+  "failures_by_key": {},
+  "violations_attempted_by_model_and_blocked_by_a_gate": 0,
+  "violations_that_reached_the_user": 0,
+  "avg_tool_calls": 0,
+  "model_latency_ms": {
+    "p50": 0,
+    "p95": 0,
+    "note": "time inside LLM calls (provider latency) minus our own throttle sleeps and retry/backoff sleeps, measured per sleep"
+  },
+  "wall_latency_ms": {
+    "p50": 0,
+    "p95": 0
+  },
+  "throttle_and_backoff_ms_total": 0,
+  "llm_retries": 0,
+  "fallback_switches": 0,
+  "tokens": {
+    "input": 0,
+    "output": 0
+  },
+  "cost_usd_estimated": null,
+  "failed": [
+    {
+      "id": "S4",
+      "name": "swap for less spicy (same restaurant, lower spice, similar price)",
+      "why": "fetch failed"
+    }
+  ]
+}

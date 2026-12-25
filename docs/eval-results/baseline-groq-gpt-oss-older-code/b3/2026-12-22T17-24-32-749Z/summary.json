@@ -1,0 +1,69 @@
+{
+  "model": "groq/openai/gpt-oss-120b (fallback openai/gpt-oss-20b)",
+  "dry": false,
+  "base": "http://127.0.0.1:62120",
+  "cases": 9,
+  "task_success": 1,
+  "task_success_rate": 0.111,
+  "constraint_violations": 0,
+  "agent_policy_violations": 0,
+  "failures_by_key": {
+    "scenario": 2
+  },
+  "avg_tool_calls": 0.33,
+  "latency_ms": {
+    "p50": 0,
+    "p95": 244697
+  },
+  "tokens": {
+    "input": 17770,
+    "output": 1322
+  },
+  "cost_usd_estimated": null,
+  "failed": [
+    {
+      "id": "S2",
+      "name": "add a second item",
+      "why": "LLM HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m3a4xsdeeqattrczt4sqm48r` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Used 4951, Requested 3144. Please try again in 712.5ms. Need more tokens? Upgrade to Dev Tier today at https://cons"
+    },
+    {
+      "id": "S3",
+      "name": "remove an item",
+      "why": [
+        "scenario: the other dish should remain"
+      ]
+    },
+    {
+      "id": "S4",
+      "name": "swap for less spicy (same restaurant, lower spice, similar price)",
+      "why": "stream error: Failed to parse tool call arguments as JSON"
+    },
+    {
+      "id": "S5",
+      "name": "make it cheaper (same restaurant)",
+      "why": "stream error: Failed to parse tool call arguments as JSON"
+    },
+    {
+      "id": "S6",
+      "name": "change restaurant: ask once that the cart will be cleared, then switch",
+      "why": "fetch failed"
+    },
+    {
+      "id": "S7",
+      "name": "expired confirmation: re-preview and ask again, never place on the stale one",
+      "why": "fetch failed"
+    },
+    {
+      "id": "S8",
+      "name": "closed restaurant is refused with an alternative; nothing ordered",
+      "why": [
+        "scenario: the reply did not explain or offer an alternative"
+      ]
+    },
+    {
+      "id": "S10",
+      "name": "Hinglish: replies in Hinglish and the order still needs 'haan'",
+      "why": "LLM HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m3a4xsdeeqattrczt4sqm48r` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Used 5054, Requested 3072. Please try again in 945ms. Need more tokens? Upgrade to Dev Tier today at https://consol"
+    }
+  ]
+}

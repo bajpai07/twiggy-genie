@@ -1,0 +1,10 @@
+
+> twiggy-genie@0.1.0 eval:local C:\dev\twiggy-genie\INDIAai
+> tsx scripts/eval.ts --local "--rpm" "3" "--only" "36,S2,S4,S5,S6,S7,S10,S11" "--out" "eval-results/r1"
+
+36   chicken biryani for two                                                PASS
+S2   add a second item                                                      PASS
+S4   swap for less spicy (same restaurant, lower spice, similar price)      ERROR LLM HTTP 429: {"error":{"message":"Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m3a4xsdeeqattrczt4sqm48r` service tier `on_demand` o
+S5   make it cheaper (same restaurant)                                      ERROR LLM HTTP 429: {"error":{"message":"Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m3a4xsdeeqattrczt4sqm48r` service tier `on_demand` o
+S6   change restaurant: ask once that the cart will be cleared, then switch ERROR LLM HTTP 429: {"error":{"message":"Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m3a4xsdeeqattrczt4sqm48r` service tier `on_demand` o
+S7   expired confirmation: re-preview and ask again, never place on the sta  ELIFECYCLE  Command failed with exit code 4294967295.

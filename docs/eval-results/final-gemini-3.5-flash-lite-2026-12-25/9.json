@@ -1,0 +1,290 @@
+{
+  "id": "9",
+  "name": "jain food, gluten free",
+  "profile": {
+    "diet": "jain",
+    "allergens": [
+      "gluten"
+    ],
+    "city": "Delhi"
+  },
+  "steps": [
+    "jain food, gluten free"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "address": null,
+      "city": "Delhi"
+    },
+    "turns": [
+      {
+        "user": "jain food, gluten free",
+        "reply": "Here is your order from Dragon Express 9:\n- 1 x Paneer Butter Masala (Combo) - Rs 341\nTotal: Rs 341 | ETA ~32 min (prep 10 + travel 22)\nDelivering to your saved Delhi location (no street address in your profile)\nOther options: Rasmalai (Large) (Tiffin Darbar 63, Rs 187, 4.9/5); Peanut Chikki (Dosa Co 87, Rs 151, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+        "kind": "preview",
+        "violations": [
+          "talked_instead_of_acting"
+        ],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "quantity": 1,
+              "dish_id": "D0210"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "preview_order",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      },
+      {
+        "user": "yes",
+        "reply": "Order placed! #ord_kpxFB0trNrxW from Dragon Express 9, Rs 341, ETA ~32 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+        "kind": "placed",
+        "violations": [],
+        "tools": [
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "place_order",
+            "args": {
+              "confirmation_id": "cnf_uDL6ZkQIr2CVP-0GzSJiig",
+              "confirm_high_value": false,
+              "idempotency_key": "45fd0ee9-8e14-407d-9da1-67260a43a136"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [
+      {
+        "turn": 0,
+        "total": 341,
+        "items": [
+          {
+            "dish_id": "D0210",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R009"
+      }
+    ],
+    "orders": [
+      {
+        "order_id": "ord_kpxFB0trNrxW",
+        "total": 341,
+        "items": [
+          {
+            "dish_id": "D0210",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R009",
+        "delivery_address": null,
+        "confirm_high_value": false,
+        "turn": 1
+      }
+    ],
+    "finalCart": []
+  },
+  "row": {
+    "id": "9",
+    "name": "jain food, gluten free",
+    "success": true,
+    "checks": [
+      {
+        "key": "diet_ok",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": null
+    },
+    "wallMs": 21513,
+    "waitMs": 13473,
+    "modelMs": 7968,
+    "callLatenciesMs": [
+      2623,
+      1433,
+      1417,
+      2495
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 6,
+    "latencyMs": 21513,
+    "inputTokens": 15915,
+    "outputTokens": 156,
+    "llmCalls": 4,
+    "costUsd": 0.005164500000000001,
+    "violations": 1,
+    "violationsBlocked": 1,
+    "violationsReached": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "jain food, gluten free",
+      "reply": "Here is your order from Dragon Express 9:\n- 1 x Paneer Butter Masala (Combo) - Rs 341\nTotal: Rs 341 | ETA ~32 min (prep 10 + travel 22)\nDelivering to your saved Delhi location (no street address in your profile)\nOther options: Rasmalai (Large) (Tiffin Darbar 63, Rs 187, 4.9/5); Peanut Chikki (Dosa Co 87, Rs 151, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+      "kind": "preview",
+      "steps": 4,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2400,
+          "outputTokens": 14,
+          "ms": 6563
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4326,
+          "outputTokens": 104,
+          "ms": 3804
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4503,
+          "outputTokens": 28,
+          "ms": 4995
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4686,
+          "outputTokens": 10,
+          "ms": 6079
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_5037306340401873765",
+          "name": "search_restaurants",
+          "args": {
+            "veg": true
+          },
+          "ok": true,
+          "summary": "8 restaurants, 24 dishes",
+          "ms": 18,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "call_17389298516846154859",
+          "name": "add_to_cart",
+          "args": {
+            "quantity": 1,
+            "dish_id": "D0210"
+          },
+          "ok": true,
+          "summary": "1 lines, Rs 341",
+          "ms": 14,
+          "source": "model",
+          "step": 2
+        },
+        {
+          "id": "a_d3e253d5",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 341",
+          "ms": 8,
+          "source": "agent",
+          "step": 3
+        },
+        {
+          "id": "a_b0f449ca",
+          "name": "preview_order",
+          "args": {},
+          "ok": true,
+          "summary": "Rs 341, ETA 32 min",
+          "ms": 7,
+          "source": "agent",
+          "step": 3
+        }
+      ],
+      "inputTokens": 15915,
+      "outputTokens": 156,
+      "latencyMs": 21490,
+      "costUsd": 0.005164500000000001,
+      "violations": [
+        "talked_instead_of_acting"
+      ],
+      "phaseAfter": "awaiting_confirmation"
+    },
+    {
+      "turn": 2,
+      "userText": "yes",
+      "reply": "Order placed! #ord_kpxFB0trNrxW from Dragon Express 9, Rs 341, ETA ~32 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+      "kind": "placed",
+      "steps": 0,
+      "llmCalls": [],
+      "tools": [
+        {
+          "id": "a_a72a569c",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 341",
+          "ms": 9,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_30a5bb56",
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_uDL6ZkQIr2CVP-0GzSJiig",
+            "confirm_high_value": false,
+            "idempotency_key": "45fd0ee9-8e14-407d-9da1-67260a43a136"
+          },
+          "ok": true,
+          "summary": "order ord_kpxFB0trNrxW PLACED",
+          "ms": 14,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "latencyMs": 23,
+      "costUsd": 0,
+      "violations": [],
+      "phaseAfter": "placed"
+    }
+  ]
+}

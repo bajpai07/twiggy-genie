@@ -1,0 +1,26 @@
+{
+  "id": "S11",
+  "name": "above Rs 2000: the total is shown with a warning and place_order needs confirm_high_value after the yes",
+  "profile": {
+    "diet": "nonveg",
+    "city": "Bengaluru",
+    "allergens": [],
+    "address": "12 Test Street, Bengaluru"
+  },
+  "steps": [
+    "order 8 Mysore Masala Dosa (Special) from Chaat Hub 1",
+    "yes"
+  ],
+  "error": "LLM HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m3a4xsdeeqattrczt4sqm48r` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197861, Requested 2480. Please try again in 2m27.311999999s. Need more tokens? Upgrade to Dev Tier today at htt",
+  "partial": {
+    "profile": {
+      "diet": "nonveg",
+      "allergens": [],
+      "address": null,
+      "city": "Bengaluru"
+    },
+    "turns": [],
+    "failed_step": "order 8 Mysore Masala Dosa (Special) from Chaat Hub 1",
+    "runs": []
+  }
+}

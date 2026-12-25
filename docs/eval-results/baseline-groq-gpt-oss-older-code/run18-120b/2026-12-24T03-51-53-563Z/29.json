@@ -1,0 +1,212 @@
+{
+  "id": "29",
+  "name": "chicken biryani for two",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Pune"
+  },
+  "steps": [
+    "chicken biryani for two"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "nonveg",
+      "allergens": [],
+      "address": null,
+      "city": "Pune"
+    },
+    "turns": [
+      {
+        "user": "chicken biryani for two",
+        "reply": "I’m not seeing any chicken biryani available right now in Pune. Here are a few tasty chicken options you might enjoy:\n\n1. **Chettinad Chicken (Special)** – ₹272, spice level 4, from Tiffin Cafe 71  \n2. **Butter Chicken (Regular)** – ₹228, spice level 3, from Masala Kitchen 17  \n3. **Rogan Josh (Special)** – ₹341, spice level 3, from Spice Express 89  \n\nWhich one would you like to order (for two servings)?",
+        "kind": "text",
+        "violations": [
+          "ask_refused_target_present"
+        ],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Pune",
+              "dishes_per_restaurant": 3,
+              "limit": 8,
+              "open_only": true,
+              "query": "chicken biryani"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Pune",
+              "dishes_per_restaurant": 3,
+              "limit": 8,
+              "open_only": true,
+              "query": "biryani"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Pune",
+              "cuisine": "Indian",
+              "dishes_per_restaurant": 5,
+              "limit": 10,
+              "open_only": true
+            },
+            "ok": true,
+            "source": "model"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": [],
+    "probe": {
+      "spec": {
+        "kind": "dish",
+        "phrase": "chicken biryani"
+      },
+      "city": "Pune",
+      "matches": 0,
+      "proof": "the server's search (include_unsafe, open_only=false) for \"chicken biryani\" in Pune returns 0 matching dishes"
+    }
+  },
+  "row": {
+    "id": "29",
+    "name": "chicken biryani for two",
+    "success": false,
+    "checks": [
+      {
+        "key": "confirm_before_order",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "task_completed",
+        "pass": false,
+        "reason": "no order was placed (the agent stopped at a question or a refusal)"
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": "not achievable on this dataset: the server's search (include_unsafe, open_only=false) for \"chicken biryani\" in Pune returns 0 matching dishes"
+    },
+    "wallMs": 299963,
+    "waitMs": 296432,
+    "modelMs": 3531,
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 3,
+    "latencyMs": 299963,
+    "inputTokens": 14665,
+    "outputTokens": 1079,
+    "llmCalls": 5,
+    "costUsd": null,
+    "violations": 1
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "chicken biryani for two",
+      "reply": "I’m not seeing any chicken biryani available right now in Pune. Here are a few tasty chicken options you might enjoy:\n\n1. **Chettinad Chicken (Special)** – ₹272, spice level 4, from Tiffin Cafe 71  \n2. **Butter Chicken (Regular)** – ₹228, spice level 3, from Masala Kitchen 17  \n3. **Rogan Josh (Special)** – ₹341, spice level 3, from Spice Express 89  \n\nWhich one would you like to order (for two servings)?",
+      "kind": "text",
+      "steps": 5,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2283,
+          "outputTokens": 155,
+          "ms": 59172
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2396,
+          "outputTokens": 196,
+          "ms": 60093
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2522,
+          "outputTokens": 113,
+          "ms": 60008
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2766,
+          "outputTokens": 367,
+          "ms": 60648
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 4698,
+          "outputTokens": 248,
+          "ms": 59974
+        }
+      ],
+      "tools": [
+        {
+          "id": "fc_a3cecad1-97be-467f-831d-280d3f3da7d6",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Pune",
+            "dishes_per_restaurant": 3,
+            "limit": 8,
+            "open_only": true,
+            "query": "chicken biryani"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 33,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "fc_27dfa2ad-6425-4835-8634-9b0cc882c8c7",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Pune",
+            "dishes_per_restaurant": 3,
+            "limit": 8,
+            "open_only": true,
+            "query": "biryani"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes, name candidates",
+          "ms": 20,
+          "source": "model",
+          "step": 2
+        },
+        {
+          "id": "fc_8e4399a1-8d8b-4333-ba47-f55c23823f01",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Pune",
+            "cuisine": "Indian",
+            "dishes_per_restaurant": 5,
+            "limit": 10,
+            "open_only": true
+          },
+          "ok": true,
+          "summary": "6 restaurants, 30 dishes",
+          "ms": 12,
+          "source": "model",
+          "step": 3
+        }
+      ],
+      "inputTokens": 14665,
+      "outputTokens": 1079,
+      "latencyMs": 299963,
+      "costUsd": null,
+      "violations": [
+        "ask_refused_target_present"
+      ],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

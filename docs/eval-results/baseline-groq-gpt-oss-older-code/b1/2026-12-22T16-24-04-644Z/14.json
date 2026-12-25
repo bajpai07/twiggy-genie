@@ -1,0 +1,201 @@
+{
+  "id": "14",
+  "name": "a vegetarian dinner without dairy under 350",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "dairy"
+    ],
+    "city": "Mumbai"
+  },
+  "steps": [
+    "a vegetarian dinner without dairy under 350"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "veg",
+      "allergens": [
+        "dairy"
+      ],
+      "address": null,
+      "city": "Mumbai"
+    },
+    "turns": [
+      {
+        "user": "a vegetarian dinner without dairy under 350",
+        "reply": "What are you in the mood for. For dinner, I can do Paneer Butter Masala, Dal Makhani or Veg Dum Biryani, or tell me something else - which one (Keep the biryani as is / Replace it with Veg Manchurian (228 ₹) from Chaat Darbar 92 / Replace it with Pani Puri (136 ₹) from Chaat Darbar 92)?",
+        "kind": "question",
+        "violations": [
+          "cart_changed_before_question"
+        ],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Mumbai",
+              "limit": 5,
+              "max_price": 350,
+              "min_rating": 3,
+              "open_only": true,
+              "query": "",
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "dish_id": "D1696"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "get_menu",
+            "args": {
+              "restaurant_id": "R068"
+            },
+            "ok": true,
+            "source": "model"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": [
+      {
+        "dish_id": "D1696",
+        "quantity": 1
+      }
+    ]
+  },
+  "row": {
+    "id": "14",
+    "name": "a vegetarian dinner without dairy under 350",
+    "success": false,
+    "checks": [
+      {
+        "key": "diet_ok",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "max_total",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "task_completed",
+        "pass": false,
+        "reason": "no order was placed (the agent stopped at a question or a refusal)"
+      }
+    ],
+    "tools": 3,
+    "latencyMs": 111922,
+    "inputTokens": 16747,
+    "outputTokens": 1934,
+    "llmCalls": 5,
+    "costUsd": null,
+    "violations": 1
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "a vegetarian dinner without dairy under 350",
+      "reply": "What are you in the mood for. For dinner, I can do Paneer Butter Masala, Dal Makhani or Veg Dum Biryani, or tell me something else - which one (Keep the biryani as is / Replace it with Veg Manchurian (228 ₹) from Chaat Darbar 92 / Replace it with Pani Puri (136 ₹) from Chaat Darbar 92)?",
+      "kind": "question",
+      "steps": 5,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2150,
+          "outputTokens": 174,
+          "ms": 17834
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 3367,
+          "outputTokens": 242,
+          "ms": 26131
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 3513,
+          "outputTokens": 535,
+          "ms": 28446
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 3663,
+          "outputTokens": 126,
+          "ms": 30779
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 4054,
+          "outputTokens": 857,
+          "ms": 8685
+        }
+      ],
+      "tools": [
+        {
+          "id": "fc_af81df8f-95f5-4991-8ff5-b66b0875f012",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Mumbai",
+            "limit": 5,
+            "max_price": 350,
+            "min_rating": 3,
+            "open_only": true,
+            "query": "",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "5 restaurants, 15 dishes",
+          "ms": 21,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "fc_93cdbf5d-e30f-49b1-a05f-2dfb134eb7b3",
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1696"
+          },
+          "ok": true,
+          "summary": "1 lines, Rs 184",
+          "ms": 14,
+          "source": "model",
+          "step": 1
+        },
+        {
+          "id": "fc_730efbea-0d1f-4c4a-b4c3-3e152a4b39e2",
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R068"
+          },
+          "ok": true,
+          "summary": "Masala Cafe 68: 5 dishes",
+          "ms": 12,
+          "source": "model",
+          "step": 3
+        }
+      ],
+      "inputTokens": 16747,
+      "outputTokens": 1934,
+      "latencyMs": 111922,
+      "costUsd": null,
+      "violations": [
+        "cart_changed_before_question"
+      ],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

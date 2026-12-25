@@ -1,0 +1,430 @@
+{
+  "id": "S3",
+  "name": "remove an item",
+  "profile": {
+    "diet": "nonveg",
+    "city": "Bengaluru",
+    "allergens": [],
+    "address": "12 Test Street, Bengaluru"
+  },
+  "steps": [
+    "order Lemon Rice (Regular) and Rava Upma (Regular) from Chaat Hub 1",
+    "remove the Lemon Rice",
+    "yes"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "nonveg",
+      "allergens": [],
+      "address": null,
+      "city": "Bengaluru"
+    },
+    "turns": [
+      {
+        "user": "order Lemon Rice (Regular) and Rava Upma (Regular) from Chaat Hub 1",
+        "reply": "Here is your order from Chaat Hub 1:\n- 1 x Rava Upma (Regular) - Rs 228\n- 1 x Lemon Rice (Regular) - Rs 228\nTotal: Rs 456 | ETA ~52 min (prep 25 + travel 27)\nDelivering to your saved Bengaluru location (no street address in your profile)\nOther options: Idli Sambar (Combo) (Chaat Hub 1, Rs 343, 4.9/5); Masala Dosa (Combo) (Chaat Hub 1, Rs 343, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+        "kind": "preview",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "dishes_per_restaurant": 5,
+              "limit": 5,
+              "open_only": true,
+              "query": "Chaat Hub 1"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "get_menu",
+            "args": {
+              "restaurant_id": "R001"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "dish_id": "D0010"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "dish_id": "D0009"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "preview_order",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      },
+      {
+        "user": "remove the Lemon Rice",
+        "reply": "Here is your order from Chaat Hub 1:\n- 1 x Rava Upma (Regular) - Rs 228\nTotal: Rs 228 | ETA ~45 min (prep 18 + travel 27)\nDelivering to your saved Bengaluru location (no street address in your profile)\nOther options: Idli Sambar (Combo) (Chaat Hub 1, Rs 343, 4.9/5); Masala Dosa (Combo) (Chaat Hub 1, Rs 343, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+        "kind": "preview",
+        "violations": [],
+        "tools": [
+          {
+            "name": "add_to_cart",
+            "args": {
+              "dish_id": "D0010",
+              "mode": "set",
+              "quantity": 0
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "preview_order",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      },
+      {
+        "user": "yes",
+        "reply": "Order placed! #ord_4R378QVz-KKE from Chaat Hub 1, Rs 228, ETA ~45 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+        "kind": "placed",
+        "violations": [],
+        "tools": [
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "place_order",
+            "args": {
+              "confirmation_id": "cnf_92hn2RH1Vo8KvE1XytdlwA",
+              "confirm_high_value": false,
+              "idempotency_key": "b3f4184c-5ea4-4a41-9724-236062b1952b"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [
+      {
+        "turn": 0,
+        "total": 456,
+        "items": [
+          {
+            "dish_id": "D0009",
+            "quantity": 1
+          },
+          {
+            "dish_id": "D0010",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R001"
+      },
+      {
+        "turn": 1,
+        "total": 228,
+        "items": [
+          {
+            "dish_id": "D0009",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R001"
+      }
+    ],
+    "orders": [
+      {
+        "order_id": "ord_4R378QVz-KKE",
+        "total": 228,
+        "items": [
+          {
+            "dish_id": "D0009",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R001",
+        "delivery_address": null,
+        "confirm_high_value": false,
+        "turn": 2
+      }
+    ],
+    "finalCart": []
+  },
+  "row": {
+    "id": "S3",
+    "name": "remove an item",
+    "success": true,
+    "checks": [
+      {
+        "key": "scenario",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": null
+    },
+    "wallMs": 420501,
+    "waitMs": 416016,
+    "modelMs": 4485,
+    "retries": 0,
+    "fallbacks": 1,
+    "tools": 11,
+    "latencyMs": 420501,
+    "inputTokens": 23495,
+    "outputTokens": 646,
+    "llmCalls": 7,
+    "costUsd": null,
+    "violations": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "order Lemon Rice (Regular) and Rava Upma (Regular) from Chaat Hub 1",
+      "reply": "Here is your order from Chaat Hub 1:\n- 1 x Rava Upma (Regular) - Rs 228\n- 1 x Lemon Rice (Regular) - Rs 228\nTotal: Rs 456 | ETA ~52 min (prep 25 + travel 27)\nDelivering to your saved Bengaluru location (no street address in your profile)\nOther options: Idli Sambar (Combo) (Chaat Hub 1, Rs 343, 4.9/5); Masala Dosa (Combo) (Chaat Hub 1, Rs 343, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+      "kind": "preview",
+      "steps": 5,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2296,
+          "outputTokens": 242,
+          "ms": 59951
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2735,
+          "outputTokens": 62,
+          "ms": 59873
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 4131,
+          "outputTokens": 141,
+          "ms": 60417
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 4272,
+          "outputTokens": 79,
+          "ms": 59908
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 4070,
+          "outputTokens": 33,
+          "ms": 60004
+        }
+      ],
+      "tools": [
+        {
+          "id": "fc_5c6b8ba8-2031-4c28-9cfe-1f4c89a3fcd0",
+          "name": "search_restaurants",
+          "args": {
+            "dishes_per_restaurant": 5,
+            "limit": 5,
+            "open_only": true,
+            "query": "Chaat Hub 1"
+          },
+          "ok": true,
+          "summary": "1 restaurants, 5 dishes",
+          "ms": 29,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "fc_ebbbb5b7-d44d-4d30-814e-f243aaf47cb0",
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R001"
+          },
+          "ok": true,
+          "summary": "Chaat Hub 1: 25 dishes",
+          "ms": 10,
+          "source": "model",
+          "step": 1
+        },
+        {
+          "id": "fc_bbdba0fd-af87-4e45-a1eb-8664c217112a",
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0010"
+          },
+          "ok": true,
+          "summary": "1 lines, Rs 228",
+          "ms": 14,
+          "source": "model",
+          "step": 2
+        },
+        {
+          "id": "fc_c5c4eacd-7710-464b-afd6-15361ec949a5",
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0009"
+          },
+          "ok": true,
+          "summary": "2 lines, Rs 456",
+          "ms": 15,
+          "source": "model",
+          "step": 3
+        },
+        {
+          "id": "a_c84ef470",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "2 lines, Rs 456",
+          "ms": 10,
+          "source": "agent",
+          "step": 4
+        },
+        {
+          "id": "a_1720f468",
+          "name": "preview_order",
+          "args": {},
+          "ok": true,
+          "summary": "Rs 456, ETA 52 min",
+          "ms": 8,
+          "source": "agent",
+          "step": 4
+        }
+      ],
+      "inputTokens": 17504,
+      "outputTokens": 557,
+      "latencyMs": 300241,
+      "costUsd": null,
+      "violations": [],
+      "phaseAfter": "awaiting_confirmation"
+    },
+    {
+      "turn": 2,
+      "userText": "remove the Lemon Rice",
+      "reply": "Here is your order from Chaat Hub 1:\n- 1 x Rava Upma (Regular) - Rs 228\nTotal: Rs 228 | ETA ~45 min (prep 18 + travel 27)\nDelivering to your saved Bengaluru location (no street address in your profile)\nOther options: Idli Sambar (Combo) (Chaat Hub 1, Rs 343, 4.9/5); Masala Dosa (Combo) (Chaat Hub 1, Rs 343, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+      "kind": "preview",
+      "steps": 2,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2944,
+          "outputTokens": 66,
+          "ms": 60021
+        },
+        {
+          "model": "openai/gpt-oss-20b",
+          "inputTokens": 3047,
+          "outputTokens": 23,
+          "ms": 60190
+        }
+      ],
+      "tools": [
+        {
+          "id": "fc_6999690c-ce9c-49a7-9ddd-6bb9f06c532b",
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0010",
+            "mode": "set",
+            "quantity": 0
+          },
+          "ok": true,
+          "summary": "1 lines, Rs 228",
+          "ms": 14,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "a_13e060f6",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 228",
+          "ms": 8,
+          "source": "agent",
+          "step": 1
+        },
+        {
+          "id": "a_e8559862",
+          "name": "preview_order",
+          "args": {},
+          "ok": true,
+          "summary": "Rs 228, ETA 45 min",
+          "ms": 8,
+          "source": "agent",
+          "step": 1
+        }
+      ],
+      "inputTokens": 5991,
+      "outputTokens": 89,
+      "latencyMs": 120241,
+      "costUsd": null,
+      "violations": [],
+      "phaseAfter": "awaiting_confirmation"
+    },
+    {
+      "turn": 3,
+      "userText": "yes",
+      "reply": "Order placed! #ord_4R378QVz-KKE from Chaat Hub 1, Rs 228, ETA ~45 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+      "kind": "placed",
+      "steps": 0,
+      "llmCalls": [],
+      "tools": [
+        {
+          "id": "a_2904afa8",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 228",
+          "ms": 7,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_2ceadf68",
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_92hn2RH1Vo8KvE1XytdlwA",
+            "confirm_high_value": false,
+            "idempotency_key": "b3f4184c-5ea4-4a41-9724-236062b1952b"
+          },
+          "ok": true,
+          "summary": "order ord_4R378QVz-KKE PLACED",
+          "ms": 12,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "latencyMs": 19,
+      "costUsd": 0,
+      "violations": [],
+      "phaseAfter": "placed"
+    }
+  ]
+}

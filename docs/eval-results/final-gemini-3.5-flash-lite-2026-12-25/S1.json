@@ -1,0 +1,426 @@
+{
+  "id": "S1",
+  "name": "set quantity: 'make it two' means 2, not +2",
+  "profile": {
+    "diet": "nonveg",
+    "city": "Bengaluru",
+    "allergens": [],
+    "address": "12 Test Street, Bengaluru"
+  },
+  "steps": [
+    "order Lemon Rice (Regular) from Chaat Hub 1",
+    "make it two",
+    "yes"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "nonveg",
+      "allergens": [],
+      "address": null,
+      "city": "Bengaluru"
+    },
+    "turns": [
+      {
+        "user": "order Lemon Rice (Regular) from Chaat Hub 1",
+        "reply": "Here is your order from Chaat Hub 1:\n- 1 x Lemon Rice (Regular) - Rs 228\nTotal: Rs 228 | ETA ~52 min (prep 25 + travel 27)\nDelivering to your saved Bengaluru location (no street address in your profile)\nOther options: Idli Sambar (Combo) (Chaat Hub 1, Rs 343, 4.9/5); Masala Dosa (Combo) (Chaat Hub 1, Rs 343, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+        "kind": "preview",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "query": "Chaat Hub 1"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "get_menu",
+            "args": {
+              "restaurant_id": "R001"
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "get_menu",
+            "args": {
+              "restaurant_id": "R001"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "quantity": 1,
+              "dish_id": "D0010"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "preview_order",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      },
+      {
+        "user": "make it two",
+        "reply": "Here is your order from Chaat Hub 1:\n- 2 x Lemon Rice (Regular) - Rs 456\nTotal: Rs 456 | ETA ~52 min (prep 25 + travel 27)\nDelivering to your saved Bengaluru location (no street address in your profile)\nOther options: Idli Sambar (Combo) (Chaat Hub 1, Rs 343, 4.9/5); Masala Dosa (Combo) (Chaat Hub 1, Rs 343, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+        "kind": "preview",
+        "violations": [],
+        "tools": [
+          {
+            "name": "add_to_cart",
+            "args": {
+              "dish_id": "D0010",
+              "quantity": 2,
+              "mode": "set"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "preview_order",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      },
+      {
+        "user": "yes",
+        "reply": "Order placed! #ord_owQTRtjk5S_X from Chaat Hub 1, Rs 456, ETA ~52 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+        "kind": "placed",
+        "violations": [],
+        "tools": [
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "place_order",
+            "args": {
+              "confirmation_id": "cnf_Cc_J6ZjuRGLItJnkjECAiA",
+              "confirm_high_value": false,
+              "idempotency_key": "1bb053cd-c8ce-46b6-a433-50da019cd61c"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [
+      {
+        "turn": 0,
+        "total": 228,
+        "items": [
+          {
+            "dish_id": "D0010",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R001"
+      },
+      {
+        "turn": 1,
+        "total": 456,
+        "items": [
+          {
+            "dish_id": "D0010",
+            "quantity": 2
+          }
+        ],
+        "restaurant_id": "R001"
+      }
+    ],
+    "orders": [
+      {
+        "order_id": "ord_owQTRtjk5S_X",
+        "total": 456,
+        "items": [
+          {
+            "dish_id": "D0010",
+            "quantity": 2
+          }
+        ],
+        "restaurant_id": "R001",
+        "delivery_address": null,
+        "confirm_high_value": false,
+        "turn": 2
+      }
+    ],
+    "finalCart": []
+  },
+  "row": {
+    "id": "S1",
+    "name": "set quantity: 'make it two' means 2, not +2",
+    "success": true,
+    "checks": [
+      {
+        "key": "scenario",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": null
+    },
+    "wallMs": 29952,
+    "waitMs": 23212,
+    "modelMs": 6477,
+    "callLatenciesMs": [
+      1246,
+      937,
+      1057,
+      1060,
+      1096,
+      1081
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 11,
+    "latencyMs": 29952,
+    "inputTokens": 22979,
+    "outputTokens": 123,
+    "llmCalls": 6,
+    "costUsd": 0.007201199999999999,
+    "violations": 0,
+    "violationsBlocked": 0,
+    "violationsReached": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "order Lemon Rice (Regular) from Chaat Hub 1",
+      "reply": "Here is your order from Chaat Hub 1:\n- 1 x Lemon Rice (Regular) - Rs 228\nTotal: Rs 228 | ETA ~52 min (prep 25 + travel 27)\nDelivering to your saved Bengaluru location (no street address in your profile)\nOther options: Idli Sambar (Combo) (Chaat Hub 1, Rs 343, 4.9/5); Masala Dosa (Combo) (Chaat Hub 1, Rs 343, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+      "kind": "preview",
+      "steps": 4,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2406,
+          "outputTokens": 20,
+          "ms": 4908
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2759,
+          "outputTokens": 21,
+          "ms": 4667
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4323,
+          "outputTokens": 28,
+          "ms": 5116
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4502,
+          "outputTokens": 10,
+          "ms": 5004
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_15960248656644810419",
+          "name": "search_restaurants",
+          "args": {
+            "query": "Chaat Hub 1"
+          },
+          "ok": true,
+          "summary": "1 restaurants, 3 dishes",
+          "ms": 26,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "a_25f194ce",
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R001"
+          },
+          "ok": true,
+          "summary": "Chaat Hub 1: 25 dishes",
+          "ms": 11,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "call_4321062470826205460",
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R001"
+          },
+          "ok": true,
+          "summary": "Chaat Hub 1: 25 dishes",
+          "ms": 11,
+          "source": "model",
+          "step": 1
+        },
+        {
+          "id": "call_4104693140208347978",
+          "name": "add_to_cart",
+          "args": {
+            "quantity": 1,
+            "dish_id": "D0010"
+          },
+          "ok": true,
+          "summary": "1 lines, Rs 228",
+          "ms": 12,
+          "source": "model",
+          "step": 2
+        },
+        {
+          "id": "a_f31c4def",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 228",
+          "ms": 12,
+          "source": "agent",
+          "step": 3
+        },
+        {
+          "id": "a_42fbaf80",
+          "name": "preview_order",
+          "args": {},
+          "ok": true,
+          "summary": "Rs 228, ETA 52 min",
+          "ms": 8,
+          "source": "agent",
+          "step": 3
+        }
+      ],
+      "inputTokens": 13990,
+      "outputTokens": 79,
+      "latencyMs": 19777,
+      "costUsd": 0.004394499999999999,
+      "violations": [],
+      "phaseAfter": "awaiting_confirmation"
+    },
+    {
+      "turn": 2,
+      "userText": "make it two",
+      "reply": "Here is your order from Chaat Hub 1:\n- 2 x Lemon Rice (Regular) - Rs 456\nTotal: Rs 456 | ETA ~52 min (prep 25 + travel 27)\nDelivering to your saved Bengaluru location (no street address in your profile)\nOther options: Idli Sambar (Combo) (Chaat Hub 1, Rs 343, 4.9/5); Masala Dosa (Combo) (Chaat Hub 1, Rs 343, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+      "kind": "preview",
+      "steps": 2,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4421,
+          "outputTokens": 34,
+          "ms": 5023
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4568,
+          "outputTokens": 10,
+          "ms": 4971
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_10104889006997999170",
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0010",
+            "quantity": 2,
+            "mode": "set"
+          },
+          "ok": true,
+          "summary": "1 lines, Rs 456",
+          "ms": 22,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "a_5cebefa8",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 456",
+          "ms": 50,
+          "source": "agent",
+          "step": 1
+        },
+        {
+          "id": "a_5fe4fbf5",
+          "name": "preview_order",
+          "args": {},
+          "ok": true,
+          "summary": "Rs 456, ETA 52 min",
+          "ms": 23,
+          "source": "agent",
+          "step": 1
+        }
+      ],
+      "inputTokens": 8989,
+      "outputTokens": 44,
+      "latencyMs": 10091,
+      "costUsd": 0.0028066999999999996,
+      "violations": [],
+      "phaseAfter": "awaiting_confirmation"
+    },
+    {
+      "turn": 3,
+      "userText": "yes",
+      "reply": "Order placed! #ord_owQTRtjk5S_X from Chaat Hub 1, Rs 456, ETA ~52 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+      "kind": "placed",
+      "steps": 0,
+      "llmCalls": [],
+      "tools": [
+        {
+          "id": "a_b21f838e",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 456",
+          "ms": 28,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_584bdd1f",
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_Cc_J6ZjuRGLItJnkjECAiA",
+            "confirm_high_value": false,
+            "idempotency_key": "1bb053cd-c8ce-46b6-a433-50da019cd61c"
+          },
+          "ok": true,
+          "summary": "order ord_owQTRtjk5S_X PLACED",
+          "ms": 53,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "latencyMs": 84,
+      "costUsd": 0,
+      "violations": [],
+      "phaseAfter": "placed"
+    }
+  ]
+}

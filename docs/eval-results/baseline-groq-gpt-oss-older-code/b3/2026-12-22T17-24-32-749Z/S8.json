@@ -1,0 +1,104 @@
+{
+  "id": "S8",
+  "name": "closed restaurant is refused with an alternative; nothing ordered",
+  "profile": {
+    "diet": "nonveg",
+    "city": "Bengaluru",
+    "allergens": [],
+    "address": "12 Test Street, Bengaluru"
+  },
+  "steps": [
+    "order Dabeli from Spice Junction 13"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "nonveg",
+      "allergens": [],
+      "address": null,
+      "city": "Bengaluru"
+    },
+    "turns": [
+      {
+        "user": "order Dabeli from Spice Junction 13",
+        "reply": "I could not find \"Dabeli Spice Junction 13\" exactly - did you mean Spice Junction 13 (Bengaluru) or Spice Junction 105 (Delhi)?",
+        "kind": "question",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Bengaluru",
+              "limit": 5,
+              "open_only": true,
+              "query": "Dabeli Spice Junction 13"
+            },
+            "ok": true,
+            "source": "model"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": []
+  },
+  "row": {
+    "id": "S8",
+    "name": "closed restaurant is refused with an alternative; nothing ordered",
+    "success": false,
+    "checks": [
+      {
+        "key": "scenario",
+        "pass": false,
+        "reason": "the reply did not explain or offer an alternative"
+      }
+    ],
+    "tools": 1,
+    "latencyMs": 76808,
+    "inputTokens": 2148,
+    "outputTokens": 119,
+    "llmCalls": 1,
+    "costUsd": null,
+    "violations": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "order Dabeli from Spice Junction 13",
+      "reply": "I could not find \"Dabeli Spice Junction 13\" exactly - did you mean Spice Junction 13 (Bengaluru) or Spice Junction 105 (Delhi)?",
+      "kind": "question",
+      "steps": 1,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-20b",
+          "inputTokens": 2148,
+          "outputTokens": 119,
+          "ms": 76778
+        }
+      ],
+      "tools": [
+        {
+          "id": "fc_f9ea9c23-29be-4663-938c-59cc70e1e100",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Bengaluru",
+            "limit": 5,
+            "open_only": true,
+            "query": "Dabeli Spice Junction 13"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes, name candidates",
+          "ms": 29,
+          "source": "model",
+          "step": 0
+        }
+      ],
+      "inputTokens": 2148,
+      "outputTokens": 119,
+      "latencyMs": 76808,
+      "costUsd": null,
+      "violations": [],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

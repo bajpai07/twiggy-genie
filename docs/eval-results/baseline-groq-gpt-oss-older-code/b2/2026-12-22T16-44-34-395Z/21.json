@@ -1,0 +1,300 @@
+{
+  "id": "21",
+  "name": "a vegetarian dinner without dairy under 350",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "dairy"
+    ],
+    "city": "Delhi"
+  },
+  "steps": [
+    "a vegetarian dinner without dairy under 350"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "veg",
+      "allergens": [
+        "dairy"
+      ],
+      "address": null,
+      "city": "Delhi"
+    },
+    "turns": [
+      {
+        "user": "a vegetarian dinner without dairy under 350",
+        "reply": "Nothing safe for you matches under Rs 350 and within 45 minutes - shall I look for something different, such as another cuisine?",
+        "kind": "question",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Delhi",
+              "limit": 10,
+              "max_eta_minutes": 45,
+              "max_price": 350,
+              "min_rating": 3,
+              "open_only": true,
+              "query": "dinner",
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Delhi",
+              "limit": 10,
+              "max_eta_minutes": 45,
+              "max_price": 410,
+              "min_rating": 3,
+              "open_only": true,
+              "query": "dinner",
+              "veg": true
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Delhi",
+              "limit": 10,
+              "max_eta_minutes": 55,
+              "max_price": 350,
+              "min_rating": 3,
+              "open_only": true,
+              "query": "dinner",
+              "veg": true
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Delhi",
+              "limit": 10,
+              "max_eta_minutes": 45,
+              "max_price": 460,
+              "min_rating": 3,
+              "open_only": true,
+              "query": "dinner",
+              "veg": true
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Delhi",
+              "limit": 10,
+              "max_eta_minutes": 65,
+              "max_price": 350,
+              "min_rating": 3,
+              "open_only": true,
+              "query": "dinner",
+              "veg": true
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Delhi",
+              "limit": 10,
+              "max_eta_minutes": 45,
+              "max_price": 560,
+              "min_rating": 3,
+              "open_only": true,
+              "query": "dinner",
+              "veg": true
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": []
+  },
+  "row": {
+    "id": "21",
+    "name": "a vegetarian dinner without dairy under 350",
+    "success": false,
+    "checks": [
+      {
+        "key": "diet_ok",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "max_total",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "task_completed",
+        "pass": false,
+        "reason": "no order was placed (the agent stopped at a question or a refusal)"
+      }
+    ],
+    "tools": 6,
+    "latencyMs": 898,
+    "inputTokens": 2150,
+    "outputTokens": 177,
+    "llmCalls": 1,
+    "costUsd": null,
+    "violations": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "a vegetarian dinner without dairy under 350",
+      "reply": "Nothing safe for you matches under Rs 350 and within 45 minutes - shall I look for something different, such as another cuisine?",
+      "kind": "question",
+      "steps": 1,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2150,
+          "outputTokens": 177,
+          "ms": 746
+        }
+      ],
+      "tools": [
+        {
+          "id": "fc_f1217117-198e-46a0-8ab2-f7727491776c",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Delhi",
+            "limit": 10,
+            "max_eta_minutes": 45,
+            "max_price": 350,
+            "min_rating": 3,
+            "open_only": true,
+            "query": "dinner",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 41,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "a_de45dfab",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Delhi",
+            "limit": 10,
+            "max_eta_minutes": 45,
+            "max_price": 410,
+            "min_rating": 3,
+            "open_only": true,
+            "query": "dinner",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 18,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_58e261bc",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Delhi",
+            "limit": 10,
+            "max_eta_minutes": 55,
+            "max_price": 350,
+            "min_rating": 3,
+            "open_only": true,
+            "query": "dinner",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 18,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_c6d05290",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Delhi",
+            "limit": 10,
+            "max_eta_minutes": 45,
+            "max_price": 460,
+            "min_rating": 3,
+            "open_only": true,
+            "query": "dinner",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 21,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_6dcc9d47",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Delhi",
+            "limit": 10,
+            "max_eta_minutes": 65,
+            "max_price": 350,
+            "min_rating": 3,
+            "open_only": true,
+            "query": "dinner",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 27,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_731e94e1",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Delhi",
+            "limit": 10,
+            "max_eta_minutes": 45,
+            "max_price": 560,
+            "min_rating": 3,
+            "open_only": true,
+            "query": "dinner",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 23,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 2150,
+      "outputTokens": 177,
+      "latencyMs": 898,
+      "costUsd": null,
+      "violations": [],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

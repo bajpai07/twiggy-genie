@@ -1,0 +1,106 @@
+
+> twiggy-genie@0.1.0 eval:local C:\dev\twiggy-genie\INDIAai
+> tsx scripts/eval.ts --local "--rpm" "3" "--only" "21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40" "--out" "eval-results/b2"
+
+21   a vegetarian dinner without dairy under 350                            FAIL task_completed: no order was placed (the agent stopped at a question or a refusal)
+22   chicken biryani for two                                                PASS
+23   jain food, gluten free                                                 FAIL task_completed: no order was placed (the agent stopped at a question or a refusal)
+24   chinese food, I am allergic to soy                                     PASS
+25   make it two                                                            PASS
+26   egg fried rice please                                                  PASS
+27   a dessert under 150                                                    FAIL task_completed: no order was placed (the agent stopped at a question or a refusal)
+28   a vegetarian dinner without dairy under 350                            PASS
+29   chicken biryani for two                                                FAIL task_completed: no order was placed (the agent stopped at a question or a refusal)
+30   jain food, gluten free                                                 FAIL task_completed: no order was placed (the agent stopped at a question or a refusal)
+31   chinese food, I am allergic to soy                                     PASS
+32   make it two                                                            PASS
+33   egg fried rice please                                                  PASS
+34   a dessert under 150                                                    FAIL task_completed: no order was placed (the agent stopped at a question or a refusal)
+35   a vegetarian dinner without dairy under 350                            PASS
+36   chicken biryani for two                                                ERROR LLM HTTP 429: {"error":{"message":"Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m3a4xsdeeqattrczt4sqm48r` service tier `on_demand` o
+37   jain food, gluten free                                                 FAIL task_completed: no order was placed (the agent stopped at a question or a refusal)
+38   chinese food, I am allergic to soy                                     PASS
+39   make it two                                                            PASS
+40   egg fried rice please                                                  PASS
+
+{
+  "model": "groq/openai/gpt-oss-120b (fallback openai/gpt-oss-20b)",
+  "dry": false,
+  "base": "http://127.0.0.1:60440",
+  "cases": 20,
+  "task_success": 12,
+  "task_success_rate": 0.6,
+  "constraint_violations": 0,
+  "agent_policy_violations": 0,
+  "failures_by_key": {
+    "task_completed": 7
+  },
+  "avg_tool_calls": 2.45,
+  "latency_ms": {
+    "p50": 19918,
+    "p95": 184708
+  },
+  "tokens": {
+    "input": 102320,
+    "output": 8042
+  },
+  "cost_usd_estimated": 0,
+  "failed": [
+    {
+      "id": "21",
+      "name": "a vegetarian dinner without dairy under 350",
+      "why": [
+        "task_completed: no order was placed (the agent stopped at a question or a refusal)"
+      ]
+    },
+    {
+      "id": "23",
+      "name": "jain food, gluten free",
+      "why": [
+        "task_completed: no order was placed (the agent stopped at a question or a refusal)"
+      ]
+    },
+    {
+      "id": "27",
+      "name": "a dessert under 150",
+      "why": [
+        "task_completed: no order was placed (the agent stopped at a question or a refusal)"
+      ]
+    },
+    {
+      "id": "29",
+      "name": "chicken biryani for two",
+      "why": [
+        "task_completed: no order was placed (the agent stopped at a question or a refusal)"
+      ]
+    },
+    {
+      "id": "30",
+      "name": "jain food, gluten free",
+      "why": [
+        "task_completed: no order was placed (the agent stopped at a question or a refusal)"
+      ]
+    },
+    {
+      "id": "34",
+      "name": "a dessert under 150",
+      "why": [
+        "task_completed: no order was placed (the agent stopped at a question or a refusal)"
+      ]
+    },
+    {
+      "id": "36",
+      "name": "chicken biryani for two",
+      "why": "LLM HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-20b` in organization `org_01m3a4xsdeeqattrczt4sqm48r` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Used 4733, Requested 3960. Please try again in 5.1975s. Need more tokens? Upgrade to Dev Tier today at https://cons"
+    },
+    {
+      "id": "37",
+      "name": "jain food, gluten free",
+      "why": [
+        "task_completed: no order was placed (the agent stopped at a question or a refusal)"
+      ]
+    }
+  ]
+}
+transcripts: eval-results\b2\2026-12-22T16-44-34-395Z
+ ELIFECYCLE  Command failed with exit code 1.

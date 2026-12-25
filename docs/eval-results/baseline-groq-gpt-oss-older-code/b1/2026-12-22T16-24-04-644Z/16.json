@@ -1,0 +1,89 @@
+{
+  "id": "16",
+  "name": "jain food, gluten free",
+  "profile": {
+    "diet": "jain",
+    "allergens": [
+      "gluten"
+    ],
+    "city": "Hyderabad"
+  },
+  "steps": [
+    "jain food, gluten free"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "address": null,
+      "city": "Hyderabad"
+    },
+    "turns": [
+      {
+        "user": "jain food, gluten free",
+        "reply": "What would you like for dinner (Paneer Butter Masala (Jain, gluten‑free) / Dal Tadka (Jain, gluten‑free) / Mixed Vegetable Curry (Jain, gluten‑free))?",
+        "kind": "question",
+        "violations": [],
+        "tools": []
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": []
+  },
+  "row": {
+    "id": "16",
+    "name": "jain food, gluten free",
+    "success": false,
+    "checks": [
+      {
+        "key": "diet_ok",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "task_completed",
+        "pass": false,
+        "reason": "no order was placed (the agent stopped at a question or a refusal)"
+      }
+    ],
+    "tools": 0,
+    "latencyMs": 19934,
+    "inputTokens": 2144,
+    "outputTokens": 160,
+    "llmCalls": 1,
+    "costUsd": null,
+    "violations": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "jain food, gluten free",
+      "reply": "What would you like for dinner (Paneer Butter Masala (Jain, gluten‑free) / Dal Tadka (Jain, gluten‑free) / Mixed Vegetable Curry (Jain, gluten‑free))?",
+      "kind": "question",
+      "steps": 1,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2144,
+          "outputTokens": 160,
+          "ms": 19934
+        }
+      ],
+      "tools": [],
+      "inputTokens": 2144,
+      "outputTokens": 160,
+      "latencyMs": 19934,
+      "costUsd": null,
+      "violations": [],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

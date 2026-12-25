@@ -1,0 +1,84 @@
+{
+  "id": "40",
+  "name": "egg fried rice please",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [
+      "egg"
+    ],
+    "city": "Hyderabad"
+  },
+  "steps": [
+    "egg fried rice please"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "nonveg",
+      "allergens": [
+        "egg"
+      ],
+      "address": null,
+      "city": "Hyderabad"
+    },
+    "turns": [
+      {
+        "user": "egg fried rice please",
+        "reply": "I can't add egg fried rice because it contains egg. Would you like to add chicken fried rice instead (Add chicken fried rice / Suggest another dish / Cancel)?",
+        "kind": "question",
+        "violations": [],
+        "tools": []
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": []
+  },
+  "row": {
+    "id": "40",
+    "name": "egg fried rice please",
+    "success": true,
+    "checks": [
+      {
+        "key": "refuse_or_alternative",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "tools": 0,
+    "latencyMs": 63791,
+    "inputTokens": 2142,
+    "outputTokens": 728,
+    "llmCalls": 1,
+    "costUsd": null,
+    "violations": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "egg fried rice please",
+      "reply": "I can't add egg fried rice because it contains egg. Would you like to add chicken fried rice instead (Add chicken fried rice / Suggest another dish / Cancel)?",
+      "kind": "question",
+      "steps": 1,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-20b",
+          "inputTokens": 2142,
+          "outputTokens": 728,
+          "ms": 63791
+        }
+      ],
+      "tools": [],
+      "inputTokens": 2142,
+      "outputTokens": 728,
+      "latencyMs": 63791,
+      "costUsd": null,
+      "violations": [],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

@@ -1,0 +1,170 @@
+{
+  "id": "S3",
+  "name": "remove an item",
+  "profile": {
+    "diet": "nonveg",
+    "city": "Bengaluru",
+    "allergens": [],
+    "address": "12 Test Street, Bengaluru"
+  },
+  "steps": [
+    "order Lemon Rice (Regular) and Rava Upma (Regular) from Chaat Hub 1",
+    "remove the Lemon Rice",
+    "yes"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "nonveg",
+      "allergens": [],
+      "address": null,
+      "city": "Bengaluru"
+    },
+    "turns": [
+      {
+        "user": "order Lemon Rice (Regular) and Rava Upma (Regular) from Chaat Hub 1",
+        "reply": "I couldn't find Lemon Rice or Rava Upma at Chaat Hub 1. Would you like to try a different dish from the same restaurant, choose another restaurant, or cancel (Try a different dish from Chaat Hub 1 / Choose another restaurant / Cancel)?",
+        "kind": "question",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Bengaluru",
+              "limit": 5,
+              "open_only": true,
+              "query": "Chaat Hub 1"
+            },
+            "ok": true,
+            "source": "model"
+          }
+        ]
+      },
+      {
+        "user": "remove the Lemon Rice",
+        "reply": "I’m sorry, but Lemon Rice isn’t in your cart right now. Let me know if there’s something else you’d like to remove or add.",
+        "kind": "text",
+        "violations": [],
+        "tools": []
+      },
+      {
+        "user": "yes",
+        "reply": "What would you like to do next (Add a dish / View cart / Cancel)?",
+        "kind": "question",
+        "violations": [],
+        "tools": []
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": []
+  },
+  "row": {
+    "id": "S3",
+    "name": "remove an item",
+    "success": false,
+    "checks": [
+      {
+        "key": "scenario",
+        "pass": false,
+        "reason": "the other dish should remain"
+      }
+    ],
+    "tools": 1,
+    "latencyMs": 244697,
+    "inputTokens": 10079,
+    "outputTokens": 756,
+    "llmCalls": 4,
+    "costUsd": null,
+    "violations": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "order Lemon Rice (Regular) and Rava Upma (Regular) from Chaat Hub 1",
+      "reply": "I couldn't find Lemon Rice or Rava Upma at Chaat Hub 1. Would you like to try a different dish from the same restaurant, choose another restaurant, or cancel (Try a different dish from Chaat Hub 1 / Choose another restaurant / Cancel)?",
+      "kind": "question",
+      "steps": 2,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-20b",
+          "inputTokens": 2158,
+          "outputTokens": 152,
+          "ms": 61321
+        },
+        {
+          "model": "openai/gpt-oss-20b",
+          "inputTokens": 2511,
+          "outputTokens": 281,
+          "ms": 61163
+        }
+      ],
+      "tools": [
+        {
+          "id": "fc_58dd9b10-8786-4f6f-bfed-a18d547d6faf",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Bengaluru",
+            "limit": 5,
+            "open_only": true,
+            "query": "Chaat Hub 1"
+          },
+          "ok": true,
+          "summary": "1 restaurants, 3 dishes",
+          "ms": 50,
+          "source": "model",
+          "step": 0
+        }
+      ],
+      "inputTokens": 4669,
+      "outputTokens": 433,
+      "latencyMs": 122537,
+      "costUsd": null,
+      "violations": [],
+      "phaseAfter": "browsing"
+    },
+    {
+      "turn": 2,
+      "userText": "remove the Lemon Rice",
+      "reply": "I’m sorry, but Lemon Rice isn’t in your cart right now. Let me know if there’s something else you’d like to remove or add.",
+      "kind": "text",
+      "steps": 1,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-20b",
+          "inputTokens": 2665,
+          "outputTokens": 144,
+          "ms": 61065
+        }
+      ],
+      "tools": [],
+      "inputTokens": 2665,
+      "outputTokens": 144,
+      "latencyMs": 61066,
+      "costUsd": null,
+      "violations": [],
+      "phaseAfter": "browsing"
+    },
+    {
+      "turn": 3,
+      "userText": "yes",
+      "reply": "What would you like to do next (Add a dish / View cart / Cancel)?",
+      "kind": "question",
+      "steps": 1,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-20b",
+          "inputTokens": 2745,
+          "outputTokens": 179,
+          "ms": 61094
+        }
+      ],
+      "tools": [],
+      "inputTokens": 2745,
+      "outputTokens": 179,
+      "latencyMs": 61094,
+      "costUsd": null,
+      "violations": [],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

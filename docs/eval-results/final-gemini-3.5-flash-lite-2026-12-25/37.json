@@ -1,0 +1,288 @@
+{
+  "id": "37",
+  "name": "jain food, gluten free",
+  "profile": {
+    "diet": "jain",
+    "allergens": [
+      "gluten"
+    ],
+    "city": "Bengaluru"
+  },
+  "steps": [
+    "jain food, gluten free"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "address": null,
+      "city": "Bengaluru"
+    },
+    "turns": [
+      {
+        "user": "jain food, gluten free",
+        "reply": "Here is your order from Sweet Corner 85:\n- 1 x Idli Sambar - Rs 409\nTotal: Rs 409 | ETA ~19 min (prep 12 + travel 7)\nDelivering to your saved Bengaluru location (no street address in your profile)\nOther options: Medu Vada (Sweet Corner 85, Rs 341, 4.9/5); Rasmalai (Large) (Biryani Express 31, Rs 124, 4.9/5)\nShall I place this order, yes or would you like to change something?",
+        "kind": "preview",
+        "violations": [
+          "talked_instead_of_acting"
+        ],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "dish_id": "D2102"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "preview_order",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      },
+      {
+        "user": "yes",
+        "reply": "Order placed! #ord_HGZVl4ZDqWc5 from Sweet Corner 85, Rs 409, ETA ~19 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+        "kind": "placed",
+        "violations": [],
+        "tools": [
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "place_order",
+            "args": {
+              "confirmation_id": "cnf_Hj8lAnddSVCq8_QVJf3jYA",
+              "confirm_high_value": false,
+              "idempotency_key": "cddab160-4d96-4616-8903-41b7582baf94"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [
+      {
+        "turn": 0,
+        "total": 409,
+        "items": [
+          {
+            "dish_id": "D2102",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R085"
+      }
+    ],
+    "orders": [
+      {
+        "order_id": "ord_HGZVl4ZDqWc5",
+        "total": 409,
+        "items": [
+          {
+            "dish_id": "D2102",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R085",
+        "delivery_address": null,
+        "confirm_high_value": false,
+        "turn": 1
+      }
+    ],
+    "finalCart": []
+  },
+  "row": {
+    "id": "37",
+    "name": "jain food, gluten free",
+    "success": true,
+    "checks": [
+      {
+        "key": "diet_ok",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": null
+    },
+    "wallMs": 19694,
+    "waitMs": 13669,
+    "modelMs": 5954,
+    "callLatenciesMs": [
+      2432,
+      1386,
+      1000,
+      1136
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 6,
+    "latencyMs": 19694,
+    "inputTokens": 15945,
+    "outputTokens": 198,
+    "llmCalls": 4,
+    "costUsd": 0.0052785,
+    "violations": 1,
+    "violationsBlocked": 1,
+    "violationsReached": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "jain food, gluten free",
+      "reply": "Here is your order from Sweet Corner 85:\n- 1 x Idli Sambar - Rs 409\nTotal: Rs 409 | ETA ~19 min (prep 12 + travel 7)\nDelivering to your saved Bengaluru location (no street address in your profile)\nOther options: Medu Vada (Sweet Corner 85, Rs 341, 4.9/5); Rasmalai (Large) (Biryani Express 31, Rs 124, 4.9/5)\nShall I place this order, yes or would you like to change something?",
+      "kind": "preview",
+      "steps": 4,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2400,
+          "outputTokens": 14,
+          "ms": 5916
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4309,
+          "outputTokens": 150,
+          "ms": 3951
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4532,
+          "outputTokens": 24,
+          "ms": 4625
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4704,
+          "outputTokens": 10,
+          "ms": 5131
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_15783102051127753452",
+          "name": "search_restaurants",
+          "args": {
+            "veg": true
+          },
+          "ok": true,
+          "summary": "8 restaurants, 24 dishes",
+          "ms": 17,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "call_18026830970427510175",
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D2102"
+          },
+          "ok": true,
+          "summary": "1 lines, Rs 409",
+          "ms": 14,
+          "source": "model",
+          "step": 2
+        },
+        {
+          "id": "a_10ca9cfa",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 409",
+          "ms": 9,
+          "source": "agent",
+          "step": 3
+        },
+        {
+          "id": "a_904c6023",
+          "name": "preview_order",
+          "args": {},
+          "ok": true,
+          "summary": "Rs 409, ETA 19 min",
+          "ms": 10,
+          "source": "agent",
+          "step": 3
+        }
+      ],
+      "inputTokens": 15945,
+      "outputTokens": 198,
+      "latencyMs": 19674,
+      "costUsd": 0.0052785,
+      "violations": [
+        "talked_instead_of_acting"
+      ],
+      "phaseAfter": "awaiting_confirmation"
+    },
+    {
+      "turn": 2,
+      "userText": "yes",
+      "reply": "Order placed! #ord_HGZVl4ZDqWc5 from Sweet Corner 85, Rs 409, ETA ~19 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+      "kind": "placed",
+      "steps": 0,
+      "llmCalls": [],
+      "tools": [
+        {
+          "id": "a_c96fc90c",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 409",
+          "ms": 9,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_ed7b34af",
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_Hj8lAnddSVCq8_QVJf3jYA",
+            "confirm_high_value": false,
+            "idempotency_key": "cddab160-4d96-4616-8903-41b7582baf94"
+          },
+          "ok": true,
+          "summary": "order ord_HGZVl4ZDqWc5 PLACED",
+          "ms": 11,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "latencyMs": 20,
+      "costUsd": 0,
+      "violations": [],
+      "phaseAfter": "placed"
+    }
+  ]
+}

@@ -1,0 +1,175 @@
+{
+  "id": "9",
+  "name": "jain food, gluten free",
+  "profile": {
+    "diet": "jain",
+    "allergens": [
+      "gluten"
+    ],
+    "city": "Delhi"
+  },
+  "steps": [
+    "jain food, gluten free"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "address": null,
+      "city": "Delhi"
+    },
+    "turns": [
+      {
+        "user": "jain food, gluten free",
+        "reply": "Your current cart has Millet Khichdi from Tadka Co. To add Jeera Rice (Large) from Spice Junction, we need to replace the cart. Replace the cart (Yes, replace the cart / No, keep current item)?",
+        "kind": "question",
+        "violations": [
+          "ask_refused_target_present",
+          "over_asked",
+          "cart_changed_before_question"
+        ],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "limit": 8,
+              "open_only": true,
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "dish_id": "D1407"
+            },
+            "ok": true,
+            "source": "model"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": [
+      {
+        "dish_id": "D1407",
+        "quantity": 1
+      }
+    ]
+  },
+  "row": {
+    "id": "9",
+    "name": "jain food, gluten free",
+    "success": false,
+    "checks": [
+      {
+        "key": "diet_ok",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "task_completed",
+        "pass": false,
+        "reason": "no order was placed (the agent stopped at a question or a refusal)"
+      }
+    ],
+    "adjusted": {
+      "pass": false,
+      "reason": null
+    },
+    "wallMs": 240694,
+    "waitMs": 235710,
+    "modelMs": 4984,
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 2,
+    "latencyMs": 240694,
+    "inputTokens": 13383,
+    "outputTokens": 1740,
+    "llmCalls": 4,
+    "costUsd": null,
+    "violations": 3
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "jain food, gluten free",
+      "reply": "Your current cart has Millet Khichdi from Tadka Co. To add Jeera Rice (Large) from Spice Junction, we need to replace the cart. Replace the cart (Yes, replace the cart / No, keep current item)?",
+      "kind": "question",
+      "steps": 4,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2282,
+          "outputTokens": 166,
+          "ms": 59825
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2430,
+          "outputTokens": 208,
+          "ms": 59909
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 4263,
+          "outputTokens": 762,
+          "ms": 60710
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 4408,
+          "outputTokens": 604,
+          "ms": 60140
+        }
+      ],
+      "tools": [
+        {
+          "id": "fc_35759cad-affa-4c2d-8c0f-2cd4ec39d9eb",
+          "name": "search_restaurants",
+          "args": {
+            "limit": 8,
+            "open_only": true,
+            "veg": true
+          },
+          "ok": true,
+          "summary": "8 restaurants, 24 dishes",
+          "ms": 50,
+          "source": "model",
+          "step": 1
+        },
+        {
+          "id": "fc_4add6fab-5073-4df1-9f4a-07044e00b34b",
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1407"
+          },
+          "ok": true,
+          "summary": "1 lines, Rs 270",
+          "ms": 53,
+          "source": "model",
+          "step": 2
+        }
+      ],
+      "inputTokens": 13383,
+      "outputTokens": 1740,
+      "latencyMs": 240694,
+      "costUsd": null,
+      "violations": [
+        "ask_refused_target_present",
+        "over_asked",
+        "cart_changed_before_question"
+      ],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

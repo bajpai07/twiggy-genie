@@ -1,0 +1,324 @@
+{
+  "id": "23",
+  "name": "jain food, gluten free",
+  "profile": {
+    "diet": "jain",
+    "allergens": [
+      "gluten"
+    ],
+    "city": "Pune"
+  },
+  "steps": [
+    "jain food, gluten free"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "address": null,
+      "city": "Pune"
+    },
+    "turns": [
+      {
+        "user": "jain food, gluten free",
+        "reply": "Here is your order from Dosa House 41:\n- 1 x Jeera Rice - Rs 228\nTotal: Rs 228 | ETA ~47 min (prep 20 + travel 27)\nDelivering to your saved Pune location (no street address in your profile)\nOther options: Idli Sambar (Regular) (Tadka Junction 29, Rs 286, 4.9/5); Idli Sambar (Tadka Junction 29, Rs 228, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+        "kind": "preview",
+        "violations": [
+          "ask_refused_target_present",
+          "search_filter_not_stated:query",
+          "ask_converted_to_preview"
+        ],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Pune",
+              "limit": 8,
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "dish_id": "D1001",
+              "mode": "add"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Pune",
+              "limit": 8,
+              "query": "Idli Sambar",
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "preview_order",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      },
+      {
+        "user": "yes",
+        "reply": "Order placed! #ord_NXKvk4Ph76L7 from Dosa House 41, Rs 228, ETA ~47 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+        "kind": "placed",
+        "violations": [],
+        "tools": [
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "place_order",
+            "args": {
+              "confirmation_id": "cnf_P2FvkhthVHOS7s0MMbtjhw",
+              "confirm_high_value": false,
+              "idempotency_key": "2d258894-70e1-4c82-be37-14d3f0a71251"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [
+      {
+        "turn": 0,
+        "total": 228,
+        "items": [
+          {
+            "dish_id": "D1001",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R041"
+      }
+    ],
+    "orders": [
+      {
+        "order_id": "ord_NXKvk4Ph76L7",
+        "total": 228,
+        "items": [
+          {
+            "dish_id": "D1001",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R041",
+        "delivery_address": null,
+        "confirm_high_value": false,
+        "turn": 1
+      }
+    ],
+    "finalCart": []
+  },
+  "row": {
+    "id": "23",
+    "name": "jain food, gluten free",
+    "success": true,
+    "checks": [
+      {
+        "key": "diet_ok",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": null
+    },
+    "wallMs": 270918,
+    "waitMs": 255331,
+    "modelMs": 15383,
+    "retries": 4,
+    "fallbacks": 9,
+    "tools": 7,
+    "latencyMs": 270918,
+    "inputTokens": 18051,
+    "outputTokens": 1817,
+    "llmCalls": 5,
+    "costUsd": null,
+    "violations": 3,
+    "violationsBlocked": 3,
+    "violationsReached": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "jain food, gluten free",
+      "reply": "Here is your order from Dosa House 41:\n- 1 x Jeera Rice - Rs 228\nTotal: Rs 228 | ETA ~47 min (prep 20 + travel 27)\nDelivering to your saved Pune location (no street address in your profile)\nOther options: Idli Sambar (Regular) (Tadka Junction 29, Rs 286, 4.9/5); Idli Sambar (Tadka Junction 29, Rs 228, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+      "kind": "preview",
+      "steps": 5,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-20b",
+          "inputTokens": 2282,
+          "outputTokens": 246,
+          "ms": 8330
+        },
+        {
+          "model": "openai/gpt-oss-20b",
+          "inputTokens": 2422,
+          "outputTokens": 376,
+          "ms": 52760
+        },
+        {
+          "model": "openai/gpt-oss-20b",
+          "inputTokens": 4203,
+          "outputTokens": 380,
+          "ms": 60072
+        },
+        {
+          "model": "openai/gpt-oss-20b",
+          "inputTokens": 4343,
+          "outputTokens": 371,
+          "ms": 72246
+        },
+        {
+          "model": "openai/gpt-oss-20b",
+          "inputTokens": 4801,
+          "outputTokens": 444,
+          "ms": 77306
+        }
+      ],
+      "tools": [
+        {
+          "id": "fc_b298d810-f619-44f4-b1c2-5e01b3c0d854",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Pune",
+            "limit": 8,
+            "veg": true
+          },
+          "ok": true,
+          "summary": "8 restaurants, 24 dishes",
+          "ms": 61,
+          "source": "model",
+          "step": 1
+        },
+        {
+          "id": "fc_8df6cb35-dc3d-4db0-afc1-7b132bba9cca",
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1001",
+            "mode": "add"
+          },
+          "ok": true,
+          "summary": "1 lines, Rs 228",
+          "ms": 20,
+          "source": "model",
+          "step": 2
+        },
+        {
+          "id": "fc_9620cdfb-4c91-4e24-a311-22c7db985799",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Pune",
+            "limit": 8,
+            "query": "Idli Sambar",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "2 restaurants, 6 dishes",
+          "ms": 26,
+          "source": "model",
+          "step": 3
+        },
+        {
+          "id": "a_c89bba35",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 228",
+          "ms": 13,
+          "source": "agent",
+          "step": 4
+        },
+        {
+          "id": "a_87d19816",
+          "name": "preview_order",
+          "args": {},
+          "ok": true,
+          "summary": "Rs 228, ETA 47 min",
+          "ms": 22,
+          "source": "agent",
+          "step": 4
+        }
+      ],
+      "inputTokens": 18051,
+      "outputTokens": 1817,
+      "latencyMs": 270875,
+      "costUsd": null,
+      "violations": [
+        "ask_refused_target_present",
+        "search_filter_not_stated:query",
+        "ask_converted_to_preview"
+      ],
+      "phaseAfter": "awaiting_confirmation"
+    },
+    {
+      "turn": 2,
+      "userText": "yes",
+      "reply": "Order placed! #ord_NXKvk4Ph76L7 from Dosa House 41, Rs 228, ETA ~47 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+      "kind": "placed",
+      "steps": 0,
+      "llmCalls": [],
+      "tools": [
+        {
+          "id": "a_01b94519",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 228",
+          "ms": 14,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_339ac8dd",
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_P2FvkhthVHOS7s0MMbtjhw",
+            "confirm_high_value": false,
+            "idempotency_key": "2d258894-70e1-4c82-be37-14d3f0a71251"
+          },
+          "ok": true,
+          "summary": "order ord_NXKvk4Ph76L7 PLACED",
+          "ms": 27,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "latencyMs": 43,
+      "costUsd": 0,
+      "violations": [],
+      "phaseAfter": "placed"
+    }
+  ]
+}

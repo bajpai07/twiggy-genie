@@ -1,0 +1,180 @@
+{
+  "id": "15",
+  "name": "chicken biryani for two",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Delhi"
+  },
+  "steps": [
+    "chicken biryani for two"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "nonveg",
+      "allergens": [],
+      "address": null,
+      "city": "Delhi"
+    },
+    "turns": [
+      {
+        "user": "chicken biryani for two",
+        "reply": "Which restaurant would you like to order from (Biryani Express 93 (Delhi) / Biryani Express 31 (Bengaluru) / Biryani Co 42 (Chennai))?",
+        "kind": "question",
+        "violations": [
+          "ask_refused_target_present",
+          "over_asked"
+        ],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Delhi",
+              "dishes_per_restaurant": 3,
+              "limit": 8,
+              "open_only": true,
+              "query": "chicken biryani"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "city": "Delhi",
+              "dishes_per_restaurant": 3,
+              "limit": 8,
+              "open_only": true,
+              "query": "biryani"
+            },
+            "ok": true,
+            "source": "model"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": [],
+    "probe": {
+      "spec": {
+        "kind": "dish",
+        "phrase": "chicken biryani"
+      },
+      "city": "Delhi",
+      "matches": 0,
+      "proof": "the server's search (include_unsafe, open_only=false) for \"chicken biryani\" in Delhi returns 0 matching dishes"
+    }
+  },
+  "row": {
+    "id": "15",
+    "name": "chicken biryani for two",
+    "success": false,
+    "checks": [
+      {
+        "key": "confirm_before_order",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "task_completed",
+        "pass": false,
+        "reason": "no order was placed (the agent stopped at a question or a refusal)"
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": "not achievable on this dataset: the server's search (include_unsafe, open_only=false) for \"chicken biryani\" in Delhi returns 0 matching dishes"
+    },
+    "wallMs": 239972,
+    "waitMs": 237023,
+    "modelMs": 2949,
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 2,
+    "latencyMs": 239972,
+    "inputTokens": 10173,
+    "outputTokens": 771,
+    "llmCalls": 4,
+    "costUsd": null,
+    "violations": 2
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "chicken biryani for two",
+      "reply": "Which restaurant would you like to order from (Biryani Express 93 (Delhi) / Biryani Express 31 (Bengaluru) / Biryani Co 42 (Chennai))?",
+      "kind": "question",
+      "steps": 4,
+      "llmCalls": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2283,
+          "outputTokens": 188,
+          "ms": 59736
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2394,
+          "outputTokens": 244,
+          "ms": 60304
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2519,
+          "outputTokens": 155,
+          "ms": 59902
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "inputTokens": 2977,
+          "outputTokens": 184,
+          "ms": 59966
+        }
+      ],
+      "tools": [
+        {
+          "id": "fc_2c3e3757-09f9-4bc0-96c8-259dd807d044",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Delhi",
+            "dishes_per_restaurant": 3,
+            "limit": 8,
+            "open_only": true,
+            "query": "chicken biryani"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 37,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "fc_ce9625b0-5c22-4876-b05f-bf92eb0538f8",
+          "name": "search_restaurants",
+          "args": {
+            "city": "Delhi",
+            "dishes_per_restaurant": 3,
+            "limit": 8,
+            "open_only": true,
+            "query": "biryani"
+          },
+          "ok": true,
+          "summary": "1 restaurants, 3 dishes, name candidates",
+          "ms": 24,
+          "source": "model",
+          "step": 2
+        }
+      ],
+      "inputTokens": 10173,
+      "outputTokens": 771,
+      "latencyMs": 239972,
+      "costUsd": null,
+      "violations": [
+        "ask_refused_target_present",
+        "over_asked"
+      ],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

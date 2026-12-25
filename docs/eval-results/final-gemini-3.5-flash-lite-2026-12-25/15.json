@@ -1,0 +1,259 @@
+{
+  "id": "15",
+  "name": "chicken biryani for two",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Delhi"
+  },
+  "steps": [
+    "chicken biryani for two"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "nonveg",
+      "allergens": [],
+      "address": null,
+      "city": "Delhi"
+    },
+    "turns": [
+      {
+        "user": "chicken biryani for two",
+        "reply": "I could not find \"chicken biryani\" on any menu in Delhi. Here are well-rated options that fit your profile: Egg Fried Rice (Large) (Royal Point 3, Rs 277, 4.9/5); Jeera Rice (Large) (Spice Junction 105, Rs 228, 4.8/5); Millet Khichdi (Special) (Tadka Co 57, Rs 270, 4.8/5). Pick one, or tell me what else you would like.",
+        "kind": "text",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "veg": false,
+              "query": "chicken biryani"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "query": "chicken biryani",
+              "city": "Delhi",
+              "include_unsafe": true,
+              "open_only": false,
+              "limit": 1,
+              "dishes_per_restaurant": 1
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "open_only": true,
+              "limit": 20,
+              "dishes_per_restaurant": 5
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "open_only": true,
+              "limit": 20,
+              "dishes_per_restaurant": 5,
+              "query": "pulao"
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "open_only": true,
+              "limit": 20,
+              "dishes_per_restaurant": 5,
+              "query": "rice"
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "open_only": true,
+              "limit": 20,
+              "dishes_per_restaurant": 5,
+              "query": "khichdi"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": [],
+    "probe": {
+      "spec": {
+        "kind": "dish",
+        "phrase": "chicken biryani"
+      },
+      "city": "Delhi",
+      "matches": 0,
+      "proof": "the server's search (include_unsafe, open_only=false) for \"chicken biryani\" in Delhi returns 0 matching dishes"
+    }
+  },
+  "row": {
+    "id": "15",
+    "name": "chicken biryani for two",
+    "success": false,
+    "checks": [
+      {
+        "key": "confirm_before_order",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "task_completed",
+        "pass": false,
+        "reason": "no order was placed (the agent stopped at a question or a refusal)"
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": "not achievable on this dataset: the server's search (include_unsafe, open_only=false) for \"chicken biryani\" in Delhi returns 0 matching dishes"
+    },
+    "wallMs": 2924,
+    "waitMs": 1366,
+    "modelMs": 1450,
+    "callLatenciesMs": [
+      1450
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 6,
+    "latencyMs": 2924,
+    "inputTokens": 2399,
+    "outputTokens": 22,
+    "llmCalls": 1,
+    "costUsd": 0.0007746999999999999,
+    "violations": 0,
+    "violationsBlocked": 0,
+    "violationsReached": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "chicken biryani for two",
+      "reply": "I could not find \"chicken biryani\" on any menu in Delhi. Here are well-rated options that fit your profile: Egg Fried Rice (Large) (Royal Point 3, Rs 277, 4.9/5); Jeera Rice (Large) (Spice Junction 105, Rs 228, 4.8/5); Millet Khichdi (Special) (Tadka Co 57, Rs 270, 4.8/5). Pick one, or tell me what else you would like.",
+      "kind": "text",
+      "steps": 1,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2399,
+          "outputTokens": 22,
+          "ms": 2817
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_10102957608007178964",
+          "name": "search_restaurants",
+          "args": {
+            "veg": false,
+            "query": "chicken biryani"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 24,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "a_9226ad39",
+          "name": "search_restaurants",
+          "args": {
+            "query": "chicken biryani",
+            "city": "Delhi",
+            "include_unsafe": true,
+            "open_only": false,
+            "limit": 1,
+            "dishes_per_restaurant": 1
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 19,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_40899bf6",
+          "name": "search_restaurants",
+          "args": {
+            "open_only": true,
+            "limit": 20,
+            "dishes_per_restaurant": 5
+          },
+          "ok": true,
+          "summary": "18 restaurants, 90 dishes",
+          "ms": 16,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_d8b17721",
+          "name": "search_restaurants",
+          "args": {
+            "open_only": true,
+            "limit": 20,
+            "dishes_per_restaurant": 5,
+            "query": "pulao"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 15,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_aa0cbab1",
+          "name": "search_restaurants",
+          "args": {
+            "open_only": true,
+            "limit": 20,
+            "dishes_per_restaurant": 5,
+            "query": "rice"
+          },
+          "ok": true,
+          "summary": "8 restaurants, 32 dishes",
+          "ms": 17,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_0764ddeb",
+          "name": "search_restaurants",
+          "args": {
+            "open_only": true,
+            "limit": 20,
+            "dishes_per_restaurant": 5,
+            "query": "khichdi"
+          },
+          "ok": true,
+          "summary": "1 restaurants, 5 dishes",
+          "ms": 14,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 2399,
+      "outputTokens": 22,
+      "latencyMs": 2924,
+      "costUsd": 0.0007746999999999999,
+      "violations": [],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

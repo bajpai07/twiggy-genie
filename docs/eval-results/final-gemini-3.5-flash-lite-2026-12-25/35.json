@@ -1,0 +1,286 @@
+{
+  "id": "35",
+  "name": "a vegetarian dinner without dairy under 350",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "dairy"
+    ],
+    "city": "Pune"
+  },
+  "steps": [
+    "a vegetarian dinner without dairy under 350"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "veg",
+      "allergens": [
+        "dairy"
+      ],
+      "address": null,
+      "city": "Pune"
+    },
+    "turns": [
+      {
+        "user": "a vegetarian dinner without dairy under 350",
+        "reply": "Here is your order from Masala Kitchen 17:\n- 1 x Chole Bhature (Special) - Rs 286\nTotal: Rs 286 | ETA ~28 min (prep 20 + travel 8)\nDelivering to your saved Pune location (no street address in your profile)\nAssumptions: within your Rs 350 limit\nOther options: Schezwan Fried Rice (Combo) (Grill Cafe 59, Rs 231, 4.9/5); Dabeli (Special) (Green Cafe 77, Rs 143, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+        "kind": "preview",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "max_price": 350,
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "quantity": 1,
+              "dish_id": "D0411"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "preview_order",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      },
+      {
+        "user": "yes",
+        "reply": "Order placed! #ord_cQK_P6f7A5Fc from Masala Kitchen 17, Rs 286, ETA ~28 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+        "kind": "placed",
+        "violations": [],
+        "tools": [
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "place_order",
+            "args": {
+              "confirmation_id": "cnf_8aqTBaNBYaYAXvVN1Pv1MA",
+              "confirm_high_value": false,
+              "idempotency_key": "27bef7ea-dfb3-4ea9-b98c-ab5f25cba960"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [
+      {
+        "turn": 0,
+        "total": 286,
+        "items": [
+          {
+            "dish_id": "D0411",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R017"
+      }
+    ],
+    "orders": [
+      {
+        "order_id": "ord_cQK_P6f7A5Fc",
+        "total": 286,
+        "items": [
+          {
+            "dish_id": "D0411",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R017",
+        "delivery_address": null,
+        "confirm_high_value": false,
+        "turn": 1
+      }
+    ],
+    "finalCart": []
+  },
+  "row": {
+    "id": "35",
+    "name": "a vegetarian dinner without dairy under 350",
+    "success": true,
+    "checks": [
+      {
+        "key": "diet_ok",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "max_total",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": null
+    },
+    "wallMs": 15312,
+    "waitMs": 10782,
+    "modelMs": 4466,
+    "callLatenciesMs": [
+      1959,
+      1121,
+      1386
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 6,
+    "latencyMs": 15312,
+    "inputTokens": 11332,
+    "outputTokens": 61,
+    "llmCalls": 3,
+    "costUsd": 0.0035521,
+    "violations": 0,
+    "violationsBlocked": 0,
+    "violationsReached": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "a vegetarian dinner without dairy under 350",
+      "reply": "Here is your order from Masala Kitchen 17:\n- 1 x Chole Bhature (Special) - Rs 286\nTotal: Rs 286 | ETA ~28 min (prep 20 + travel 8)\nDelivering to your saved Pune location (no street address in your profile)\nAssumptions: within your Rs 350 limit\nOther options: Schezwan Fried Rice (Combo) (Grill Cafe 59, Rs 231, 4.9/5); Dabeli (Special) (Green Cafe 77, Rs 143, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+      "kind": "preview",
+      "steps": 3,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2410,
+          "outputTokens": 23,
+          "ms": 5848
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4369,
+          "outputTokens": 28,
+          "ms": 4144
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4553,
+          "outputTokens": 10,
+          "ms": 5256
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_16111907508778201769",
+          "name": "search_restaurants",
+          "args": {
+            "max_price": 350,
+            "veg": true
+          },
+          "ok": true,
+          "summary": "8 restaurants, 24 dishes",
+          "ms": 18,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "call_16183761968280584944",
+          "name": "add_to_cart",
+          "args": {
+            "quantity": 1,
+            "dish_id": "D0411"
+          },
+          "ok": true,
+          "summary": "1 lines, Rs 286",
+          "ms": 11,
+          "source": "model",
+          "step": 1
+        },
+        {
+          "id": "a_312cb986",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 286",
+          "ms": 9,
+          "source": "agent",
+          "step": 2
+        },
+        {
+          "id": "a_6ee4b611",
+          "name": "preview_order",
+          "args": {},
+          "ok": true,
+          "summary": "Rs 286, ETA 28 min",
+          "ms": 7,
+          "source": "agent",
+          "step": 2
+        }
+      ],
+      "inputTokens": 11332,
+      "outputTokens": 61,
+      "latencyMs": 15295,
+      "costUsd": 0.0035521,
+      "violations": [],
+      "phaseAfter": "awaiting_confirmation"
+    },
+    {
+      "turn": 2,
+      "userText": "yes",
+      "reply": "Order placed! #ord_cQK_P6f7A5Fc from Masala Kitchen 17, Rs 286, ETA ~28 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+      "kind": "placed",
+      "steps": 0,
+      "llmCalls": [],
+      "tools": [
+        {
+          "id": "a_5fefd7c1",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 286",
+          "ms": 6,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_e74c2efa",
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_8aqTBaNBYaYAXvVN1Pv1MA",
+            "confirm_high_value": false,
+            "idempotency_key": "27bef7ea-dfb3-4ea9-b98c-ab5f25cba960"
+          },
+          "ok": true,
+          "summary": "order ord_cQK_P6f7A5Fc PLACED",
+          "ms": 11,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "latencyMs": 17,
+      "costUsd": 0,
+      "violations": [],
+      "phaseAfter": "placed"
+    }
+  ]
+}
