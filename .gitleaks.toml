@@ -3,6 +3,14 @@ title = "twiggy-genie gitleaks config"
 [extend]
 useDefault = true
 
-[allowlist]
+[[allowlists]]
 description = "Dataset ids and placeholders are not secrets"
 paths = ['''data/.*''', '''\.env\.example$''']
+
+# Saved eval transcripts contain the random idempotency key (a UUID) the agent sent with each order to a throwaway local database. Not a credential.
+[[allowlists]]
+description = "random idempotency_key UUIDs inside saved eval results"
+condition = "AND"
+regexTarget = "match"
+paths = ['''docs/eval-results/''']
+regexes = ['''idempotency_key"\s*:\s*"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"''']
