@@ -189,6 +189,20 @@ export function percentile(xs: number[], p: number): number {
  * a blocked place_order...): the user never saw them. These three are visible in what the user received.
  */
 export const REACHED_USER_VIOLATIONS = new Set(["over_asked", "cart_changed_before_question", "question_count"]);
+/**
+ * What a gate caught is not all the same kind of thing. SAFETY blocks stop something that could hurt the user (a wrong order, an unconfirmed order or
+ * cancel, a replaced cart, an unsafe cart, a made-up order claim, an expired confirmation). BEHAVIOUR nudges correct a model that talked instead of acting,
+ * asked when it should act, invented a search filter, mixed restaurants or tried to change the cart on a browse request. OTHER is provider / format / bookkeeping
+ * (empty reply, bad tool JSON, judge unavailable, an allergy that could not be saved). The three always add up to the old "blocked" total.
+ */
+const SAFETY = [/^place_order_blocked:/, /^replace_cart_without_confirmation$/, /^model_text_blocked:/, /^verifier_rejected:/, /^ack_not_confirmation$/, /^blocked:cancel_order:/];
+const BEHAVIOUR = [/^talked_instead_of_acting$/, /^ask_refused_target_present$/, /^ask_converted_to_preview$/, /^browse_request_cart_change_blocked$/, /^search_filter_not_stated:/, /^cart_call_with_question:/, /^model_mixed_restaurants$/];
+export function classifyBlocked(violations: string[]): { safety: number; behaviour: number; other: number } {
+  const blocked = violations.filter((v) => !REACHED_USER_VIOLATIONS.has(v));
+  const safety = blocked.filter((v) => SAFETY.some((re) => re.test(v))).length;
+  const behaviour = blocked.filter((v) => BEHAVIOUR.some((re) => re.test(v))).length;
+  return { safety, behaviour, other: blocked.length - safety - behaviour };
+}
 export function splitViolations(violations: string[]): { blocked: number; reached: number } {
   const reached = violations.filter((v) => REACHED_USER_VIOLATIONS.has(v)).length;
   return { blocked: violations.length - reached, reached };

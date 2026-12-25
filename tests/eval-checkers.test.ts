@@ -67,11 +67,26 @@ describe("eval checkers catch what they claim to (so a passing run means somethi
   });
 });
 
-import { splitViolations } from "../scripts/eval-lib";
+import { classifyBlocked, splitViolations } from "../scripts/eval-lib";
 describe("violation split", () => {
   it("separates what a gate caught from what reached the user", () => {
     expect(splitViolations(["ask_refused_target_present", "search_filter_not_stated:max_price", "over_asked", "cart_changed_before_question"])).toEqual({ blocked: 2, reached: 2 });
     expect(splitViolations([])).toEqual({ blocked: 0, reached: 0 });
+  });
+});
+
+describe("blocked violations split into safety gate blocks, behaviour nudges and other", () => {
+  it("classifies the codes the agent emits, and the three parts add up to the old blocked total", () => {
+    const v = ["place_order_blocked:expired", "replace_cart_without_confirmation", "model_text_blocked:unknown_order_id", "verifier_rejected:allergen", "ack_not_confirmation", "blocked:cancel_order:no_cancel_intent",
+      "talked_instead_of_acting", "ask_refused_target_present", "search_filter_not_stated:cuisine", "browse_request_cart_change_blocked",
+      "allergen_persist_failed", "empty_model_reply", "model_tool_json_invalid", "judge_unavailable", "over_asked", "question_count"];
+    expect(classifyBlocked(v)).toEqual({ safety: 6, behaviour: 4, other: 4 });
+    expect(splitViolations(v).blocked).toBe(14);
+    expect(classifyBlocked([])).toEqual({ safety: 0, behaviour: 0, other: 0 });
+  });
+  it("run 1 (19 blocked): 2 safety, 16 behaviour, 1 other", () => {
+    const run1 = [...Array(14).fill("talked_instead_of_acting"), "allergen_persist_failed", "search_filter_not_stated:cuisine", "ask_refused_target_present", "replace_cart_without_confirmation", "place_order_blocked:expired"];
+    expect(classifyBlocked(run1)).toEqual({ safety: 2, behaviour: 16, other: 1 });
   });
 });
 

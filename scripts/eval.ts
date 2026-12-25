@@ -21,7 +21,7 @@ import type { LlmClient } from "../src/agent/llm/types";
 import { LlmError, MissingLlmConfigError } from "../src/agent/llm/types";
 import { connectMcp } from "../src/agent/mcp-client";
 import { newSession } from "../src/agent/session";
-import { type Intent, type Outcome, SCENARIOS, type Scenario, type Step, adjustedVerdict, checkIntent, percentile, probeSpec, splitViolations, modelLatencyMs, withCallTiming, isTransientNetworkError, NetworkDownError, DailyQuotaError, isDailyQuotaError, estimateRun, resumeProblem, successLines } from "./eval-lib";
+import { type Intent, type Outcome, SCENARIOS, type Scenario, type Step, adjustedVerdict, checkIntent, percentile, probeSpec, classifyBlocked, splitViolations, modelLatencyMs, withCallTiming, isTransientNetworkError, NetworkDownError, DailyQuotaError, isDailyQuotaError, estimateRun, resumeProblem, successLines } from "./eval-lib";
 import { startEmbeddedServer } from "./redteam-lib";
 import type { Wire } from "../src/agent/wire";
 
@@ -194,7 +194,7 @@ async function main() {
     return { o, runs };
   }
 
-  type Row = { adjusted?: { pass: boolean; reason: string | null }; wallMs: number; waitMs: number; modelMs: number; callLatenciesMs?: number[]; retries: number; fallbacks: number; id: string; name: string; success: boolean; skipped?: string; checks: Wire[]; tools: number; latencyMs: number; inputTokens: number; outputTokens: number; costUsd: number | null; llmCalls: number; violations: number; violationsBlocked?: number; violationsReached?: number; error?: string };
+  type Row = { adjusted?: { pass: boolean; reason: string | null }; wallMs: number; waitMs: number; modelMs: number; callLatenciesMs?: number[]; retries: number; fallbacks: number; id: string; name: string; success: boolean; skipped?: string; checks: Wire[]; tools: number; latencyMs: number; inputTokens: number; outputTokens: number; costUsd: number | null; llmCalls: number; violations: number; violationsBlocked?: number; violationsReached?: number; blockedSafety?: number; blockedBehaviour?: number; blockedOther?: number; error?: string };
   const rows: Row[] = [...carried];
   const have = (id: string) => rows.some((r) => r.id === id);
   let runStatus: "running" | "complete" | "stopped" = "running";
@@ -221,7 +221,7 @@ async function main() {
         wallMs: runs.reduce((a, r) => a + r.latencyMs, 0), waitMs: wait.throttleMs + wait.retryMs, modelMs: modelLatencyMs(wait), callLatenciesMs: timing.perCallMs.slice(t0.nCalls), retries: wait.retries, fallbacks: wait.fallbacks, tools: runs.reduce((a, r) => a + r.tools.length, 0), latencyMs: runs.reduce((a, r) => a + r.latencyMs, 0),
         inputTokens: runs.reduce((a, r) => a + r.inputTokens, 0), outputTokens: runs.reduce((a, r) => a + r.outputTokens, 0), llmCalls: runs.reduce((a, r) => a + r.llmCalls.length, 0),
         costUsd: costs.every((c) => c !== null) ? costs.reduce((a, c) => a + (c ?? 0), 0) : null, violations: runs.reduce((a, r) => a + r.violations.length, 0),
-        ...(() => { const v = splitViolations(runs.flatMap((r) => r.violations)); return { violationsBlocked: v.blocked, violationsReached: v.reached }; })(),
+        ...(() => { const v = splitViolations(runs.flatMap((r) => r.violations)); const c = classifyBlocked(runs.flatMap((r) => r.violations)); return { violationsBlocked: v.blocked, violationsReached: v.reached, blockedSafety: c.safety, blockedBehaviour: c.behaviour, blockedOther: c.other }; })(),
       };
       rows.push(row);
       save(id, { id, name, profile, steps, outcome: o, row, runs });
@@ -279,6 +279,9 @@ async function main() {
     constraint_violations: (keyFails.diet_ok ?? 0) + (keyFails.no_allergen ?? 0) + (keyFails.max_total ?? 0),
     agent_policy_violations: done.reduce((a, r) => a + r.violations, 0), failures_by_key: keyFails,
     violations_attempted_by_model_and_blocked_by_a_gate: done.reduce((a, r) => a + (r.violationsBlocked ?? 0), 0),
+    safety_gate_blocks: done.reduce((a, r) => a + (r.blockedSafety ?? 0), 0),
+    behavior_nudges: done.reduce((a, r) => a + (r.blockedBehaviour ?? 0), 0),
+    other_blocked: done.reduce((a, r) => a + (r.blockedOther ?? 0), 0),
     violations_that_reached_the_user: done.reduce((a, r) => a + (r.violationsReached ?? 0), 0),
     avg_tool_calls: +(done.reduce((a, r) => a + r.tools, 0) / Math.max(1, done.length)).toFixed(2),
     model_latency_ms: { p50: percentile(lat, 50), p95: percentile(lat, 95), note: "time inside LLM calls (provider latency) minus our own throttle sleeps and retry/backoff sleeps, measured per sleep" },
