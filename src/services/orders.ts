@@ -8,7 +8,7 @@ import { ServiceError } from "../policy/errors";
 import type { Eta } from "../policy/geo";
 import { canCancel, deriveStatus } from "../policy/order-status";
 import { unknownAllergenWarning } from "./catalog";
-import { assertOrderable, cartEta, cartTotal, hashOf, loadCartState } from "./cart";
+import { assertInUserCity, assertOrderable, cartEta, cartTotal, hashOf, loadCartState } from "./cart";
 import type { Ctx, Db, User } from "./context";
 
 export const CONFIRMATION_TTL_MS = 5 * 60_000;
@@ -32,8 +32,9 @@ export async function previewOrder(ctx: Ctx, user: User) {
   if (!state.restaurant || state.lines.length === 0) {
     throw new ServiceError("EMPTY_CART", "Your cart is empty. Add dishes before previewing an order.");
   }
-  // Revalidate everything NOW: restaurant open, diet, allergens (including unknown allergen words).
+  // Revalidate everything NOW: restaurant open, diet, allergens (including unknown allergen words), then the user's city (safety errors are reported first).
   assertOrderable(user, state.restaurant, state.lines);
+  assertInUserCity(user, state.restaurant);
 
   const total = cartTotal(state.lines);
   const eta = await cartEta(ctx.db, user, state.restaurant, state.lines);

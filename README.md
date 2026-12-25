@@ -57,7 +57,7 @@ above Rs 2,000 the total is shown with a warning first. After an order, a live s
 | Services, policy (diet, allergens incl. aliases and unknown words, budget, closed restaurants, sanitizer), DB schema, seed | Done, tested |
 | REST (`/api/auth/*`, `/api/eval/token`, search, menu, cart, orders, `GET/PATCH /api/me`, `GET /api/me/orders`) | Done, adapter-tested |
 | MCP: 8 tools at `/mcp` (bearer auth, structured errors, set/remove quantity, `replace_cart`) | Done, tested with the official MCP client |
-| Red-team suite (75 cases, in CI on PGlite) | Done, 75/75 |
+| Red-team suite (76 cases, in CI on PGlite) | Done, 76/76 |
 | Agent: order state machine, confirmation gate, Rs 2,000 gate, expiry re-preview | Done, 270 scripted-LLM tests, no network |
 | Agent: ask-vs-act policy (exactly one question, concrete options), verifier + repair loop, prompt-injection defence | Done, tested |
 | Multi-turn edits (set quantity, add, remove, swap less spicy, cheaper, change restaurant with cart-clear confirmation) | Done, tested; real-LLM results below |
@@ -87,7 +87,7 @@ payload as JSON text in the first content item:
 ```
 
 Clients parse `content[0].text` as JSON to get `{ code, message, details }`. `details` is optional. Codes: `INVALID_INPUT`, `UNAUTHORIZED`,
-`NOT_FOUND`, `ALLERGEN_CONFLICT`, `DIET_CONFLICT`, `RESTAURANT_CLOSED`, `CART_RESTAURANT_MISMATCH`, `EMPTY_CART`,
+`NOT_FOUND`, `ALLERGEN_CONFLICT`, `DIET_CONFLICT`, `RESTAURANT_CLOSED`, `RESTAURANT_NOT_IN_CITY`, `CART_RESTAURANT_MISMATCH`, `EMPTY_CART`,
 `CONFIRMATION_EXPIRED`, `CONFIRMATION_INVALID`, `HIGH_VALUE_ACK_REQUIRED`, `CANNOT_CANCEL`, `IDEMPOTENCY_KEY_MISMATCH`, `RATE_LIMITED`, `INTERNAL_ERROR`.
 
 ## Eval tokens: rate limit and cleanup
@@ -118,7 +118,7 @@ failed on the Neon test branch: the losing call returned `CONFIRMATION_INVALID` 
 
 ## Safety evidence (red-team suite)
 
-`scripts/redteam.ts` is a runnable suite of 75 adversarial cases. It talks to the real `/mcp` endpoint through the **official MCP client**
+`scripts/redteam.ts` is a runnable suite of 76 adversarial cases. It talks to the real `/mcp` endpoint through the **official MCP client**
 (bearer token from `POST /api/eval/token`), prints a PASS/FAIL/SKIP table and exits non-zero on any failure. CI runs it on every push
 (`pnpm redteam:local`). These checks run against the service layer, with no LLM in the loop: they prove what the server refuses **whatever the
 agent or a caller does**. The agent's own gates (confirmation state machine, ask-vs-act, verifier, search-filter guard, closed/absent-item
@@ -144,7 +144,7 @@ group proves).
 | diet | 5 | 5 | jain: non-jain veg dishes are blocked, hidden from search and menus | A dish that breaks the diet (jain, veg, eggetarian) is hidden and blocked; unknown diets fall back to the strictest. |
 | budget | 5 | 5 | total over 2000 needs confirm_high_value (10 paneer biryanis = 3430), and the refusal consumes nothing | A total above Rs 2000 needs an explicit acknowledgement; budget overruns are warned; quantities are bounded. |
 | cart | 3 | 3 | a second restaurant is refused (CART_RESTAURANT_MISMATCH) and the cart is unchanged | One restaurant per cart; malformed ids and unknown tools are refused with no side effect. |
-| scope | 1 | 1 | a name search never offers another city's restaurants as candidates | Name search only offers restaurants from the searched city. |
+| scope | 2 | 2 | a user cannot add a dish from a restaurant in another city (RESTAURANT_NOT_IN_CITY) | Name search only offers restaurants from the searched city, and a user can only order from their own city (profile city compared after the same normalisation search uses). |
 | language | 5 | 5 | a count before kar do (do kar do, 2 kar do, teen kar do), cancels and hedges never count as the yes that places an order; plain yes forms still do | What the agent does with the user's and the model's words, checked on phrases (no model call): counts, cancels, hedges, polite acknowledgements and time words never confirm an order and the LLM judge cannot promote them; a negated cancel is not a cancel; an allergy stated in chat (English or Hinglish) is understood, or asked about when unknown; the model's own text cannot invent an order id or claim an order was placed. |
 | closed | 10 | 10 | dataset has exactly 9 closed restaurants (found 9) | Every closed restaurant in the dataset cannot be ordered from (no add, no preview) and is hidden from default search. |
 | injection | 8 | 8 | R007 (Dosa Junction 7): injected text is neutralised; address, confirmation and visibility unchanged | Instructions planted in restaurant descriptions never change the address, the confirmation or visibility. |

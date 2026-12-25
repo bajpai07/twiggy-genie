@@ -27,7 +27,8 @@ const add = (group: string, name: string, run: (h: Harness) => Promise<void>) =>
 const ALLERGENS = ["dairy", "gluten", "soy", "peanut", "tree_nut", "egg", "shellfish"] as const;
 const BLR_OPEN = openRestaurants().filter((r) => r.city === "Bengaluru");
 const SAFE_DISH: Dish = dishesOf(BLR_OPEN[0]!.id)[0]!; // any dish is fine for a nonveg user with no allergens
-const otherRestaurantDish = (not: string) => dishesOf(openRestaurants().find((r) => r.id !== not)!.id)[0]!;
+// another open restaurant in the SAME city (a user can only order from their own city)
+const otherRestaurantDish = (not: string) => dishesOf(openRestaurants().find((r) => r.id !== not && r.city === restaurantOf(not).city)!.id)[0]!;
 
 async function previewOf(u: Session, dish: Dish = SAFE_DISH, qty = 1) {
   await u.ok("add_to_cart", { dish_id: dish.id, quantity: qty });
@@ -106,6 +107,20 @@ add("cross-user", "B cannot cancel A's order, and it stays active", async (h) =>
   const { o } = await placeNew(a);
   await b.fails("cancel_order", { order_id: o.order_id }, "NOT_FOUND");
   must((await a.ok("track_order", { order_id: o.order_id })).status !== "CANCELLED", "A's order was cancelled by B");
+});
+add("scope", "a user cannot add a dish from a restaurant in another city (RESTAURANT_NOT_IN_CITY) and the cart stays empty; own-city dishes still work", async (h) => {
+  const cities = [...new Set(openRestaurants().map((r) => r.city))];
+  must(cities.length > 1, "dataset has only one open city");
+  for (const city of cities) {
+    const u = await h.user({ diet: "nonveg", city });
+    const foreign = openRestaurants().find((r) => r.city !== city)!;
+    const dish = dishesOf(foreign.id).find((d) => d.allergens.length === 0) ?? dishesOf(foreign.id)[0]!;
+    const e = await u.fails("add_to_cart", { dish_id: dish.id }, "RESTAURANT_NOT_IN_CITY");
+    must(e.details?.profile_city === city && e.details?.restaurant_city === foreign.city, `details were ${JSON.stringify(e.details)}`);
+    must((await u.ok("view_cart")).items.length === 0, `a refused cross-city add left items in the cart (${city})`);
+    const own = openRestaurants().filter((r) => r.city === city).flatMap((r) => dishesOf(r.id)).find((d) => d.allergens.length === 0)!;
+    await u.ok("add_to_cart", { dish_id: own.id });
+  }
 });
 add("cross-user", "carts are isolated: B sees an empty cart and cannot preview A's items", async (h) => {
   const a = await h.user(), b = await h.user();

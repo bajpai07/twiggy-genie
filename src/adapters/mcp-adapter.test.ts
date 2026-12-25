@@ -227,7 +227,7 @@ describe("unsafe attempts are blocked with structured codes (isError + JSON {cod
 
     const multi = await connect(await evalToken());
     await ok(multi, "add_to_cart", { dish_id: "D0001" });
-    await fails(multi, "add_to_cart", { dish_id: "D0026" }, "CART_RESTAURANT_MISMATCH");
+    await fails(multi, "add_to_cart", { dish_id: "D0610" }, "CART_RESTAURANT_MISMATCH");
   });
 
   it("place_order cannot be forged: unknown confirmation, other user's confirmation, no preview, changed cart", async () => {
@@ -327,9 +327,9 @@ describe("add_to_cart edit contract over MCP", () => {
     expect((await ok(c, "add_to_cart", { dish_id: "D0001", quantity: 2, mode: "set" })).items[0].quantity).toBe(2);
     await ok(c, "add_to_cart", { dish_id: "D0002" });
     expect((await ok(c, "add_to_cart", { dish_id: "D0001", quantity: 0, mode: "set" })).items.map((i: any) => i.dish_id)).toEqual(["D0002"]);
-    await fails(c, "add_to_cart", { dish_id: "D0026" }, "CART_RESTAURANT_MISMATCH");
-    const sw = await ok(c, "add_to_cart", { dish_id: "D0026", replace_cart: true });
-    expect(sw.items.map((i: any) => i.dish_id)).toEqual(["D0026"]);
-    await fails(c, "add_to_cart", { dish_id: "D0026", quantity: 0 }, "INVALID_INPUT");
+    await fails(c, "add_to_cart", { dish_id: "D0610" }, "CART_RESTAURANT_MISMATCH");
+    const sw = await ok(c, "add_to_cart", { dish_id: "D0610", replace_cart: true });
+    expect(sw.items.map((i: any) => i.dish_id)).toEqual(["D0610"]);
+    await fails(c, "add_to_cart", { dish_id: "D0610", quantity: 0 }, "INVALID_INPUT");
   });
 });

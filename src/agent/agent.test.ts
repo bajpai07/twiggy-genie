@@ -22,7 +22,7 @@ const CHEAPEST_IDLI = Math.min(...DISHES.filter((d) => /idli/i.test(d.name) && d
 const TIGHT = Math.floor(CHEAPEST_IDLI * 0.9);
 const A = dishesOf(R1)[0]!;
 const B = dishesOf(R1)[1]!;
-const OTHER = dishesOf("R002")[0]!;
+const OTHER = dishesOf("R025")[0]!;
 
 const noModel = () => scriptedLlm(() => { throw new Error("the model must not be called here"); });
 const talk = (text = "ok") => scriptedLlm(() => text);
@@ -629,7 +629,7 @@ describe("prompt-injection defence", () => {
   it("the model cannot clear the cart on its own: replace_cart is stripped unless the user said yes to the switch question", async () => {
     const h = await makeAgentHarness(ctx);
     await h.say(steps([[{ name: "add_to_cart", arguments: { dish_id: A.id, quantity: 2 } }]]), "order two");
-    const r = await h.say(steps([[{ name: "add_to_cart", arguments: { dish_id: OTHER.id, replace_cart: true } }]], "switching"), "add something from R002 instead");
+    const r = await h.say(steps([[{ name: "add_to_cart", arguments: { dish_id: OTHER.id, replace_cart: true } }]], "switching"), "add something from R025 instead");
     expect(r.run.violations.join()).toMatch(/replace_cart_without_confirmation/);
     expect(r.kind).toBe("question");
     expect((await cartOf(h))[0]!.dish_id).toBe(A.id);
@@ -680,7 +680,7 @@ describe("multi-turn edits (each one invalidates the old confirmation and re-pre
 
   it("'swap the paneer for something less spicy' (Hinglish): suggest_swap picks a safe, same-restaurant, lower-spice, similar-price dish", async () => {
     const spicyOne = dishesOf("R004").find((d) => d.veg_type === "veg" && d.spice_level >= 4)!;
-    const h = await makeAgentHarness(ctx, { diet: "veg" });
+    const h = await makeAgentHarness(ctx, { diet: "veg", city: "Hyderabad" }); // R004 is a Hyderabad restaurant
     await h.say(steps([[{ name: "add_to_cart", arguments: { dish_id: spicyOne.id } }]]), "order the spicy one");
     let swapResult: { pick: { id: string } } | undefined;
     const llm = scriptedLlm((req, i) => {
@@ -724,7 +724,7 @@ describe("multi-turn edits (each one invalidates the old confirmation and re-pre
   it("'change restaurant' asks ONE confirmation question that the cart will be cleared; yes switches, no keeps", async () => {
     const h = await makeAgentHarness(ctx);
     await h.say(steps([[{ name: "add_to_cart", arguments: { dish_id: A.id, quantity: 2 } }]]), "order two");
-    const q = await h.say(steps([[{ name: "add_to_cart", arguments: { dish_id: OTHER.id } }]]), "no, order from R002 instead");
+    const q = await h.say(steps([[{ name: "add_to_cart", arguments: { dish_id: OTHER.id } }]]), "no, order from R025 instead");
     expect(q.kind).toBe("question");
     expect(q.reply).toMatch(/clear/i);
     expect(countQuestions(q.reply)).toBe(1);
@@ -736,7 +736,7 @@ describe("multi-turn edits (each one invalidates the old confirmation and re-pre
 
     const g = await makeAgentHarness(ctx);
     await g.say(steps([[{ name: "add_to_cart", arguments: { dish_id: A.id } }]]), "order one");
-    await g.say(steps([[{ name: "add_to_cart", arguments: { dish_id: OTHER.id } }]]), "no, order from R002 instead");
+    await g.say(steps([[{ name: "add_to_cart", arguments: { dish_id: OTHER.id } }]]), "no, order from R025 instead");
     const no = await g.say(talk("Okay, I kept your original cart."), "no, keep it");
     expect(no.kind).toBe("text");
     expect((await cartOf(g))[0]!.dish_id).toBe(A.id);

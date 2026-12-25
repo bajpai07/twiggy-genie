@@ -3,6 +3,7 @@ import { z } from "zod";
 import { cartItems, carts, dishes, restaurants } from "../db/schema";
 import { type Eta, etaBreakdown, haversineKm, travelMinutes } from "../policy/geo";
 import { evaluateDishSafety } from "../policy/dish-safety";
+import { normaliseCity } from "../policy/cities";
 import { ServiceError } from "../policy/errors";
 import { cartHash } from "../policy/cart-hash";
 import { canTakeOrders } from "../policy/restaurant";
@@ -85,6 +86,23 @@ export function orderingIssues(user: User, restaurant: RestaurantRow, lines: rea
   return issues;
 }
 
+/**
+ * A user orders from restaurants in THEIR city: delivery is to the profile's city, and a Bengaluru address must not get a Mumbai restaurant.
+ * Cities are compared after the same normalisation search_restaurants uses (case, spaces, aliases such as Bangalore/Bengaluru). If the profile's
+ * city is not one of the dataset's cities it cannot be compared, so nothing is enforced. Used by add_to_cart and preview_order only (place_order is untouched).
+ */
+export function assertInUserCity(user: User, restaurant: RestaurantRow): void {
+  const profileCity = normaliseCity(user.city ?? "");
+  if (!profileCity) return;
+  const restaurantCity = normaliseCity(restaurant.city) ?? restaurant.city;
+  if (profileCity === restaurantCity) return;
+  throw new ServiceError(
+    "RESTAURANT_NOT_IN_CITY",
+    `${restaurant.name} is in ${restaurant.city}, but the user's city is ${user.city}. Orders go to the user's own city: search for restaurants in ${user.city} instead.`,
+    { profile_city: user.city, restaurant_city: restaurant.city },
+  );
+}
+
 /** Throws the first issue as a structured ServiceError, with every offending dish in details. */
 export function assertOrderable(user: User, restaurant: RestaurantRow, lines: readonly CartLine[]): void {
   const issues = orderingIssues(user, restaurant, lines);
@@ -115,7 +133,8 @@ export async function addToCart(ctx: Ctx, user: User, input: AddToCartInput) {
   if (!row) throw new ServiceError("NOT_FOUND", `Dish ${input.dish_id} not found`);
   const removing = input.mode === "set" && input.quantity === 0;
   // Removing is always allowed (even a dish that became unsafe or whose restaurant closed); adding is checked first so a refused add never clears the cart.
-  if (!removing) assertOrderable(user, row.restaurant, [{ dish: row.dish, quantity: input.quantity }]);
+  // Safety (allergen/diet) is reported first, so a city mismatch can never mask a safety error.
+  if (!removing) { assertOrderable(user, row.restaurant, [{ dish: row.dish, quantity: input.quantity }]); assertInUserCity(user, row.restaurant); }
 
   await ctx.db.transaction(async (tx) => {
     await tx.insert(carts).values({ userId: user.id }).onConflictDoNothing({ target: carts.userId });

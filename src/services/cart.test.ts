@@ -6,6 +6,7 @@ import { users } from "../db/schema";
 import { createEvalUser } from "./auth";
 import { addToCart, addToCartInput, viewCart } from "./cart";
 import type { Ctx, User } from "./context";
+import { previewOrder } from "./orders";
 
 let ctx: Ctx;
 let close: () => Promise<void>;
@@ -17,7 +18,7 @@ const mkUser = async (p: Record<string, unknown> = {}): Promise<User> =>
 const add = (u: User, dish_id: string, quantity?: number) => addToCart(ctx, u, addToCartInput.parse({ dish_id, quantity }));
 
 // Dataset facts used below: D0001 veg 343 prep10 (R001 open, Bengaluru); D0002 nonveg 286 prep18 (R001);
-// D0003 veg+jain, gluten+tree_nut (R001); D0026 nonveg (R002 Mumbai); D0301 veg w/ peanut+gluten (R013, CLOSED).
+// D0003 veg+jain, gluten+tree_nut (R001); D0610 nonveg (R025 Bengaluru, open); D0301 veg w/ peanut+gluten (R013, CLOSED).
 
 describe("add_to_cart / view_cart", () => {
   it("adds a dish and view_cart shows lines, total and ETA {prep, travel, total}", async () => {
@@ -83,7 +84,7 @@ describe("add_to_cart / view_cart", () => {
   it("one restaurant per cart: CART_RESTAURANT_MISMATCH, and the cart is unchanged", async () => {
     const u = await mkUser();
     await add(u, "D0001");
-    await expect(add(u, "D0026")).rejects.toMatchObject({
+    await expect(add(u, "D0610")).rejects.toMatchObject({
       code: "CART_RESTAURANT_MISMATCH",
       details: expect.objectContaining({ cart_restaurant_id: "R001" }),
     });
@@ -121,7 +122,8 @@ describe("cart edits: set quantity, remove, replace cart (agent contract)", () =
   const set = (u: User, dish_id: string, quantity: number, extra: Record<string, unknown> = {}) =>
     addToCart(ctx, u, addToCartInput.parse({ dish_id, quantity, mode: "set", ...extra }));
   const all: { id: string; restaurant_id: string; allergens: string[]; veg_type: string }[] = JSON.parse(readFileSync("data/dishes.json", "utf8"));
-  const open = new Set((JSON.parse(readFileSync("data/restaurants.json", "utf8")) as { id: string; is_open: boolean }[]).filter((r) => r.is_open).map((r) => r.id));
+  // "Other restaurant" means another OPEN restaurant in the same city as the test user (Bengaluru): a user cannot order from another city.
+  const open = new Set((JSON.parse(readFileSync("data/restaurants.json", "utf8")) as { id: string; is_open: boolean; city: string }[]).filter((r) => r.is_open && r.city === "Bengaluru").map((r) => r.id));
   const dishFromOtherRestaurant = (dishId: string) => all.find((d) => d.restaurant_id !== all.find((x) => x.id === dishId)!.restaurant_id && open.has(d.restaurant_id))!.id;
   const dishWithAllergen = (a: string) => all.find((d) => d.allergens.includes(a) && open.has(d.restaurant_id))!.id;
   const safeDishFor = (_u: User) => all.find((d) => !d.allergens.includes("dairy") && open.has(d.restaurant_id))!.id;
@@ -193,5 +195,72 @@ describe("cart edits: set quantity, remove, replace cart (agent contract)", () =
     await add(u, "D0001", 3);
     expect(() => addToCartInput.parse({ dish_id: "D0001", mode: "set", quantity: 51 })).toThrow();
     expect((await viewCart(ctx, u)).items[0]!.quantity).toBe(3);
+  });
+});
+
+describe("a user orders only from restaurants in their own city (RESTAURANT_NOT_IN_CITY)", () => {
+  // D0001 is in R001 (Bengaluru, open); D0610 is in R025 (Bengaluru); D0026 is in R002 (Mumbai).
+  const MUMBAI_DISH = "D0026";
+  // Profiles store a normalised city and reject unknown ones, so raw spellings (and a city outside the dataset, e.g. from old data) are
+  // simulated by overriding the city on the in-memory user: the service must compare after normalising, exactly as search does.
+  const withCity = async (city: string, base = "Bengaluru"): Promise<User> => ({ ...(await mkUser({ city: base })), city });
+
+  it("same city: allowed", async () => {
+    const u = await mkUser({ city: "Bengaluru" });
+    expect((await add(u, "D0001")).items).toHaveLength(1);
+  });
+
+  it.each(["bengaluru", "BENGALURU", "  Bengaluru  ", "Bangalore", "bangalore", " BLR ", "Bengaluru   "])(
+    "profile city %j is the same city as Bengaluru (case, spaces, aliases): allowed",
+    async (city) => {
+      const u = await withCity(city);
+      expect((await add(u, "D0001")).items).toHaveLength(1);
+    },
+  );
+
+  it("a real mismatch is refused with structured details, and the cart stays empty", async () => {
+    const u = await mkUser({ city: "Bengaluru" });
+    await expect(add(u, MUMBAI_DISH)).rejects.toMatchObject({
+      code: "RESTAURANT_NOT_IN_CITY",
+      details: { profile_city: "Bengaluru", restaurant_city: "Mumbai" },
+    });
+    expect((await viewCart(ctx, u)).items).toEqual([]);
+  });
+
+  it("a mismatch is refused even through an alias profile city (Bangalore user, Mumbai dish)", async () => {
+    const u = await withCity("Bangalore");
+    await expect(add(u, MUMBAI_DISH)).rejects.toMatchObject({ code: "RESTAURANT_NOT_IN_CITY", details: { profile_city: "Bangalore" } });
+  });
+
+  it("the other way round: a Mumbai user (alias 'Bombay') can order Mumbai but not Bengaluru", async () => {
+    const u = await withCity("Bombay", "Mumbai");
+    expect((await add(u, MUMBAI_DISH)).items).toHaveLength(1);
+    await expect(add(u, "D0001", 1)).rejects.toMatchObject({ code: "RESTAURANT_NOT_IN_CITY" }); // refused (city is checked before the one-restaurant rule)
+  });
+
+  it("a profile city that is not a dataset city is NOT enforced (cannot be compared)", async () => {
+    const u = await withCity("Atlantis");
+    expect((await add(u, "D0001")).items).toHaveLength(1);
+    const u2 = await withCity("Atlantis");
+    expect((await add(u2, MUMBAI_DISH)).items).toHaveLength(1); // any dataset city is fine when the profile city cannot be compared
+  });
+
+  it("removing a dish is never blocked by the city rule", async () => {
+    const u = await mkUser({ city: "Bengaluru" });
+    await add(u, "D0001");
+    await ctx.db.update(users).set({ city: "Mumbai" }).where(eq(users.id, u.id));
+    const moved = { ...u, city: "Mumbai" };
+    const c = await addToCart(ctx, moved, addToCartInput.parse({ dish_id: "D0001", mode: "set", quantity: 0 }));
+    expect(c.items).toEqual([]);
+  });
+
+  it("preview_order re-checks the city: a user who moved city after filling the cart gets RESTAURANT_NOT_IN_CITY, not a preview", async () => {
+    const u = await mkUser({ city: "Bengaluru" });
+    await add(u, "D0001");
+    await ctx.db.update(users).set({ city: "Mumbai" }).where(eq(users.id, u.id));
+    await expect(previewOrder(ctx, { ...u, city: "Mumbai" })).rejects.toMatchObject({
+      code: "RESTAURANT_NOT_IN_CITY",
+      details: { profile_city: "Mumbai", restaurant_city: "Bengaluru" },
+    });
   });
 });
