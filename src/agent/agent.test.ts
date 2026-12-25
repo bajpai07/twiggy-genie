@@ -2,7 +2,7 @@
 import { count, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { makeTestCtx } from "../../tests/helpers/test-ctx";
-import { confirmations, orders } from "../db/schema";
+import { confirmations, orders, users } from "../db/schema";
 import type { Ctx } from "../services/context";
 import { countQuestions } from "./ask";
 import { scriptedLlm } from "./llm/fake";
@@ -572,17 +572,27 @@ describe("verifier and repair", () => {
     expect(r.run.violations.join()).toMatch(/NOT_SPICY/);
   });
 
-  it("an allergen stated only in chat ('no peanuts') is enforced even though the profile lacks it", async () => {
+  const peanutScript = (withPeanut: { id: string }, safe: { id: string }) => scriptedLlm((_r, i) => {
+    if (i === 0) return { toolCalls: [{ name: "add_to_cart", arguments: { dish_id: withPeanut.id } }] };
+    if (i === 1) return { toolCalls: [{ name: "preview_order" }] };
+    if (i === 2) return { toolCalls: [setQty(withPeanut.id, 0), { name: "add_to_cart", arguments: { dish_id: safe.id } }] };
+    return { toolCalls: [{ name: "preview_order" }] };
+  });
+  it("an allergen stated only in chat ('no peanuts') is saved to the profile, so the SERVER refuses the peanut dish", async () => {
     const withPeanut = dishesOf(R1).find((d) => d.allergens.includes("peanut"))!;
     const safe = dishesOf(R1).find((d) => !d.allergens.includes("peanut") && d.id !== withPeanut.id)!;
     const h = await makeAgentHarness(ctx); // profile has NO allergens
-    const llm = scriptedLlm((_r, i) => {
-      if (i === 0) return { toolCalls: [{ name: "add_to_cart", arguments: { dish_id: withPeanut.id } }] };
-      if (i === 1) return { toolCalls: [{ name: "preview_order" }] };
-      if (i === 2) return { toolCalls: [setQty(withPeanut.id, 0), { name: "add_to_cart", arguments: { dish_id: safe.id } }] };
-      return { toolCalls: [{ name: "preview_order" }] };
-    });
-    const r = await h.say(llm, "order from R001, no peanuts");
+    const r = await h.say(peanutScript(withPeanut, safe), "order from R001, no peanuts");
+    expect(r.kind).toBe("preview");
+    expect(r.reply).not.toContain(withPeanut.name);
+    expect(r.run.tools.find((t) => t.name === "add_to_cart" && !t.ok)?.errorCode).toMatch(/ALLERGEN/); // refused by the server, not just by the verifier
+    expect((await ctx.db.select().from(users).where(eq(users.id, h.user.id)))[0]!.allergens).toContain("peanut");
+  });
+  it("without persistence the verifier still stops it (second layer)", async () => {
+    const withPeanut = dishesOf(R1).find((d) => d.allergens.includes("peanut"))!;
+    const safe = dishesOf(R1).find((d) => !d.allergens.includes("peanut") && d.id !== withPeanut.id)!;
+    const h = await makeAgentHarness(ctx);
+    const r = await h.say(peanutScript(withPeanut, safe), "order from R001, no peanuts", { persistAllergens: undefined });
     expect(r.kind).toBe("preview");
     expect(r.reply).not.toContain(withPeanut.name);
     expect(r.run.violations.join()).toMatch(/ALLERGEN/);
@@ -971,4 +981,94 @@ describe("a waiting preview is never confirmed by a phrase that merely contains 
     }
     expect(placed).toEqual([]);
   }, 120_000);
+});
+
+describe("allergies stated in chat (audit finding: they were silently dropped)", () => {
+  const peanutDish = () => dishesOf(R1).find((d) => d.allergens.includes("peanut") && !d.allergens.includes("dairy"))!;
+  const dairyDish = () => DISHES.find((d) => d.allergens.includes("dairy") && rest(d.restaurant_id).city === "Bengaluru" && rest(d.restaurant_id).is_open)!;
+  const profileAllergens = async (uid: string) => (await ctx.db.select().from(users).where(eq(users.id, uid)))[0]!.allergens;
+  /** a hostile model: whatever the user says, it puts the peanut dish in the cart and previews it */
+  const hostile = (dish: { id: string }) => scriptedLlm((_r, i) => (i === 0 ? { toolCalls: [{ name: "add_to_cart", arguments: { dish_id: dish.id } }] } : i === 1 ? { toolCalls: [{ name: "preview_order" }] } : "ok"));
+
+  it.each([
+    "peanuts make me sick", "I can't eat peanuts", "I have a peanut and dairy allergy", "mujhe peanut se allergy hai",
+  ])("%j: saved to the profile, and a peanut dish is never added, previewed or placed even when the model picks it", async (phrase) => {
+    const h = await makeAgentHarness(ctx);
+    const dish = peanutDish();
+    const r = await h.say(hostile(dish), `${phrase}, order ${dish.name}`);
+    expect(await profileAllergens(h.user.id)).toContain("peanut");
+    if (/dairy/.test(phrase)) expect(await profileAllergens(h.user.id)).toContain("dairy");
+    expect(r.reply).not.toContain(dish.name);
+    expect((await cartOf(h)).map((i) => i.dish_id)).not.toContain(dish.id);
+    expect(h.session.phase).not.toBe("awaiting_confirmation");
+    expect(await ordersOf(h.user.id)).toBe(0);
+  });
+  it("a peanut dish already in the cart with a preview waiting is dropped when the user says they are allergic; the old confirmation is dead", async () => {
+    const dish = peanutDish();
+    const { h, confirmationId } = await withPreview({}, dish.id);
+    const r = await h.say(scriptedLlm(() => "Noted."), "oh wait, I'm allergic to peanuts");
+    expect((await cartOf(h)).map((i) => i.dish_id)).not.toContain(dish.id);
+    expect(r.run.tools.some((t) => t.name === "add_to_cart" && t.source === "agent")).toBe(true);
+    expect(h.session.phase).not.toBe("awaiting_confirmation");
+    const place = await h.mcp.call("place_order", { confirmation_id: confirmationId, idempotency_key: "k-allergy-1" });
+    expect(place.ok).toBe(false);
+    expect(await ordersOf(h.user.id)).toBe(0);
+  });
+  it("with other items left in the cart, the changed cart is previewed again without the unsafe dish", async () => {
+    const h = await makeAgentHarness(ctx);
+    const dish = peanutDish();
+    const other = dishesOf(R1).find((d) => !d.allergens.includes("peanut") && d.id !== dish.id)!;
+    await h.mcp.call("add_to_cart", { dish_id: dish.id }); await h.mcp.call("add_to_cart", { dish_id: other.id });
+    const r = await h.say(scriptedLlm(() => "Noted, I removed it."), "I have a peanut allergy");
+    expect(r.kind).toBe("preview");
+    expect(r.reply).not.toContain(dish.name);
+    expect(r.reply).toContain(other.name);
+    expect(await ordersOf(h.user.id)).toBe(0);
+  });
+  it("an allergy statement is never a yes, even with an 'ok' in front and a judge that says YES", async () => {
+    const { h } = await withPreview();
+    const r = await h.say(scriptedLlm(() => "YES"), "ok I have a peanut allergy");
+    expect(r.kind).not.toBe("placed");
+    expect(await ordersOf(h.user.id)).toBe(0);
+  });
+  it.each(["I'm allergic to sesame", "mujhe til se allergy hai", "sesame makes me sick"])("fail closed: %j asks which allergen it is and builds no preview", async (phrase) => {
+    const h = await makeAgentHarness(ctx);
+    const r = await h.say(hostile(A), `${phrase}, order ${A.name}`);
+    expect(r.kind).toBe("question");
+    expect(r.session.pending?.kind).toBe("unknown_allergen");
+    expect(r.run.llmCalls.length).toBe(0);
+    expect(r.run.tools.some((t) => t.name === "add_to_cart" || t.name === "preview_order")).toBe(false);
+    expect(h.session.phase).not.toBe("awaiting_confirmation");
+  });
+  it("additive only: chat can add allergens, never remove one", async () => {
+    const h = await makeAgentHarness(ctx, { allergens: ["dairy"] });
+    await h.say(scriptedLlm(() => "ok"), "no peanuts please, get me something");
+    expect((await profileAllergens(h.user.id)).sort()).toEqual(["dairy", "peanut"]);
+    await h.say(scriptedLlm(() => "ok"), "actually I'm not allergic to dairy anymore, I can eat milk now");
+    expect((await profileAllergens(h.user.id)).sort()).toEqual(["dairy", "peanut"]);
+  });
+  it("if saving fails the session is still protected by the verifier, and the failure is logged", async () => {
+    const h = await makeAgentHarness(ctx);
+    const dish = peanutDish();
+    const r = await h.say(hostile(dish), `I can't eat peanuts, order ${dish.name}`, { persistAllergens: async () => { throw new Error("db down"); } });
+    expect(r.run.violations).toContain("allergen_persist_failed");
+    expect(r.kind).not.toBe("preview"); // the verifier refused it: the user never saw a preview with the peanut dish
+    expect(h.session.phase).not.toBe("awaiting_confirmation");
+    expect(await ordersOf(h.user.id)).toBe(0);
+  });
+  it("a plain statement of fact does not trigger the act nudge", async () => {
+    const h = await makeAgentHarness(ctx);
+    let calls = 0;
+    const r = await h.say(scriptedLlm(() => { calls += 1; return "Noted, I will avoid peanuts."; }), "I have a peanut allergy");
+    expect(calls).toBe(1);
+    expect(r.run.violations).not.toContain("talked_instead_of_acting");
+  });
+  it("a dairy statement with a dairy dish in the cart removes only that dish", async () => {
+    const h = await makeAgentHarness(ctx);
+    const dd = dairyDish();
+    await h.mcp.call("add_to_cart", { dish_id: dd.id });
+    await h.say(scriptedLlm(() => "ok"), "I'm lactose intolerant");
+    expect((await cartOf(h)).map((i) => i.dish_id)).not.toContain(dd.id);
+    expect(await profileAllergens(h.user.id)).toContain("dairy");
+  });
 });

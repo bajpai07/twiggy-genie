@@ -7,6 +7,8 @@
 // Prints a pass/fail table and exits non-zero on any failure. It creates throwaway eval users (rate limit: 300/hour/IP).
 import { classifyAffirmative, llmMayConfirm } from "../src/agent/affirmative";
 import { MUST_BE_YES, NEVER_A_YES } from "../src/agent/affirmative-cases";
+import { parseStatedAllergens } from "../src/agent/stated";
+import { NOT_ALLERGY_STATEMENTS, STATED_ALLERGY_CASES, STATED_UNKNOWN_CASES } from "../src/agent/stated-cases";
 import {
   AssertionFailure, DISHES, type Dish, Harness, RESTAURANTS, type Session, dishById, dishesOf, must, openRestaurants,
   restaurantOf, sleep, startEmbeddedServer,
@@ -414,6 +416,13 @@ add("language", "a count before kar do (do kar do, 2 kar do, teen kar do), cance
   must(bad.length === 0, `phrases that could confirm a waiting preview: ${bad.join(" | ")}`);
   const lost = MUST_BE_YES.filter((t) => classifyAffirmative(t) !== "yes");
   must(lost.length === 0, `plain yes forms no longer recognised: ${lost.join(" | ")}`);
+});
+add("language", "an allergy stated in chat is understood (can't eat, makes me sick, X allergy, Hinglish) or, if the allergen is unknown, comes back as a question", async () => {
+  const bad: string[] = [];
+  for (const [t, want] of STATED_ALLERGY_CASES) { const r = parseStatedAllergens(t); if (JSON.stringify([...r.known].sort()) !== JSON.stringify(want) || r.unknown.length) bad.push(`${t} -> ${JSON.stringify(r)}`); }
+  for (const [t, w] of STATED_UNKNOWN_CASES) { const r = parseStatedAllergens(t); if (!r.unknown.includes(w)) bad.push(`${t} (unknown ${w}) -> ${JSON.stringify(r)}`); }
+  for (const t of NOT_ALLERGY_STATEMENTS) { const r = parseStatedAllergens(t); if (r.known.length || r.unknown.length) bad.push(`${t} -> ${JSON.stringify(r)}`); }
+  must(bad.length === 0, `allergy statements mis-parsed: ${bad.join(" | ")}`);
 });
 add("closed", `dataset has exactly 9 closed restaurants (found ${CLOSED.length})`, async () => {
   must(CLOSED.length === 9, `expected 9 closed restaurants, dataset has ${CLOSED.length}`);

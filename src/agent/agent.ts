@@ -26,6 +26,7 @@ import { rankAlternatives, relatedSearchTerms } from "./alternatives";
 import { renderCannotFix, renderClosedRestaurant, renderNotAvailable, renderPlaced, renderPreview } from "./render";
 import { type Session, compactToolResults, trimMessages } from "./session";
 import { mentionsUsual, parseStatedAllergens, wantsCancel } from "./stated";
+import { dishViolatesAllergens, type Allergen } from "../policy/allergens";
 import { cartHashOf, checkPlaceGate } from "./state";
 import { resolveVerbatimCandidate, sanitizeSearchArgs } from "./search-guard";
 import { pickSwap } from "./swap";
@@ -59,6 +60,8 @@ export type AgentDeps = {
   cancelWindowSeconds?: number;
   /** aborted when the turn's deadline passes: stops in-flight and future LLM calls (tools already running finish normally) */
   signal?: AbortSignal;
+  /** Saves the user's allergens (the full list: current plus newly stated) to the persisted profile. Additive only: the agent never passes a shorter list. */
+  persistAllergens?: (allergens: string[]) => Promise<void>;
 };
 
 export type ToolTrace = { id: string; name: string; args: unknown; ok: boolean; errorCode?: string; summary: string; ms: number; source: "model" | "agent"; blocked?: boolean; step: number };
@@ -137,7 +140,7 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
   const run: RunRecord = {
     turn: 0, userText, reply: "", kind: "text", steps: 0, llmCalls: [], tools: [], inputTokens: 0, outputTokens: 0, latencyMs: 0, costUsd: null, violations: [], phaseAfter: s.phase,
   };
-  const turnState = { answeredPending: false, mutated: false, repairs: 0, askedByModel: 0, verdict: null as ReturnType<typeof classifyAffirmative> | "yes" | null, notes: [] as string[], step: 0, profileQuestionRejected: false, askRejected: 0, emptyNudges: 0, actNudges: 0, badJson: 0, named: null as { id: string; name: string; city?: string } | null, cartAtStart: s.cart?.items.length ?? 0 };
+  const turnState = { answeredPending: false, mutated: false, repairs: 0, askedByModel: 0, verdict: null as ReturnType<typeof classifyAffirmative> | "yes" | null, notes: [] as string[], step: 0, profileQuestionRejected: false, askRejected: 0, emptyNudges: 0, actNudges: 0, allergyUpdate: false, allergyCartChanged: false, badJson: 0, named: null as { id: string; name: string; city?: string } | null, cartAtStart: s.cart?.items.length ?? 0 };
 
   s.turn += 1;
   run.turn = s.turn;
@@ -345,12 +348,48 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
     }
   }
 
+  // ---- 1b. allergens stated in chat: saved to the profile (additive), the cart is re-verified and unsafe items are dropped, in code ----------
+
+  const newAllergens = stated.known.filter((a) => !deps.profile.allergens.includes(a));
+  if (newAllergens.length) {
+    turnState.allergyUpdate = true;
+    const all = [...deps.profile.allergens, ...newAllergens];
+    try {
+      await deps.persistAllergens?.(all);
+      if (deps.persistAllergens) deps.profile.allergens = all; // saved: the server's own gates (add_to_cart, preview_order) now enforce them
+    } catch {
+      run.violations.push("allergen_persist_failed"); // still protected this session through s.extraAllergens and the verifier
+    }
+    const removed = await dropUnsafeCartItems();
+    if (removed.length) {
+      turnState.notes.push(`The user just stated an allergy (${newAllergens.join(", ")}), saved to their profile. These items were removed from their cart by the system: ${removed.join("; ")}. Say so in one short sentence; do not add them back.`);
+      if (s.cart?.items?.length) turnState.allergyCartChanged = true; // the changed cart must be previewed again
+    } else turnState.notes.push(`The user just stated an allergy (${newAllergens.join(", ")}) and it is saved to their profile. Acknowledge it in one short sentence, then continue with their request if they made one.`);
+  }
+
+  async function dropUnsafeCartItems(): Promise<string[]> {
+    const cartOut = await callTool("view_cart", {}, "agent");
+    if (!cartOut.ok || !cartOut.data.items?.length || !cartOut.data.restaurant) return [];
+    await ensureFacts(cartOut.data.restaurant.id, cartOut.data.items.map((i: any) => i.dish_id));
+    const mine = [...new Set([...deps.profile.allergens, ...s.extraAllergens])] as Allergen[];
+    const removed: string[] = [];
+    for (const it of cartOut.data.items) {
+      const f = s.dishes[it.dish_id];
+      const hits = f ? dishViolatesAllergens(f, mine) : [];
+      if (!hits.length) continue;
+      const r = await callTool("add_to_cart", { dish_id: it.dish_id, quantity: 0, mode: "set" }, "agent");
+      if (r.ok) removed.push(`${f!.name} (contains ${hits.join(", ")})`);
+    }
+    return removed;
+  }
+
   // ---- 2. the confirmation phase: only code decides what a "yes" means ---------------------------------
 
   if (s.phase === "placed") s.phase = "browsing";
   const hadPreview = s.phase === "awaiting_confirmation";
   if (s.phase === "awaiting_confirmation") {
     let verdict = classifyAffirmative(userText);
+    if (stated.detected || stated.known.length || stated.unknown.length) { if (verdict === "yes" || verdict === "unclear") verdict = "edit"; } // "ok, I have a peanut allergy" is never a confirmation
     if (verdict === "unclear" && llmMayConfirm(userText)) {
       const judged = await judgeWithLlm(userText);
       if (judged === null) {
@@ -415,7 +454,7 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
   const cartSummary = () => (s.cart ? `${s.cart.items.map((i: any) => `${i.quantity}x ${i.name} (${i.dish_id}, Rs ${i.unit_price})`).join(", ")} from ${s.cart.restaurant?.name} (${s.cart.restaurant?.id}), total Rs ${s.cart.total}` : "empty");
   let turnTokens = 0;
   const shouldNudgeAct = (text: string) =>
-    !isTargetless(userText) && !ABOUT_ORDER.test(userText) && !wantsCancel(userText) && !hadPreview && !turnState.answeredPending && !turnState.mutated &&
+    !isTargetless(userText) && !ABOUT_ORDER.test(userText) && !wantsCancel(userText) && !hadPreview && !turnState.answeredPending && !turnState.mutated && !turnState.allergyUpdate &&
     !s.cart?.items.length && turnState.cartAtStart === 0 && turnState.askedByModel === 0 && turnState.askRejected === 0 &&
     text.trim() !== ""; // a prose question counts too (the model asked without ask_user: askedByModel === 0), same single nudge
 
@@ -447,7 +486,7 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
 
     if (resp.toolCalls.length === 0) {
       // end of the model's turn. If it changed the cart, the user must see a verified preview, whatever the model wrote.
-      if (turnState.mutated && s.cart) {
+      if ((turnState.mutated || turnState.allergyCartChanged) && s.cart) {
         const r = await previewFlow();
         if (r && "kind" in r) return finish(r);
         if (r && "repair" in r) { s.messages.push({ role: "user", content: `[verifier] ${r.repair}` }); continue; }

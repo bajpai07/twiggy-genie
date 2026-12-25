@@ -6,7 +6,7 @@
 import { handleMcp } from "../adapters/mcp";
 import { handle, json, readJson, requireUser } from "../adapters/http";
 import { ServiceError } from "../policy/errors";
-import { publicProfile } from "../services/auth";
+import { publicProfile, updateProfile } from "../services/auth";
 import type { Ctx, User } from "../services/context";
 import { listOrders } from "../services/orders";
 import { clientKey, hitRateLimit } from "../services/rate-limit";
@@ -91,7 +91,7 @@ export function chat(req: Request, ctx: Ctx, deps: ChatDeps = {}): Promise<Respo
         const deadline = new Promise<never>((_, reject) => { timer = setTimeout(() => { turn.abort(); reject(new TurnTimeoutError()); }, deps.deadlineMs ?? TURN_DEADLINE_MS); });
         try {
           const res = await Promise.race([deadline, runTurn(
-            { mcp, llm: llm!, profile, history, now: () => ctx.now(), onEvent: (e: AgentEvent) => send(e), maxTokensPerCall: MAX_TOKENS_PER_CALL, maxTokensPerTurn: MAX_TOKENS_PER_TURN, signal: turn.signal },
+            { mcp, llm: llm!, profile, history, persistAllergens: async (allergens) => { await updateProfile(ctx, user, { allergens }); }, now: () => ctx.now(), onEvent: (e: AgentEvent) => send(e), maxTokensPerCall: MAX_TOKENS_PER_CALL, maxTokensPerTurn: MAX_TOKENS_PER_TURN, signal: turn.signal },
             session, message,
           )]);
           send({ type: "done", session: res.session, run: { steps: res.run.steps, tools: res.run.tools.length, inputTokens: res.run.inputTokens, outputTokens: res.run.outputTokens, latencyMs: res.run.latencyMs, costUsd: res.run.costUsd } });

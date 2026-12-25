@@ -1,7 +1,7 @@
 // Test/eval helpers: a real MCP client talking to the real handler over in-memory Postgres, no sockets.
 import { readFileSync } from "node:fs";
 import { handleMcp } from "../adapters/mcp";
-import { createEvalUser, publicProfile } from "../services/auth";
+import { createEvalUser, publicProfile, updateProfile } from "../services/auth";
 import type { Ctx, User } from "../services/context";
 import { type AgentDeps, runTurn } from "./agent";
 import type { LlmClient } from "./llm/types";
@@ -42,7 +42,7 @@ export async function makeAgentHarness(ctx: Ctx, profileInput: Record<string, un
   const h: Harness = {
     ctx, user, token, profile, mcp, session: newSession(), history: [], events: [],
     say: (llm, text, extra = {}) =>
-      runTurn({ mcp, llm, profile, history: h.history, now: () => ctx.now(), onEvent: (e) => h.events.push(e), ...extra }, h.session, text),
+      runTurn({ mcp, llm, profile, history: h.history, now: () => ctx.now(), onEvent: (e) => h.events.push(e), persistAllergens: async (allergens) => { await updateProfile(ctx, user, { allergens }); }, ...extra }, h.session, text),
     close: () => mcp.close(),
   };
   return h;

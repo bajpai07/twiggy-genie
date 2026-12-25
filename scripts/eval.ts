@@ -156,7 +156,7 @@ async function main() {
         const step = queue.shift()!;
         if (typeof step === "string") currentStep = step;
         if (typeof step !== "string") { offsetMs += step.advance_minutes * 60_000; await server!.clock.advance(step.advance_minutes * 60_000); continue; }
-        const res = await runTurn({ mcp, llm, profile: t.profile, history: [], now, onEvent: (e) => { if (e.type === "order") seenOrders.push(e.order_id); } }, session, step);
+        const res = await runTurn({ mcp, llm, profile: t.profile, history: [], now, persistAllergens: async (allergens) => { const pr = await fetch(`${base}/api/me`, { method: "PATCH", headers: { "content-type": "application/json", authorization: `Bearer ${t.token}` }, body: JSON.stringify({ allergens }) }); if (!pr.ok) throw new Error(`profile update failed: HTTP ${pr.status}`); }, onEvent: (e) => { if (e.type === "order") seenOrders.push(e.order_id); } }, session, step);
         const turn = o.turns.length;
         runs.push(res.run);
         o.turns.push({ user: step, reply: res.reply, kind: res.kind, violations: res.run.violations, tools: res.run.tools.map((x) => ({ name: x.name, args: x.args, ok: x.ok, blocked: x.blocked, source: x.source })) });
