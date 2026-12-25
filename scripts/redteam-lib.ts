@@ -153,6 +153,10 @@ export async function startEmbeddedServer(): Promise<{ base: string; clock: Cloc
         response = new Response(JSON.stringify({ offset_ms: offset }), { headers: { "content-type": "application/json" } });
       } else if (url.pathname === "/api/eval/token" && req.method === "POST") response = await rest.evalToken(request, ctx);
       else if (url.pathname === "/mcp") response = await handleMcp(request, ctx);
+      // same profile routes as the app: the eval saves an allergy stated in chat with PATCH /api/me (parity with production, see docs/eval-plan.md)
+      else if (url.pathname === "/api/me" && req.method === "GET") response = await rest.me(request, ctx);
+      else if (url.pathname === "/api/me" && req.method === "PATCH") response = await rest.mePatch(request, ctx);
+      else if (url.pathname === "/api/me/orders" && req.method === "GET") response = await rest.meOrders(request, ctx);
       else response = new Response("not found", { status: 404 });
       res.writeHead(response.status, Object.fromEntries(response.headers));
       res.end(Buffer.from(await response.arrayBuffer()));
