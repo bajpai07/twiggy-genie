@@ -58,17 +58,17 @@ above Rs 2,000 the total is shown with a warning first. After an order, a live s
 | REST (`/api/auth/*`, `/api/eval/token`, search, menu, cart, orders, `GET/PATCH /api/me`, `GET /api/me/orders`) | Done, adapter-tested |
 | MCP: 8 tools at `/mcp` (bearer auth, structured errors, set/remove quantity, `replace_cart`) | Done, tested with the official MCP client |
 | Red-team suite (76 cases, in CI on PGlite) | Done, 76/76 |
-| Agent: order state machine, confirmation gate, Rs 2,000 gate, expiry re-preview | Done, 270 scripted-LLM tests, no network |
-| Agent: ask-vs-act policy (exactly one question, concrete options), verifier + repair loop, prompt-injection defence | Done, tested |
+| Agent: order state machine, confirmation gate, Rs 2,000 gate, expiry re-preview | Done; the agent folder has 793 tests with a scripted LLM (no network); 1,125 tests in the whole suite (5 more are skipped because they need a real Postgres) |
+| Agent: ask-vs-act policy (a question only through the `ask_user` tool, at most one per turn, concrete options; a model question written as plain text gets one nudge to act), verifier + repair loop, prompt-injection defence | Done; tested with a scripted LLM. How well a real model follows the policy is what the eval measures |
 | Multi-turn edits (set quantity, add, remove, swap less spicy, cheaper, change restaurant with cart-clear confirmation) | Done, tested; real-LLM results below |
-| Hinglish understanding and replies | Done, tested with scripted LLM; one real-LLM scenario (S10) not yet measured |
+| Hinglish understanding and replies | Partly done. Code-side rules (yes/no/edit words, quantities, cancel) and the Hinglish reply templates are covered by scripted tests. **No real-model Hinglish result has been measured on the final code yet**; that is what intents 101 to 105 and S10 in the final eval are for |
 | G1 streaming chat with collapsible tool-call trace and live cart panel | Done |
 | G2 preference memory (`order my usual`, history-aware suggestions; server-side from the user's own orders, no new tool) | Done, tested |
 | G3 live order tracking: authenticated SSE stream, inline timeline, cancel by chat while allowed | Done, tested (stream, cancel, reconnect) |
 | Web UI: sign up, sign in, profile form (`PATCH /api/me`), demo user, example chips, mobile layout | Done |
 | Chat limits: per user (120/h), per IP (300/h), 1000-char messages, token caps (1024 per call, 20k per turn) | Done, tested |
 | Browser smoke test (Playwright, desktop and mobile viewport, in CI): sign up, sign in, profile edit, chat, preview, a hedge is not a yes, place, live timeline, cancel | Done (`pnpm e2e`; production build, Neon test branch, rule-based mock model) |
-| Eval harness (`pnpm eval:local`): 40 intents + 11 own scenarios, deterministic checkers, transcripts, strict and adjusted success | Done; **full real-LLM run pending the provider quota reset (see below)** |
+| Eval harness (`pnpm eval:local`): 40 intents + 5 Hinglish intents + 11 own scenarios (56 cases), deterministic checkers, transcripts, strict and adjusted success | Harness done. **The final run on the finished code has not been started**; the plan is in `docs/eval-plan.md`. Only development numbers exist so far (see below) |
 
 ## Errors
 
@@ -196,6 +196,13 @@ The free Groq tier (`openai/gpt-oss-120b`, fallback `openai/gpt-oss-20b`) allows
 
 ### Known limitations
 
+- **Opening hours are not enforced.** The dataset has an `is_open` flag and an `open_hours` text per restaurant; only the flag decides whether you can order. Checking the wall clock would make results depend on the time a test or an eval happens to run (ADR-017).
+- **Tokens do not expire.** A bearer token stays valid until it is revoked in the database; there is no expiry date and no logout that revokes it. Planned upgrade: expiring cookie sessions for the browser (ADR-007).
+- **The public demo accounts are editable.** Anyone who knows the demo logins can change that profile (diet, allergens, address) for the next visitor. Use `/api/eval/token` (a fresh private profile) for anything that matters.
+- **The per-turn token cap is checked after a model call.** The 20k-token cap for one chat turn stops further model calls once it is reached; the call that crosses it has already happened, so a turn can overshoot by one call.
+- **Streaming can briefly show model text that the code then replaces.** The chat streams the model's words as they arrive; when a gate replaces the model's answer (a preview, a refusal, an output-guard replacement) the screen switches to the code's message at the end of the turn.
+- **Allergens said in chat are only ever added.** "I can't eat peanuts" saves peanut to the profile; saying "actually I can eat them" in chat does not remove it. Removing an allergen needs the profile form.
+- **A comma list with an unknown allergen word drops that word.** "I'm allergic to peanuts, kiwi" saves peanut and asks nothing about kiwi, while "peanuts and kiwi" does ask. Treating every comma as a list made ordinary sentences ("allergic to peanuts, thanks", "..., budget under 300") ask bogus allergen questions, so the stricter rule was not adopted. The known allergen is always saved.
 - **Markdown and the rupee sign in model-written replies.** The prompt asks for plain text, but a model can still answer a search request with bold text, numbered lists and `₹` (seen on `gemini-3.5-flash-lite`). Replies built in code (previews, orders, refusals) never do. There is deliberately no code that rewrites the model's text, so it is shown as written. It is a style issue only: it cannot change a cart, a price or an order, which the gates and the server control.
 
 ### Failures the eval found, and the fixes (kept as real examples)

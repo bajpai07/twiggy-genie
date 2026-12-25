@@ -70,12 +70,12 @@ If the judge errors or answers anything else, the deterministic result ("unclear
 | switch restaurant with a non-empty cart | ASK once to confirm the cart will be cleared; `replace_cart` is stripped unless the user said yes |
 | what the profile already answers (diet, city, allergens) | never asked: the model's question is refused and replaced |
 
-Exactly one question per turn (`oneQuestion`). A model-initiated question is refused once when the request already has a target. Hard search filters (price, ETA, rating) may only come from what the user said (`sanitizeSearchArgs`).
+At most one question per turn, and a question only counts when the model asks it through the `ask_user` tool (`oneQuestion`). A question the model writes as plain text is not a question to the code; when the request has a target and nothing has been done yet, the agent sends one "act" nudge (see the reading guide below). A model-initiated `ask_user` is refused once when the request already has a target. Hard search filters (price, ETA, rating) may only come from what the user said (`sanitizeSearchArgs`).
 
 ### Verifier and repair (`src/agent/verifier.ts`)
 
 Before any summary is shown the cart is re-checked against the profile and the user's stated limits: diet, allergens (including unknown words), over budget or ETA, "spicy" = spice level at least 4, restaurant open, totals equal to the server's.
-A rejected cart is fed back to the model with the exact reasons for up to 2 repairs; if it still fails the user is told plainly and offered alternatives. An unsafe cart is never shown.
+A rejected cart is fed back to the model with the exact reasons for up to 2 repairs; if it still fails the user is told plainly and offered alternatives. Two layers keep an unsafe cart from reaching the user: the server refuses unsafe adds (`ALLERGEN_CONFLICT`, `DIET_CONFLICT`, `RESTAURANT_CLOSED`, `RESTAURANT_NOT_IN_CITY`), and this verifier checks the whole cart again before any summary is written. Neither covers free text written by the model, which is why the output guard (below) exists for order claims.
 
 ### Prompt-injection defence
 
@@ -89,6 +89,36 @@ Found while testing Gemini 3.5 live: the message "hello" produced an idli sambar
 ### Instrumentation
 
 Every turn returns a `RunRecord`: steps, LLM calls and tools (with source `model` or `agent`, and `blocked`), tokens, latency, estimated cost and policy violations. `scripts/eval.ts` aggregates them (model latency apart from throttle wait).
+
+## Reading guide for the agent
+
+Plain-language notes on the lines of code that look odd until you know why they are there. File names are where to look; nothing here is a second source of truth, the code and its tests are.
+
+**Strip of "switch / change / clear" before a yes (`agent.ts`, the `switch_restaurant` branch).** When the cart holds one restaurant and the user asks for a dish from another, the agent asks "this will clear your cart, switch?". The natural answer, "yes, switch", contains the very word the question used, and the generic classifier reads "switch" or "change" as a request to edit. So for this one question only, the words `switch*`, `change*` and `clear*` are removed from the reply before it is classified. Only then can "yes, switch" count as yes. Everywhere else those words still mean "edit", never "yes".
+
+**The bare-yes rule (`agent.ts`, "a bare yes with nothing waiting for it").** A "yes" arrives when no preview is waiting, no question of ours is pending, and our last message did not end with a question mark (this happens after a page refresh, which starts an empty session). The model would have to guess what was agreed to, so it is never asked: the code answers "there is no order waiting". The regex that decides "our last message was a question" looks at the last non-empty assistant message and allows closing quotes or brackets after the `?`.
+
+**The act nudge (`ACT_NUDGE`, `agent.ts`).** The request names something to order, the model answered with prose (a list, a statement, or a question written as text instead of calling `ask_user`) and did nothing. The agent adds one hidden message telling it to pick the best match and add it. It happens at most once per turn and only when all of these hold: the request has a target, the cart is empty, no preview exists, nothing was changed this turn, no `ask_user` was called or refused, the user did not just state an allergy (that turn re-checks the cart instead), and the message is not about an existing order or a cancel. If the model still does not act, its text is shown as it is.
+
+**Refuse once, then auto-preview (`ask_user` handling, `agent.ts`).** If the model calls `ask_user` although the request has a target, the first call is refused with the reason `ACT_INSTEAD` and the model is told to search and add. If it asks a second time, or the cart was already changed this turn, the question is never shown: the code builds the best-match preview itself (`bestMatchPreview`) and states its assumptions in the preview. A turn never ends with a question over a half-changed cart.
+
+**Word lists and their limits (`affirmative.ts`).** A reply to a preview is classified without any model: `yes`, `no`, `edit`, `ack` (a polite acknowledgement: "ok thank you", "fine", "great") or `unclear`. Strong words ("yes", "haan", "confirm") are enough on their own; weak words ("ok", "fine", "thanks") are a yes only when they are the whole message ("ok", "sure"). Anything with a hedge ("later", "kal", "maybe"), a change ("double", "instead", "cheaper"), a count ("2 kar do", "ok do": `do` also means two), a digit, a cancel word or a question is never a yes. `ack` keeps the preview alive and the agent asks for an explicit yes. Only a short, hedge-free `unclear` reply may go to an LLM judge, and the judge can only say yes if its whole answer is exactly "YES"; when in doubt it answers EDIT, and an error leaves the deterministic result. The lists are English and Hinglish only: other languages fall into `unclear` and cost the user one more "yes". The test tables in `affirmative-cases.ts` (phrases that must never place an order, and plain yes forms that must) are shared with the red-team suite.
+
+**Second idempotency-key check and unique-violation replay (`orders.ts`, `placeOrder`).** `place_order` takes the confirmation row lock first and looks for an order with the same idempotency key. After it also holds the cart lock it looks again: a parallel call with the same key but another confirmation may have committed and emptied the cart while this one waited, and that must read as a replay or a key mismatch, not as "cart changed". If two such calls still race, the database's unique index on (user, idempotency key) throws for the loser; the `catch` finds the winner's order and replays it (or reports the mismatch). This is the only reason the function has a `try/catch` around the transaction.
+
+**The cart hash and the empty cart (`policy/cart-hash.ts`, `orders.ts`).** A confirmation is bound to a SHA-256 of the restaurant and the sorted (dish, quantity, price) lines, so any change after the preview voids it. An empty cart never has a valid hash to match: `preview_order` refuses with `EMPTY_CART`, and inside `place_order` an empty or missing cart is reported as `CONFIRMATION_INVALID` with reason `cart_changed`. The idempotency fingerprint uses an empty string instead of the cart hash when the confirmation does not exist or belongs to someone else, so a stranger's confirmation id cannot be told apart from an unknown one.
+
+**Safety before the transaction (`services/cart.ts`, `addToCart`).** Diet, allergen, closed-restaurant and city checks run before the cart transaction starts, and the safety ones are reported first. A refused add therefore never clears the cart, even with `replace_cart`. Removal (`mode: "set"`, quantity 0) skips them so an item that became unsafe can still be taken out. The same rulebook (`assertOrderable`) is re-run inside `place_order`; the city check is not, because the preview that issued the confirmation already passed it and a profile edit voids open confirmations.
+
+**Restaurant mismatch (`agent.ts`, `namedRestaurant`, `named`).** When the user names a restaurant ("from Spice House 7") but the preview ends up with another one, the summary says so explicitly ("Note: you asked for X, but this order is from Y") instead of presenting it as what was asked. A named restaurant that is closed is answered in code with open alternatives of the same cuisine, and nothing is added.
+
+**Relaxation steps (`relaxationTerminal`, `agent.ts`).** When nothing satisfies the user's own limits, the agent does not ask a vague question. It tries budget raises of 15%, 30%, 60% and 100% (rounded up to Rs 10) and ETA raises of 10, 20 and 30 minutes, orders the attempts by smallest relative change, searches with each of the first five, and asks about the first one that returns results ("up to Rs 180?"). If none does, it asks what to change. A "yes" is stored as the new limit only for this session.
+
+**The Accept rewrite (`adapters/mcp.ts`, `tolerantAccept`).** The MCP SDK refuses a POST that does not announce both `application/json` and `text/event-stream` (406). Our server always answers plain JSON, so after authentication a missing, wildcard or one-sided Accept header is completed before the SDK sees it. It changes no behaviour except that sloppy clients work.
+
+**The name guard and ranking (`agent.ts`, `search-guard.ts`, `alternatives.ts`).** `looksLikeRestaurantName` decides whether a query is a restaurant ("Spice House 7", "from X") or a dish, and `resolveVerbatimCandidate` accepts a name typed in full as exact so the user is not asked "did you mean". Close but not exact matches become a "did you mean A or B" question. "Other options" shown under a preview or after a refusal come from `rankAlternatives`: relevance first (shared words, same kind of dish, same cuisine), then rating, then price, then id, so the same input always gives the same list. Safety is not decided there; every candidate already comes from a profile-filtered server search and is re-verified.
+
+**Model text the code does not trust (`output-guard.ts`).** Free text from the model that names an order id the tools never returned this turn (and that is not the session's last order or in the history), or says an order was placed or confirmed when no `place_order` succeeded, is replaced with a safe message, and the turn records `model_text_blocked`. This guard checks order claims only; it does not check dishes, prices or allergen wording in free text.
 
 ## ADRs
 
@@ -126,8 +156,9 @@ Backstops: unique `orders.confirmation_id` and unique `(user_id, idempotency_key
 Tests: the FOR UPDATE lock is proven only on a real Postgres (`TEST_DATABASE_URL`); PGlite serialises queries.
 
 ### ADR-004 Policy in code, not in the prompt (Accepted)
-Diet, allergen, 2000 rupee limit, closed-restaurant and injection checks are enforced in `src/policy`
+Diet, allergen, 2000 rupee limit, closed-restaurant, city and injection checks are enforced in `src/policy`
 inside services, so a jailbroken or confused model cannot bypass them. Prompts only guide tone.
+What this does NOT prove: the server cannot know that a human said yes. `place_order` needs a confirmation id that `preview_order` issued for the same user and cart, and `confirm_high_value: true` above Rs 2,000, but that flag is set by whoever calls the tool (the client). Our own agent adds a gate on top (code, not the model, calls `place_order`, and only after an explicit yes to the summary), so an order from our chat always follows a human yes. A different MCP client that calls the tools directly is held to the server rules only.
 Unknown allergen words return an explicit "ask the user" result instead of being ignored; "nuts" maps to
 both peanut and tree_nut.
 
@@ -144,7 +175,7 @@ neon-http only supports non-interactive batches, so we use the `Pool` driver wit
 (`runtime = 'nodejs'`).
 
 ### ADR-007 Bearer tokens for web UI and MCP (Accepted, upgrade planned)
-One credential type: an opaque `tg_...` token, stored only as a SHA-256 hash, sent as `Authorization: Bearer`.
+One credential type: an opaque `tg_...` token, stored only as a SHA-256 hash, sent as `Authorization: Bearer`. Tokens do not expire today; they are valid until revoked in the database.
 The web UI keeps it client-side for now. Later upgrade: httpOnly, SameSite cookie sessions for the browser
 (removes token exposure to XSS); MCP clients keep using bearer tokens.
 
@@ -180,3 +211,12 @@ Status is derived from time, so the stream only re-reads it: an event per change
 
 ### ADR-016 Honest eval: strict and adjusted success (Accepted)
 Checkers are never loosened to fit the agent. A case with no order is excused only when the server proves the requested item does not exist, and never for a safety failure; both numbers are always shown.
+
+### ADR-017 Opening hours are not enforced (Accepted)
+Each restaurant has `open_hours` text and an `is_open` flag. Only `is_open` decides whether it can be ordered from. Checking the wall clock would make search results, red-team cases and eval runs depend on the time they happen to run at, and the dataset's hours are a display field. If hours are ever enforced, the clock must be injected (`ctx.now()`) like the order simulator's.
+
+### ADR-018 A user orders only from their own city (Accepted)
+`add_to_cart` and `preview_order` refuse a restaurant outside the profile city with `RESTAURANT_NOT_IN_CITY` (details `profile_city`, `restaurant_city`). Both cities go through the same `normaliseCity` that search uses, so "bangalore", " BLR " and "Bengaluru" are one city. A profile city that does not normalise to a dataset city is not enforced (nothing to compare). Safety errors (allergen, diet, closed) are reported before this one. The `place_order` transaction is deliberately untouched: the check has already run on the preview that issued the confirmation.
+
+### ADR-019 Input hygiene at the edge (Accepted)
+NUL bytes in any string are `INVALID_INPUT` (Postgres rejects them). Malformed `tools/call` messages (params, name or arguments of the wrong type) get a short JSON-RPC `-32602`; a batch is limited to 25 messages and a body to 256k characters; `GET /mcp` is 405 (stateless server). Text fields are capped (search query 500, city/diet/allergen words 100, address 300, chat message 1000), the chat history that comes back from the browser is capped at 30 messages and 80k characters, a budget above Rs 100,000 is refused at signup (and clamped, with a warning, by the lenient `/api/eval/token`), a duplicate email is 409 `EMAIL_TAKEN` (also under a race), and login is limited to 10 attempts per hour per IP and email.
