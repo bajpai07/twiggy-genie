@@ -204,6 +204,14 @@ const unauthorized = (message: string) =>
 
 /** One HTTP request in, one response out. No sessions, no state kept between requests. */
 export async function handleMcp(req: Request, ctx: Ctx): Promise<Response> {
+  // Stateless server (ADR-001): there is no session to stream server-to-client messages on, so GET is not allowed. Without this the SDK
+  // transport would open an SSE stream that never carries anything and holds a serverless function open. Clients tolerate 405 (MCP spec).
+  if (req.method === "GET") {
+    return new Response(JSON.stringify({ jsonrpc: "2.0", error: { code: -32000, message: "Method not allowed: this MCP server is stateless, use POST." }, id: null }), {
+      status: 405,
+      headers: { "content-type": "application/json", allow: "POST, DELETE" },
+    });
+  }
   let user: User;
   try {
     user = await authenticate(ctx, parseBearer(req.headers.get("authorization")));

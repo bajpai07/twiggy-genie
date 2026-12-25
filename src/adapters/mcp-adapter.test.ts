@@ -52,6 +52,25 @@ const fails = async (c: Client, name: string, args: Record<string, unknown>, cod
   return err;
 };
 
+describe("GET /mcp (stateless server: no server-to-client stream)", () => {
+  it("answers 405 with Allow: POST, DELETE and a JSON-RPC error, with or without a token, and never holds a stream open", async () => {
+    const token = await evalToken();
+    for (const headers of [{ Authorization: `Bearer ${token}`, accept: "text/event-stream" }, {} as Record<string, string>]) {
+      const res = await handleMcp(new Request(URL_, { method: "GET", headers }), ctx);
+      expect(res.status).toBe(405);
+      expect(res.headers.get("allow")).toBe("POST, DELETE");
+      expect(res.headers.get("content-type")).toContain("application/json");
+      expect(await res.json()).toMatchObject({ jsonrpc: "2.0", error: { code: -32000 } });
+    }
+  });
+  it("the official MCP SDK client still connects, lists tools and calls a tool (it tolerates 405 on the optional GET stream)", async () => {
+    const c = await connect(await evalToken());
+    expect((await c.listTools()).tools.map((t) => t.name).sort()).toEqual([...TOOL_NAMES].sort());
+    expect((await ok(c, "view_cart")).items).toEqual([]);
+    await c.close();
+  });
+});
+
 describe("auth", () => {
   const initialize = (token?: string) =>
     handleMcp(
