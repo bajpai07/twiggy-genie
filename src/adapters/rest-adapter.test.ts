@@ -343,3 +343,33 @@ describe("input length caps", () => {
     }
   });
 });
+
+describe("signup / login abuse brakes", () => {
+  const mail = () => `ab${Math.random().toString(36).slice(2)}@example.com`;
+  it("a second signup with the same email is 409 EMAIL_TAKEN, also when two arrive together", async () => {
+    const body = { email: mail(), password: "password123", city: "Pune", diet: "veg" };
+    const [a, b] = await Promise.all([call(rest.signup, "POST", "/api/auth/signup", { body }), call(rest.signup, "POST", "/api/auth/signup", { body })]);
+    expect([a.status, b.status].sort()).toEqual([201, 409]);
+    expect([a, b].find((r) => r.status === 409)!.body.error.code).toBe("EMAIL_TAKEN");
+    const again = await call(rest.signup, "POST", "/api/auth/signup", { body });
+    expect(again.status).toBe(409);
+  });
+  it("signup refuses an absurd budget with INVALID_INPUT, while /api/eval/token clamps it (200 + warning)", async () => {
+    const r = await call(rest.signup, "POST", "/api/auth/signup", { body: { email: mail(), password: "password123", city: "Pune", diet: "veg", default_budget: 99_999_999 } });
+    expect(r.status).toBe(400);
+    expect(r.body.error.code).toBe("INVALID_INPUT");
+    const e = await call(rest.evalToken, "POST", "/api/eval/token", { body: { diet: "veg", city: "Pune", budget: 99_999_999 } });
+    expect(e.status).toBe(200);
+    expect(e.body.profile.default_budget ?? e.body.profile.budget).toBe(100_000);
+    expect(JSON.stringify(e.body.warnings)).toMatch(/clamped/);
+  });
+  it("login is rate limited per IP + email: the 11th attempt in an hour is 429, another email from the same IP is not affected", async () => {
+    const email = mail();
+    const login = (e: string) => call(rest.login, "POST", "/api/auth/login", { body: { email: e, password: "wrongwrong" } });
+    for (let i = 0; i < 10; i++) expect((await login(email)).status).toBe(401);
+    const blocked = await login(email);
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.error.code).toBe("RATE_LIMITED");
+    expect((await login(mail())).status).toBe(401);
+  });
+});

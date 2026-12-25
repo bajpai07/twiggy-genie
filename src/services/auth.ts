@@ -5,7 +5,7 @@ import { normaliseAllergens } from "../policy/allergens";
 import { normaliseCity } from "../policy/cities";
 import { normaliseDiet } from "../policy/diet";
 import { ServiceError } from "../policy/errors";
-import { normaliseProfileInput } from "../policy/profile";
+import { MAX_BUDGET, normaliseProfileInput } from "../policy/profile";
 import type { Ctx, User } from "./context";
 import { generateToken, hashPassword, hashToken, verifyPassword } from "./tokens";
 
@@ -18,7 +18,7 @@ export const signupInput = z.object({
   address: z.string().max(300).optional(),
   address_lat: z.number().min(-90).max(90).optional(),
   address_lng: z.number().min(-180).max(180).optional(),
-  default_budget: z.number().int().positive().optional(),
+  default_budget: z.number().int().positive().max(MAX_BUDGET).optional(),
 });
 /** PATCH /api/me: every field optional, at least one required. null clears address and budget. Same strict rules as signup. */
 export const profilePatchInput = z.object({
@@ -28,7 +28,7 @@ export const profilePatchInput = z.object({
   address: z.string().max(300).nullable().optional(),
   address_lat: z.number().min(-90).max(90).nullable().optional(),
   address_lng: z.number().min(-180).max(180).nullable().optional(),
-  default_budget: z.number().int().positive().nullable().optional(),
+  default_budget: z.number().int().positive().max(MAX_BUDGET).nullable().optional(),
 }).strict().refine((v) => Object.keys(v).length > 0, { message: "send at least one field to change" });
 
 export const loginInput = z.object({ email: z.string().email().max(200), password: z.string().min(1).max(200) });
@@ -59,6 +59,12 @@ async function issueToken(ctx: Ctx, userId: string, label: string): Promise<stri
   return token;
 }
 
+const emailTaken = () => new ServiceError("EMAIL_TAKEN", "That email is already registered. Log in instead.", { field: "email" });
+const isUniqueViolation = (e: unknown): boolean => {
+  const x = e as { code?: string; cause?: { code?: string } } | null;
+  return x?.code === "23505" || x?.cause?.code === "23505";
+};
+
 /** Strict: the ONLY path allowed to reject odd input (REST maps INVALID_INPUT to 400). */
 export async function signup(ctx: Ctx, raw: z.infer<typeof signupInput>) {
   const diet = normaliseDiet(raw.diet);
@@ -74,8 +80,9 @@ export async function signup(ctx: Ctx, raw: z.infer<typeof signupInput>) {
   }
   const email = raw.email.toLowerCase();
   const existing = await ctx.db.select({ id: users.id }).from(users).where(eq(users.email, email));
-  if (existing.length) throw new ServiceError("INVALID_INPUT", "Email already registered", { field: "email" });
+  if (existing.length) throw emailTaken();
 
+  // Two signups with the same email at once both pass the check above; the unique index decides, and the loser is EMAIL_TAKEN too (not a 500).
   const [user] = await ctx.db
     .insert(users)
     .values({
@@ -90,7 +97,8 @@ export async function signup(ctx: Ctx, raw: z.infer<typeof signupInput>) {
       addressLng: raw.address_lng ?? null,
       defaultBudget: raw.default_budget ?? null,
     })
-    .returning();
+    .returning()
+    .catch((e: unknown) => { throw isUniqueViolation(e) ? emailTaken() : e; });
   if (!user) throw new Error("user insert failed");
   return { user, token: await issueToken(ctx, user.id, "signup") };
 }

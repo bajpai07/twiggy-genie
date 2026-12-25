@@ -7,6 +7,8 @@ import type { Ctx } from "./context";
 
 /** Generous on purpose: eval harnesses create one user per test case and burst hard. */
 export const EVAL_TOKEN_LIMIT_PER_HOUR = 300;
+/** Login attempts per client IP and email per hour (counts successes too: a person logs in a few times, a guesser hundreds). */
+export const LOGIN_LIMIT_PER_HOUR = 10;
 const WINDOW_MS = 60 * 60 * 1000;
 
 /** Strips an optional port / brackets and returns a canonical IP, or null when the text is not an IP address. */

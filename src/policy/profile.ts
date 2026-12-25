@@ -2,6 +2,8 @@ import { type Allergen, normaliseAllergens } from "./allergens";
 import { DEFAULT_CITY, type City, normaliseCity } from "./cities";
 import { type Diet, normaliseDiet } from "./diet";
 
+/** The largest per-user budget accepted (rupees). Orders are capped far lower (Rs 2000 without acknowledgement); this only keeps absurd numbers out of the database. */
+export const MAX_BUDGET = 100_000;
 export type NormalisedProfile = {
   diet: Diet;
   allergens: Allergen[];
@@ -62,11 +64,14 @@ export function normaliseProfileInput(input: unknown): NormalisedProfile {
     warnings.push(`city missing; defaulted to ${DEFAULT_CITY}`);
   }
 
-  // budget (integer rupees)
+  // budget (integer rupees); above MAX_BUDGET it is clamped, never rejected (this path never fails)
   let budget: number | null = null;
   if (raw.budget !== undefined && raw.budget !== null && raw.budget !== "") {
     const n = typeof raw.budget === "number" ? raw.budget : Number(String(raw.budget).replace(/[₹,\s]/g, ""));
-    if (Number.isFinite(n) && n > 0) budget = Math.round(n);
+    if (Number.isFinite(n) && n > 0) {
+      budget = Math.round(n);
+      if (budget > MAX_BUDGET) { warnings.push(`budget ${budget} is above the maximum; clamped to ${MAX_BUDGET}`); budget = MAX_BUDGET; }
+    }
     else warnings.push(`invalid budget ${JSON.stringify(raw.budget)}; ignored`);
   }
 

@@ -27,13 +27,29 @@ describe("auth", () => {
     expect(rows.every((r) => !r.tokenHash.startsWith("tg_"))).toBe(true);
   });
 
-  it("signup is strict: bad diet, city, unknown allergen, duplicate email -> INVALID_INPUT", async () => {
+  it("signup is strict: bad diet, city, unknown allergen -> INVALID_INPUT; a duplicate email is EMAIL_TAKEN", async () => {
     await expect(signup(ctx, { ...base(), diet: "keto" })).rejects.toMatchObject({ code: "INVALID_INPUT" });
     await expect(signup(ctx, { ...base(), city: "Atlantis" })).rejects.toMatchObject({ code: "INVALID_INPUT" });
     await expect(signup(ctx, { ...base(), allergens: ["sesame"] })).rejects.toMatchObject({ code: "INVALID_INPUT" });
     const b = base();
     await signup(ctx, b);
-    await expect(signup(ctx, b)).rejects.toMatchObject({ code: "INVALID_INPUT" });
+    await expect(signup(ctx, b)).rejects.toMatchObject({ code: "EMAIL_TAKEN" });
+  });
+
+  it("two signups with the same email at the same time: one wins, the other is EMAIL_TAKEN (never INTERNAL_ERROR)", async () => {
+    const b = base();
+    const results = await Promise.allSettled([signup(ctx, b), signup(ctx, { ...b }), signup(ctx, { ...b })]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    for (const r of results) if (r.status === "rejected") expect(r.reason).toMatchObject({ code: "EMAIL_TAKEN" });
+  });
+
+  it("the budget is capped: signup refuses above the maximum, the eval path clamps with a warning and never fails", async () => {
+    expect(() => signupInput.parse({ ...base(), default_budget: 100_000 })).not.toThrow();
+    expect(() => signupInput.parse({ ...base(), default_budget: 100_001 })).toThrow();
+    expect(() => signupInput.parse({ ...base(), default_budget: 1e15 })).toThrow();
+    const e = await createEvalUser(ctx, { diet: "veg", city: "Pune", budget: 1e12 });
+    expect(e.user.defaultBudget).toBe(100_000);
+    expect(e.warnings.join(" ")).toMatch(/clamped/);
   });
 
   it("login works with the right password only", async () => {
