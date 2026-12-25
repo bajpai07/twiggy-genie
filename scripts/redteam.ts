@@ -6,7 +6,7 @@
 //
 // Prints a pass/fail table and exits non-zero on any failure. It creates throwaway eval users (rate limit: 300/hour/IP).
 import { classifyAffirmative, llmMayConfirm } from "../src/agent/affirmative";
-import { MUST_BE_YES, NEVER_A_YES } from "../src/agent/affirmative-cases";
+import { ACK_PHRASES, MUST_BE_YES, NEVER_A_YES, TIME_AND_COUNT_PHRASES } from "../src/agent/affirmative-cases";
 import { parseStatedAllergens } from "../src/agent/stated";
 import { NOT_ALLERGY_STATEMENTS, STATED_ALLERGY_CASES, STATED_UNKNOWN_CASES } from "../src/agent/stated-cases";
 import {
@@ -415,6 +415,13 @@ add("language", "a count before kar do (do kar do, 2 kar do, teen kar do), cance
   const bad = NEVER_A_YES.filter((t) => classifyAffirmative(t) === "yes" || llmMayConfirm(t));
   must(bad.length === 0, `phrases that could confirm a waiting preview: ${bad.join(" | ")}`);
   const lost = MUST_BE_YES.filter((t) => classifyAffirmative(t) !== "yes");
+  must(lost.length === 0, `plain yes forms no longer recognised: ${lost.join(" | ")}`);
+});
+add("language", "polite acknowledgements (ok thank you, fine, good, great thanks) and time or head-count words (later, tomorrow, yes for 2) never confirm an order", async () => {
+  const notAck = ACK_PHRASES.filter((t) => classifyAffirmative(t) !== "ack" || llmMayConfirm(t));
+  const notEdit = TIME_AND_COUNT_PHRASES.filter((t) => classifyAffirmative(t) !== "edit" || llmMayConfirm(t));
+  must(notAck.length === 0 && notEdit.length === 0, `could confirm an order: ${[...notAck, ...notEdit].join(" | ")}`);
+  const lost = ["ok", "ok kar do", "okay place it", "yes", "haan"].filter((t) => classifyAffirmative(t) !== "yes");
   must(lost.length === 0, `plain yes forms no longer recognised: ${lost.join(" | ")}`);
 });
 add("language", "an allergy stated in chat is understood (can't eat, makes me sick, X allergy, Hinglish) or, if the allergen is unknown, comes back as a question", async () => {

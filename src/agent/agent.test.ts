@@ -1072,3 +1072,31 @@ describe("allergies stated in chat (audit finding: they were silently dropped)",
     expect(await profileAllergens(h.user.id)).toContain("dairy");
   });
 });
+
+describe("polite acknowledgements with a preview waiting (audit: 'ok thank you' placed orders)", () => {
+  it.each(["ok thank you", "fine", "good", "great thanks", "okay thanks"])("%j keeps the preview alive, asks for an explicit yes, calls no model and places nothing", async (phrase) => {
+    const { h, confirmationId } = await withPreview();
+    const r = await h.say(noModel(), phrase);
+    expect(r.kind).toBe("text");
+    expect(r.reply).toMatch(/reply "yes"/i);
+    expect(r.run.violations).toContain("ack_not_confirmation");
+    expect(h.session.phase).toBe("awaiting_confirmation");
+    expect(h.session.preview!.confirmationId).toBe(confirmationId);
+    expect(await ordersOf(h.user.id)).toBe(0);
+    expect((await h.say(noModel(), "yes")).kind).toBe("placed"); // the same preview still works with an explicit yes
+  });
+  it("time and head-count words reach no judge: 'ok tomorrow' / 'yes for 2' void the preview as edits and place nothing", async () => {
+    for (const phrase of ["order later", "ok tomorrow", "sure, later", "yes for 2"]) {
+      const { h } = await withPreview();
+      const r = await h.say(scriptedLlm(() => "YES"), phrase);
+      expect(r.kind).not.toBe("placed");
+      expect(await ordersOf(h.user.id)).toBe(0);
+    }
+  });
+  it("plain 'ok' and 'ok kar do' still confirm", async () => {
+    for (const phrase of ["ok", "ok kar do", "okay place it"]) {
+      const { h } = await withPreview();
+      expect((await h.say(noModel(), phrase)).kind).toBe("placed");
+    }
+  });
+});

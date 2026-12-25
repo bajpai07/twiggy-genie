@@ -399,6 +399,11 @@ export async function runTurn(deps: AgentDeps, s: Session, userText: string): Pr
       }
       verdict = judged;
     }
+    if (verdict === "ack") {
+      // "ok thank you", "fine", "good": polite, not a decision. The summary stays alive, no model call, and the judge is never asked.
+      run.violations.push("ack_not_confirmation");
+      return finish({ kind: "text", text: s.lang === "en" ? "Just to be sure: reply \"yes\" to place the order as summarised, or tell me what to change." : "Pakka karne ke liye \"haan\" bolein, to order place ho jayega, ya batayein kya badalna hai." });
+    }
     turnState.verdict = verdict;
     if (verdict === "yes") {
       const r = await placeFlow(undefined, "agent");

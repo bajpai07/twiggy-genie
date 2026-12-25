@@ -4,8 +4,8 @@ import { classifyAffirmative, llmMayConfirm } from "./affirmative";
 describe("classifyAffirmative", () => {
   it.each([
     "yes", "Yes!", "yeah", "yep", "ok", "okay", "OK.", "sure", "confirm", "confirmed", "place it", "place the order", "go ahead", "do it", "yes please",
-    "yes, place it", "ok place it", "haan", "haan kar do", "kar do", "theek hai", "thik hai", "haan theek hai", "bilkul", "yes confirm", "sounds good",
-    "okay go ahead", "👍", "✅", "हाँ", "ठीक है", "हां कर दो", "yes order it", "done", "haanji",
+    "yes, place it", "ok place it", "haan", "haan kar do", "kar do", "theek hai", "thik hai", "haan theek hai", "bilkul", "yes confirm",
+    "okay go ahead", "👍", "✅", "हाँ", "ठीक है", "हां कर दो", "yes order it", "haanji", "yes thanks", "yes thank you",
   ])("%j is a yes", (m) => expect(classifyAffirmative(m)).toBe("yes"));
 
   it.each([
@@ -23,7 +23,8 @@ describe("classifyAffirmative", () => {
   });
 
   it("long or odd messages are 'unclear' (never a silent yes)", () => {
-    expect(classifyAffirmative("I guess that should work for tonight then")).toBe("unclear");
+    expect(classifyAffirmative("I guess that should work then")).toBe("unclear");
+    expect(classifyAffirmative("I guess that should work for tonight then")).toBe("edit"); // a time word is a scheduling edit, never a yes
     expect(classifyAffirmative("")).toBe("unclear");
     expect(classifyAffirmative("banana")).toBe("unclear");
   });
@@ -44,8 +45,8 @@ describe("classifyAffirmative", () => {
 
 describe("plain and Hinglish affirmatives are accepted by the deterministic rules (no LLM needed)", () => {
   const yes = ["haan", "haa", "han", "hanji", "haan ji", "haan kar do", "haan karo", "ji haan", "kar do", "kardo", "kar do please", "kar dijiye", "chalo kar do", "kar do bhai", "ok kar do", "order kar do",
-    "theek hai", "thik hai", "bilkul", "ok", "okay", "okk", "yes", "yes please", "yes pls", "yeah", "yep", "yup", "sure", "ok sure", "done", "confirm", "go ahead", "go for it", "place it", "place the order",
-    "order it", "sounds good", "perfect", "alright", "हाँ", "हां कर दो", "ठीक है", "Yes!", "  YES  ", "OK 👍", "✅"];
+    "theek hai", "thik hai", "bilkul", "ok", "okay", "okk", "yes", "yes please", "yes pls", "yeah", "yep", "yup", "sure", "ok sure", "confirm", "go ahead", "go for it", "place it", "place the order",
+    "order it", "हाँ", "हां कर दो", "ठीक है", "Yes!", "  YES  ", "OK 👍", "✅"];
   it.each(yes)("%s -> yes", (t) => expect(classifyAffirmative(t)).toBe("yes"));
 
   const notYes: [string, string][] = [
@@ -76,4 +77,19 @@ describe("fuzz: phrases with yes-tokens, 'kar do', 'karo' or 'do' that must neve
     expect(llmMayConfirm(t)).toBe(false);
   });
   it.each(MUST_BE_YES)("%j is a yes", (t) => expect(classifyAffirmative(t)).toBe("yes"));
+});
+
+describe("polite acknowledgements are not a yes (audit: 'ok thank you' placed an order)", () => {
+  it.each(["ok thank you", "ok thanks", "okay thanks", "fine", "good", "great", "great thanks", "perfect", "alright", "sounds good", "looks good", "done", "thanks", "thank you", "all right", "right", "correct"])(
+    "%j is an ack: the summary stays, the judge is never asked", (x) => {
+      expect(classifyAffirmative(x)).toBe("ack");
+      expect(llmMayConfirm(x)).toBe(false);
+    });
+  it.each(["ok", "okay", "ok please", "ok sure", "sure", "ok kar do", "okay place it", "yes", "yes thanks", "haan", "place it"])("%j is still a yes", (x) => expect(classifyAffirmative(x)).toBe("yes"));
+});
+describe("time and count words are edits the judge cannot promote", () => {
+  it.each(["order later", "ok tomorrow", "sure, later", "yes for 2", "yes for two people", "ok 2", "baad me kar do", "kal kar do", "yes tonight", "haan kal", "yes for me", "ok kal subah"])("%j", (x) => {
+    expect(classifyAffirmative(x)).toBe("edit");
+    expect(llmMayConfirm(x)).toBe(false);
+  });
 });
