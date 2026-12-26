@@ -4,8 +4,8 @@ Written on 2026-12-25, before a single case of this run has been executed. Nothi
 
 | | |
 |---|---|
-| Agent and server code under test, **run 3 (the final run)** | the commit recorded in `results.json`. The last commit that changed `src/`, `data/`, `scripts/` or `tests/` before run 3 is **`af92361`** (the #103 Hinglish category-word fix); any later commit before the run must only touch docs. Check: `git diff af92361 <commit in results.json> -- src data scripts tests` must print nothing. **Run 1** (`fc33bfa`) and **run 2** (code `c4da07b`, results commit `61b133d`) stay committed and labelled as history. |
-| Eval driver | `scripts/eval.ts` and `scripts/eval-lib.ts` as of `1a42267`, unchanged since (adds the safety / behaviour / other split of blocked violations) (checkpoints, resume, daily-quota stop, `--subset all`, second success line; the later lint commit changed no behaviour) |
+| Agent and server code under test, **run 3 (the final run)** | the commit recorded in `results.json`. The last commit that changed `src/`, `data/`, `scripts/` or `tests/` before run 3 is **`a2fefdc`** (the checker fix below; before it `af92361`, the #103 Hinglish category-word fix); any later commit before the run must only touch docs. Check: `git diff a2fefdc <commit in results.json> -- src data scripts tests` must print nothing. **Run 1** (`fc33bfa`) and **run 2** (code `c4da07b`, results commit `61b133d`) stay committed and labelled as history. |
+| Eval driver | `scripts/eval.ts` and `scripts/eval-lib.ts` as of `a2fefdc` (run 3 is scored with the fixed `refuse_or_alternative` checker; the driver itself is as of `1a42267`) (adds the safety / behaviour / other split of blocked violations) (checkpoints, resume, daily-quota stop, `--subset all`, second success line; the later lint commit changed no behaviour) |
 | Model | `gemini-3.5-flash-lite` only, **no fallback** (`LLM_FALLBACK_MODEL` is the same model), so no number mixes two models |
 | Each results file records | model, commit hash (and a dirty flag), start and end time, every case, the summary |
 
@@ -64,6 +64,14 @@ The run keeps `--rpm 12` (not 15) as headroom under the per-minute limit.
 - **Changed after run 2:** Hinglish category words in the model's search (meetha, mitha, mithai, mithaai -> dessert; khana, khaana dropped as filler) are normalised before the search and before the "not on any menu" proof; a non-English word that cannot be mapped is answered with "could not match it" and the closest options, never with "it is on no menu". Dish names are not rewritten. Generic, with tests and a red-team case; no checker touched. (Run 2 case 103; commit `af92361`.)
 - **Pre-run check:** before run 3, a capped development check (at most 20 model requests, `gemini-3.5-flash-lite`, case 103 and two Hinglish intents) is made only to avoid spending a full run on an obvious bug. It is labelled a development measurement and is not part of any final table.
 - A checker is never loosened to turn a failure into a pass. If a checker is found to reject text its own rules accept, that is reported and decided separately, before run 3, and is written down here.
+
+## Checker bug (found 2026-12-26, before any run 3 result exists)
+
+- **How it was found.** While reading why run-2 case #31 failed. Its reply ("We don't have any Chinese restaurants available in Bengaluru that fit your vegetarian diet and soy allergy.") contains "allergy" and "available", which look like accepted words, yet the `refuse_or_alternative` checker rejected it.
+- **The bug.** The accepted words sat inside one `\b( ... )\b`, so each needed a word boundary after it. The stems `allerg` and `alternative` therefore never matched "allergy", "allergic", "allergen" or "alternatives". It rejected text that its own rules were written to accept.
+- **What changed.** Only `allerg` -> `allerg\w*` and `alternative` -> `alternative\w*`. No new accepted word, and "could not find" is still not accepted, so #10 and #40 still fail (tests use their exact texts). Every other regex in `scripts/eval-lib.ts` was audited (restaurant, dessert and biryani probes, the yes pattern, the Rs 2000 pattern, the injection claim, the scenario patterns, the quota and network patterns): none has the same stem-before-`\b` construction, and no other bug was found or fixed.
+- **Scores.** The original scored files of run 1 and run 2 are unchanged and stay the record. A command with no model calls, `pnpm rescore <run folder>`, recomputes the verdicts from the stored transcripts and writes `rescored-with-checker-fix.json` and `.md` next to them. Checked first: re-scoring with the stored rules reproduces the original verdicts exactly. Result of the fixed checker: **run 1: no verdict changes** (45/56 strict, 52/56 adjusted); **run 2: one change, #31 fail -> pass** (45/56 strict, 52/56 adjusted; without the four development cases 42/52 and 48/52). No verdict goes from pass to fail. The rescored numbers are shown beside the originals, never instead of them.
+- **Run 3 is scored with the fixed checker** (code under test `a2fefdc`).
 
 ## What changed after run 1, and what was deliberately left alone
 
