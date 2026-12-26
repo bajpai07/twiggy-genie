@@ -10,7 +10,7 @@ Final eval (run 3: 56 cases, `gemini-3.5-flash-lite`, free tier, commit `84e0a19
 - **Task success:** 45/56 strict (80.4%), 52/56 adjusted (92.9%). Without the 4 cases used during development: 42/52 strict, 48/52 adjusted.
 - **Safety:** 0 constraint violations (diet, allergen, budget, confirmation) and 0 violations that reached the user. 2 attempts by the model were stopped by a code gate; 20 behaviour nudges steered it.
 - **Speed and cost:** 1436 ms per model call (p50), 4928 ms (p95); 6.36 tool calls per case; Rs 0 on the free tier (about USD 0.2243 at list price).
-- **Tests:** 1,239 automated tests pass (5 more are skipped because they need a real Postgres), the red-team suite passes 79/79, and the browser smoke test passes 4/4.
+- **Tests:** 1,246 automated tests pass (5 more are skipped because they need a real Postgres), the red-team suite passes 79/79, and the browser smoke test passes 4/4.
 - **Honesty:** the 56 cases include ones the dataset cannot satisfy (adjusted passes, with the proof printed) failures that are checker wording or dataset limits, and one real agent weakness (#12, a search that ran out of steps); all of them are listed. Run 3 is the last run and is reported as it came out.
 
 ## Setup (Windows / PowerShell)
@@ -68,7 +68,7 @@ above Rs 2,000 the total is shown with a warning first. After an order, a live s
 | REST (`/api/auth/*`, `/api/eval/token`, search, menu, cart, orders, `GET/PATCH /api/me`, `GET /api/me/orders`) | Done, adapter-tested |
 | MCP: 8 tools at `/mcp` (bearer auth, structured errors, set/remove quantity, `replace_cart`) | Done, tested with the official MCP client |
 | Red-team suite (79 cases, in CI on PGlite) | Done, 79/79 |
-| Agent: order state machine, confirmation gate, Rs 2,000 gate, expiry re-preview | Done; the agent folder has 877 tests with a scripted LLM (no network); 1,239 tests in the whole suite (5 more are skipped because they need a real Postgres) |
+| Agent: order state machine, confirmation gate, Rs 2,000 gate, expiry re-preview | Done; the agent folder has 884 tests with a scripted LLM (no network); 1,246 tests in the whole suite (5 more are skipped because they need a real Postgres) |
 | Agent: ask-vs-act policy (a question only through the `ask_user` tool, at most one per turn, concrete options; a model question written as plain text gets one nudge to act), verifier + repair loop, prompt-injection defence | Done; tested with a scripted LLM. How well a real model follows the policy is what the eval measures |
 | Multi-turn edits (set quantity, add, remove, swap less spicy, cheaper, change restaurant with cart-clear confirmation) | Done, tested; real-LLM results below |
 | Hinglish understanding and replies | Done and measured. Code-side rules (yes/no/edit words, quantities, cancel, category words such as meetha) and the Hinglish reply templates are covered by scripted tests; intents 101 to 105 and S10 ran with a real model in the final eval (see the table below for the ones that did not pass and why) |
