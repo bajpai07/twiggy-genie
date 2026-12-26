@@ -3,6 +3,12 @@
 Conversational food-ordering assistant for India AI Open, Round 2. One Next.js app hosts the
 Genie UI, a REST API and a stateless Streamable HTTP MCP endpoint at `/mcp`.
 
+## Demo
+
+![Ordering one idli sambar in the chat](docs/demo-order-flow.gif)
+
+*A fresh demo user types "order one idli sambar": the agent builds a preview in code and stops for an explicit yes. No order is placed.*
+
 ## Results at a glance
 
 Final eval (run 3: 56 cases, `gemini-3.5-flash-lite`, free tier, commit `84e0a19`; details, every failure and the earlier runs are in [Evaluating the agent](#evaluating-the-agent)):
