@@ -275,6 +275,8 @@ Run 1 and run 2 were made on earlier code and are kept unchanged (`docs/eval-res
 
 ### Known limitations
 
+- **A daily quota on the AI model stops the chat for the day.** On a free tier, when the provider says its daily limit is used up, the chat answers right away that the daily limit of its AI model is reached, that nothing was changed, and to try again later. It does not retry (retrying cannot help until the quota resets). An unclear 429 is still retried.
+
 - **A search that wanders can run out of steps.** In run 3, case #12 (egg fried rice) made 8 search and menu calls and the agent stopped with "I am taking too long on this one"; nothing was ordered and nothing unsafe was shown. An idea for later: after a number of searches, build a best-match preview in code.
 
 - **Opening hours are not enforced.** The dataset has an `is_open` flag and an `open_hours` text per restaurant; only the flag decides whether you can order. Checking the wall clock would make results depend on the time a test or an eval happens to run (ADR-017).
