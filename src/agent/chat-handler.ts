@@ -12,6 +12,7 @@ import { listOrders } from "../services/orders";
 import { clientKey, hitRateLimit } from "../services/rate-limit";
 import { type AgentEvent, runTurn } from "./agent";
 import { createLlmFromEnv } from "./llm/config";
+import { isDailyQuota } from "./llm/retry";
 import { type LlmClient, LlmError, MissingLlmConfigError } from "./llm/types";
 import { connectMcp } from "./mcp-client";
 import { type Session, newSession, trimMessages } from "./session";
@@ -42,6 +43,7 @@ function parseSession(raw: unknown): Session {
 
 /** Provider failures never reach the user as raw text or a crash: the model is busy, or something broke; the cart and session are unchanged. */
 export function friendlyError(e: unknown): { type: "error"; code: string; message: string } {
+  if (isDailyQuota(e)) return { type: "error", code: "LLM_RATE_LIMITED", message: "The assistant has reached the daily limit of its AI model. Nothing was changed - please try again later." };
   if (e instanceof LlmError && e.status === 429) return { type: "error", code: "LLM_RATE_LIMITED", message: "The assistant is very busy right now (the AI model hit its rate limit). Nothing was changed - please try again in a minute." };
   if (e instanceof LlmError || e instanceof TypeError) return { type: "error", code: "LLM_UNAVAILABLE", message: "The assistant could not reach its AI model. Nothing was changed - please try again." };
   return { type: "error", code: "AGENT_ERROR", message: "Something went wrong on our side. Nothing was changed - please try again." };

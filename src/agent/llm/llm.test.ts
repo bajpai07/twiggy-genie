@@ -3,7 +3,7 @@ import { anthropicClient, toAnthropicMessages } from "./anthropic";
 import { createLlmFromEnv, resolveProvider } from "./config";
 import { openAiClient, toOpenAiMessages } from "./openai";
 import { estimateCostUsd } from "./pricing";
-import { retryHintMs, withRetryAndFallback } from "./retry";
+import { isDailyQuota, retryHintMs, withRetryAndFallback } from "./retry";
 import { type LlmClient, LlmError, MissingLlmConfigError } from "./types";
 import type { Wire } from "../wire";
 
@@ -149,6 +149,75 @@ describe("retry and fallback", () => {
   it("retries network failures (TypeError from fetch)", async () => {
     const p = failing("p", [new TypeError("fetch failed"), "ok"]);
     expect((await withRetryAndFallback(p, null, noSleep).complete(req)).text).toBe("p");
+  });
+});
+
+describe("a 429 that is a DAILY quota stop is not retried (no real API calls: synthetic error shapes)", () => {
+  const ok = (model: string): LlmClient => ({ model, complete: async () => ({ text: model, toolCalls: [], usage: { inputTokens: 1, outputTokens: 1 }, model, stopReason: "end_turn" }) });
+  const failing = (model: string, errs: unknown[]): LlmClient & { n: number } => {
+    const c = { model, n: 0, complete: async () => { const e = errs[Math.min(c.n++, errs.length - 1)]; if (e === "ok") return ok(model).complete({} as never); throw e; } };
+    return c as never;
+  };
+  /** what the provider's HTTP 429 body looks like, run through the real error builder (the message keeps only 300 characters of it) */
+  const httpFail = async (body: string): Promise<LlmError> => {
+    const c = openAiClient({ apiKey: "k", model: "m", baseUrl: "https://x.test/v1", fetch: (async () => new Response(body, { status: 429 })) as never });
+    return c.complete({ system: "s", messages: [{ role: "user", content: "hi" }], maxTokens: 10 }).then(() => { throw new Error("should have failed"); }, (e) => e as LlmError);
+  };
+  const pad = "x".repeat(400); // the quota id comes after the first 300 characters, as in a real Gemini error
+  const geminiDaily = JSON.stringify({ error: { code: 429, message: "You exceeded your current quota, please check your plan and billing details. " + pad, status: "RESOURCE_EXHAUSTED", details: [{ "@type": "type.googleapis.com/google.rpc.QuotaFailure", violations: [{ quotaMetric: "generativelanguage.googleapis.com/generate_content_free_tier_requests", quotaId: "GenerateRequestsPerDayPerProjectPerModel-FreeTier" }] }] } });
+  const geminiMinute = JSON.stringify({ error: { code: 429, message: "You exceeded your current quota. " + pad, status: "RESOURCE_EXHAUSTED", details: [{ violations: [{ quotaId: "GenerateRequestsPerMinutePerProjectPerModel-FreeTier" }] }] } });
+  const groqDaily = "LLM HTTP 429: Rate limit reached for model `openai/gpt-oss-120b` in organization `org_x` service tier `on_demand` on requests per day (RPD): Limit 1000, Used 1000, Requested 1. Please try again in 14m23.5s.";
+  const groqMinute = "LLM HTTP 429: Rate limit reached for model `openai/gpt-oss-120b` on tokens per minute (TPM): Limit 8000, Used 7900, Requested 500. Please try again in 3.2s.";
+
+  it("detects the daily stop from the Gemini quota id (even past the 300 characters kept in the message) and from the Groq message", async () => {
+    const g = await httpFail(geminiDaily);
+    expect(g.message.includes("PerDay")).toBe(false); // the id is NOT in the kept message, so the flag from the whole body is what finds it
+    expect(g.dailyQuota).toBe(true);
+    expect(isDailyQuota(g)).toBe(true);
+    expect(isDailyQuota(new LlmError(groqDaily, 429))).toBe(true);
+    expect(isDailyQuota(new LlmError("LLM HTTP 429: Rate limit reached on tokens per day (TPD): Limit 200000, Used 199999", 429))).toBe(true);
+  });
+  it("per-minute limits, unclear messages, other statuses and other errors are NOT daily stops", async () => {
+    expect(isDailyQuota(await httpFail(geminiMinute))).toBe(false);
+    expect(isDailyQuota(new LlmError(groqMinute, 429))).toBe(false);
+    expect(isDailyQuota(new LlmError("rate", 429))).toBe(false);
+    expect(isDailyQuota(new LlmError("LLM HTTP 429: Too many requests", 429))).toBe(false);
+    expect(isDailyQuota(new LlmError("per day (RPD) but also tokens per minute (TPM)", 429))).toBe(false); // unsure -> keep the normal behaviour
+    expect(isDailyQuota(new LlmError("requests per day", 500))).toBe(false);
+    expect(isDailyQuota(new Error("requests per day"))).toBe(false);
+  });
+  it.each([["gemini", async () => httpFail(geminiDaily)], ["groq", async () => new LlmError(groqDaily, 429)]])("%s daily 429: one attempt, no sleeping, the error comes straight out", async (_n, make) => {
+    const err = await make();
+    const p = failing("p", [err]);
+    const waits: number[] = [];
+    await expect(withRetryAndFallback(p, null, { sleep: async (ms) => { waits.push(ms); } }).complete(req)).rejects.toBe(err);
+    expect(p.n).toBe(1);
+    expect(waits).toEqual([]);
+  });
+  it("a per-minute 429 still retries exactly as before (hint honoured, then success)", async () => {
+    const p = failing("p", [await httpFail(geminiMinute), new LlmError(groqMinute, 429), "ok"]);
+    const waits: number[] = [];
+    const c = withRetryAndFallback(p, null, { sleep: async (ms) => { waits.push(ms); }, baseDelayMs: 500 });
+    expect((await c.complete(req)).text).toBe("p");
+    expect(p.n).toBe(3);
+    expect(waits.length).toBe(2);
+  });
+  it("with a fallback: the fallback is still tried first; when BOTH are at their daily limit it stops at once", async () => {
+    const dailyP = failing("p", [new LlmError(groqDaily, 429)]);
+    const w1: number[] = [];
+    expect((await withRetryAndFallback(dailyP, ok("f"), { sleep: async (ms) => { w1.push(ms); } }).complete(req)).text).toBe("f");
+    expect(w1).toEqual([]);
+    const p = failing("p", [new LlmError(groqDaily, 429)]);
+    const f = failing("f", [new LlmError(groqDaily, 429)]);
+    const w2: number[] = [];
+    await expect(withRetryAndFallback(p, f, { sleep: async (ms) => { w2.push(ms); } }).complete(req)).rejects.toBeInstanceOf(LlmError);
+    expect([p.n, f.n, w2]).toEqual([1, 1, []]);
+    // one daily, one per-minute: the per-minute model may free up, so the old behaviour (wait, go again) stays
+    const p2 = failing("p", [new LlmError(groqDaily, 429), "ok"]);
+    const f2 = failing("f", [new LlmError(groqMinute, 429, 1500)]);
+    const w3: number[] = [];
+    expect((await withRetryAndFallback(p2, f2, { sleep: async (ms) => { w3.push(ms); } }).complete(req)).text).toBe("p");
+    expect(w3).toEqual([1500]);
   });
 });
 

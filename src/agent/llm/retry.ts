@@ -17,6 +17,15 @@ export const retryable = (e: unknown) => {
   return e instanceof TypeError; // fetch network failure
 };
 
+/**
+ * A 429 that is clearly a DAILY quota stop: Gemini names the quota id ("...RequestsPerDay...PerDay..."), Groq says "requests per day (RPD)" / "tokens per day (TPD)".
+ * If the text also mentions a per-minute limit, or says nothing about days, we are not sure: the caller keeps the normal retry behaviour.
+ */
+const DAILY = /per[\s_-]*day|requestsperday|\((?:RPD|TPD)\)/i;
+const PER_MINUTE = /per[\s_-]*minute|\((?:RPM|TPM)\)/i;
+export const isDailyQuotaText = (text: string): boolean => DAILY.test(text) && !PER_MINUTE.test(text);
+export const isDailyQuota = (e: unknown): boolean => e instanceof LlmError && e.status === 429 && (e.dailyQuota === true || isDailyQuotaText(e.message));
+
 /** Providers say "try again in 712.5ms" / "in 1m3.2s" in the body of a 429 when they send no Retry-After header. */
 export function retryHintMs(message: string): number | undefined {
   const m = /try again in\s+(?:(\d+)m)?\s*(?:(\d+(?:\.\d+)?)(ms|s))?/i.exec(message);
@@ -54,6 +63,7 @@ export function withRetryAndFallback(primary: LlmClient, fallback: LlmClient | n
       let last: unknown;
       for (let attempt = 0; ; attempt++) {
         const waits: number[] = [];
+        const failures: unknown[] = [];
         for (const [i, client] of [primary, fallback].entries()) {
           if (!client) continue;
           if (req.signal?.aborted) throw new TurnAbortedError(); // no new attempt once the turn is over
@@ -61,12 +71,15 @@ export function withRetryAndFallback(primary: LlmClient, fallback: LlmClient | n
             return await once(client, req, opts, attempt, last);
           } catch (e) {
             last = e;
+            failures.push(e);
             if (!retryable(e) || (e as { streamed?: boolean }).streamed) throw e;
             const hinted = e instanceof LlmError ? (e.retryAfterMs ?? retryHintMs(e.message)) : undefined;
             waits.push(hinted ?? (o.baseDelayMs ?? 1000) * 2 ** attempt);
             if (i === 0 && fallback) o.onRetry?.({ model: fallback.model, attempt: attempt + 1, status: e instanceof LlmError ? e.status : undefined, waitMs: 0, reason: "fallback" });
           }
         }
+        // every model we tried says its DAILY quota is gone: sleeping and retrying cannot help, tell the caller now
+        if (failures.length > 0 && failures.every(isDailyQuota)) throw last;
         // a model that keeps writing broken tool JSON will not stop for sleeping: three tries, then the agent tells it so
         if (attempt >= maxRetries || (isMalformedToolJson(last) && attempt >= 2)) throw last;
         // both models failed this round: wait for the one that frees up first

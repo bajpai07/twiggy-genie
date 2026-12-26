@@ -95,6 +95,21 @@ describe("POST /api/chat", () => {
     expect(err).toMatchObject({ status: 408 });
   });
 
+  it("a DAILY quota 429 is answered at once with the daily-limit message (same code), nothing changed, no waiting; per-minute 429 keeps the busy wording", async () => {
+    const { token } = await createEvalUser(t.ctx, {});
+    const daily = { model: "p", complete: async () => { throw new LlmError("LLM HTTP 429: Rate limit reached on requests per day (RPD): Limit 1000, Used 1000. Please try again in 14m.", 429); } };
+    const waits: number[] = [];
+    const ev = await events(await chat(post(token, { message: "order a paneer biryani" }), t.ctx, { llm: withRetryAndFallback(daily, null, { sleep: async (ms) => { waits.push(ms); } }) }));
+    const last = ev.at(-1);
+    expect(last).toMatchObject({ type: "error", code: "LLM_RATE_LIMITED" });
+    expect(last.message).toMatch(/daily limit/);
+    expect(last.message).toMatch(/Nothing was changed/);
+    expect(last.message).toMatch(/try again later/);
+    expect(waits).toEqual([]);
+    const minute = { model: "p", complete: async () => { throw new LlmError("LLM HTTP 429: on tokens per minute (TPM): Limit 8000", 429); } };
+    const ev2 = await events(await chat(post(token, { message: "order a paneer biryani" }), t.ctx, { llm: withRetryAndFallback(minute, null, { maxRetries: 1, sleep: async () => undefined }) }));
+    expect(ev2.at(-1).message).toMatch(/very busy/);
+  });
   it("a rate-limited model gives a friendly error event, not a crash; the fallback model is used first", async () => {
     const { token } = await createEvalUser(t.ctx, {});
     const limited = { model: "p", complete: async () => { throw new LlmError("LLM HTTP 429: secret-ish provider text", 429); } };

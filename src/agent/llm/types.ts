@@ -21,6 +21,8 @@ export interface LlmClient {
 export class LlmError extends Error {
   /** The raw text a provider says the model generated when it rejected the tool call (Groq: failed_generation). */
   failedGeneration?: string;
+  /** A 429 that says the DAILY quota is used up (set from the whole response body). Retrying cannot help until the quota resets. */
+  dailyQuota?: boolean;
   constructor(message: string, readonly status?: number, readonly retryAfterMs?: number) {
     super(message);
     this.name = "LlmError";

@@ -1,6 +1,7 @@
 import { repairJsonObject } from "./repair";
 import { readSse } from "./sse";
 import { type ChatMessage, type CompleteOptions, type LlmClient, LlmError, type LlmRequest, type LlmResponse, type ToolCall } from "./types";
+import { isDailyQuotaText } from "./retry";
 import type { Wire } from "../wire";
 
 type Block = { type: string; [k: string]: unknown };
@@ -84,6 +85,7 @@ export async function httpError(res: Response): Promise<LlmError> {
   const ra = res.headers.get("retry-after");
   const seconds = ra && /^\d+(\.\d+)?$/.test(ra) ? Number(ra) : undefined;
   const err = new LlmError(`LLM HTTP ${res.status}: ${body}`, res.status, seconds !== undefined ? seconds * 1000 : undefined);
+  if (res.status === 429 && isDailyQuotaText(full)) err.dailyQuota = true; // the quota id can sit past the 300 characters kept in the message
   try { const fg = JSON.parse(full)?.error?.failed_generation; if (typeof fg === "string") err.failedGeneration = fg; } catch { /* not JSON */ }
   return err;
 }
