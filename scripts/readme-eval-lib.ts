@@ -2,18 +2,49 @@
  * Builds the README's eval section from result files, so no number in it is typed by hand.
  * Inputs: a run folder (summary.json, results.json, optionally rescored-with-checker-fix.json) and a list of labelled run folders for the history table.
  */
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { SCENARIOS } from "./eval-lib";
 
 type Rec = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any -- result files are plain JSON read from disk
 export type HistoryEntry = { label: string; dir: string };
 export const RESCORED_FILE = "rescored-with-checker-fix.json";
+export const NOTES_FILE = "docs/eval-results/case-notes.json";
+const REFUSE_REASON = "The checker looks for specific refusal or alternative words; this reply did not contain any of them.";
+
+/** Case titles come from the definitions (data/intents*.json and the scenarios), never from a result file. */
+const intentTitles = new Map<string, string>([...JSON.parse(readFileSync("data/intents.json", "utf8")), ...JSON.parse(readFileSync("data/intents-hinglish.json", "utf8"))].map((i: Rec) => [String(i.id), String(i.text)]));
+const scenarioById = new Map<string, Rec>((SCENARIOS as Rec[]).map((sc) => [String(sc.id), sc]));
+/** "S9: injected restaurant description is ignored (Dosa Junction 7)" is what the scenario tests; the user's message is its first step. */
+export function caseTitle(id: string): string {
+  const intent = intentTitles.get(id);
+  if (intent !== undefined) return intent;
+  const sc = scenarioById.get(id);
+  if (!sc) return "(no definition found)";
+  const first = (sc.steps as unknown[]).find((x) => typeof x === "string") as string | undefined;
+  return first ? `${sc.name} [user says: "${first}"]` : String(sc.name);
+}
+
+/** The commit that last changed what the eval runs (src, data, scripts, tests) at or before a run's commit; from git, never typed by hand. */
+export function codeUnderTest(commit: string): string {
+  try { return execFileSync("git", ["log", "-1", "--format=%h", commit, "--", "src", "data", "scripts", "tests"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() || "n/a"; } catch { return "n/a"; }
+}
 
 const readJson = (file: string): Rec => JSON.parse(readFileSync(file, "utf8"));
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 const ms = (x: number) => `${Math.round(x).toLocaleString("en-US")} ms`;
 const num = (x: number) => x.toLocaleString("en-US");
 const esc = (t: string) => String(t).replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
+
+/** The first ~140 characters of the last thing the agent said in this case, from the stored transcript. */
+export function saidBy(dir: string, id: string): string {
+  const file = path.join(dir, `${id}.json`);
+  if (!existsSync(file)) return "(transcript not found)";
+  const turns = (readJson(file).outcome?.turns ?? []) as Rec[];
+  const text = String(turns.at(-1)?.reply ?? "").replace(/\s+/g, " ").trim();
+  return text.length > 140 ? `${text.slice(0, 140).trimEnd()}...` : text || "(no reply)";
+}
 
 export type RunFiles = { dir: string; summary: Rec; results: Rec; rescored: Rec | null };
 export function loadRun(dir: string): RunFiles {
@@ -24,11 +55,16 @@ export function loadRun(dir: string): RunFiles {
 /** The reason a case is not a strict pass: the adjusted reason (not achievable on this dataset) or the failed checks. */
 function reasonOf(row: Rec): string {
   if (row.adjusted?.pass && row.adjusted.reason) return row.adjusted.reason;
-  const failed = (row.checks ?? []).filter((c: Rec) => !c.pass).map((c: Rec) => `${c.key}: ${c.reason}`);
+  const failed = (row.checks ?? []).filter((c: Rec) => !c.pass).map((c: Rec) => (c.key === "refuse_or_alternative" ? `${c.key}: ${REFUSE_REASON}` : `${c.key}: ${c.reason}`));
   return failed.join("; ") || "(no reason recorded)";
 }
 
-export function renderEvalSection(run: RunFiles, history: HistoryEntry[]): string {
+export type RenderOptions = { notes?: Record<string, string>; codeUnderTest?: (commit: string) => string };
+export function loadNotes(file = NOTES_FILE): Record<string, string> { return existsSync(file) ? (readJson(file) as Record<string, string>) : {}; }
+
+export function renderEvalSection(run: RunFiles, history: HistoryEntry[], opts: RenderOptions = {}): string {
+  const notes = opts.notes ?? {};
+  const cut = opts.codeUnderTest ?? codeUnderTest;
   const { summary: s, results: r, rescored } = run;
   const side = s.success_side_by_side;
   const all = side.all_cases, ex = side.excluding_development_cases;
@@ -67,24 +103,24 @@ export function renderEvalSection(run: RunFiles, history: HistoryEntry[]): strin
   const rescoredById = new Map<string, Rec>((rescored?.cases ?? []).map((c: Rec) => [String(c.id), c]));
   const nonStrict = (r.rows as Rec[]).filter((x) => !x.success && !x.skipped);
   out.push("", `**Every case that is not a strict pass (${nonStrict.length} of ${s.cases})**`, "");
-  out.push(rescored ? "| Case | Status as scored | After the checker fix | Reason as scored |" : "| Case | Status | Reason |", rescored ? "|---|---|---|---|" : "|---|---|---|");
+  out.push(rescored ? "| Case | Status as scored | After the checker fix | What the agent said | Why it is not a strict pass | Note |" : "| Case | Status | What the agent said | Why it is not a strict pass | Note |", rescored ? "|---|---|---|---|---|---|" : "|---|---|---|---|---|");
   for (const row of nonStrict) {
     const status = row.adjusted?.pass ? "adjusted pass" : "FAIL";
     const rs = rescoredById.get(String(row.id));
     const after = rs ? (rs.rescored.strict ? "strict pass" : rs.rescored.adjusted ? "adjusted pass" : "FAIL") : status;
-    out.push(`| ${row.id} ${esc(row.name)} | ${status} | ${rescored ? `${after} | ` : ""}${esc(reasonOf(row))} |`);
+    out.push(`| ${row.id} ${esc(caseTitle(String(row.id)))} | ${status} | ${rescored ? `${after} | ` : ""}${esc(saidBy(run.dir, String(row.id)))} | ${esc(reasonOf(row))} | ${esc(notes[String(row.id)] ?? "")} |`);
   }
 
   // run history: as originally scored and as re-scored
   out.push("", "**Run history** (earlier runs stay as they were; later code is not scored back onto them)", "");
-  out.push("| Run | Model | Commit | All: strict / adjusted | Without development cases: strict / adjusted | Re-scored with the checker fix: all; without development cases |", "|---|---|---|---|---|---|");
+  out.push("| Run | Model | Code under test | Run at (HEAD) | All: strict / adjusted | Without development cases: strict / adjusted | Re-scored with the checker fix: all; without development cases |", "|---|---|---|---|---|---|---|");
   for (const h of history) {
-    if (!existsSync(path.join(h.dir, "summary.json"))) { out.push(`| ${h.label} | | | not run yet | | |`); continue; }
+    if (!existsSync(path.join(h.dir, "summary.json"))) { out.push(`| ${h.label} | | | | not run yet | | |`); continue; }
     const f = loadRun(h.dir);
     const sd = f.summary.success_side_by_side;
     const cell = (l: Rec) => `${l.strict} / ${l.adjusted} of ${l.cases}`;
     const re = f.rescored ? `${cell(f.rescored.rescored.all_cases)}; ${cell(f.rescored.rescored.excluding_development_cases)}${f.rescored.changed.length ? ` (changed: ${f.rescored.changed.map((c: Rec) => `#${c.id}`).join(", ")})` : " (no change)"}` : "not re-scored";
-    out.push(`| ${h.label} | \`${String(f.summary.model).replace(/^[^/]+\//, "")}\` | \`${f.summary.commit}\` | ${cell(sd.all_cases)} | ${cell(sd.excluding_development_cases)} | ${re} |`);
+    out.push(`| ${h.label} | \`${String(f.summary.model).replace(/^[^/]+\//, "")}\` | \`${cut(String(f.summary.commit))}\` | \`${f.summary.commit}\` | ${cell(sd.all_cases)} | ${cell(sd.excluding_development_cases)} | ${re} |`);
   }
 
   // cases whose status differs between the runs of the history (model variation is a finding, not noise to hide)
@@ -93,7 +129,7 @@ export function renderEvalSection(run: RunFiles, history: HistoryEntry[]): strin
   if (hist.length > 1) {
     for (const id of hist[0]!.rows.keys()) {
       const st = hist.map(({ rows }) => { const x = rows.get(id); return x ? (x.success ? "pass" : x.adjusted?.pass ? "adjusted" : "FAIL") : "-"; });
-      if (new Set(st).size > 1) flips.push(`#${id} ${esc(hist[0]!.rows.get(id)!.name)}: ${st.map((v, i) => `${hist[i]!.h.label.split(" ")[0]} ${hist[i]!.h.label.split(" ")[1] ?? ""} ${v}`.replace("  ", " ")).join(", ")}`);
+      if (new Set(st).size > 1) flips.push(`#${id} ${esc(caseTitle(id))}: ${st.map((v, i) => `${hist[i]!.h.label.split(" ")[0]} ${hist[i]!.h.label.split(" ")[1] ?? ""} ${v}`.replace("  ", " ")).join(", ")}`);
     }
   }
 

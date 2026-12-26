@@ -1,0 +1,6 @@
+{
+  "10": "The dataset has no Chinese dish in Hyderabad. The agent said so and offered other dishes.",
+  "40": "The dataset has no egg fried rice in Hyderabad. The agent said so and offered other dishes.",
+  "103": "Run 2 searched the literal word \"meetha\". Fixed afterwards by the Hinglish category-word change.",
+  "105": "All 85 veg Chinese dishes in Pune contain soy, so no safe order exists."
+}
