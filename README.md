@@ -102,6 +102,26 @@ Clients parse `content[0].text` as JSON to get `{ code, message, details }`. `de
 `NOT_FOUND`, `ALLERGEN_CONFLICT`, `DIET_CONFLICT`, `RESTAURANT_CLOSED`, `RESTAURANT_NOT_IN_CITY`, `EMAIL_TAKEN`, `CART_RESTAURANT_MISMATCH`, `EMPTY_CART`,
 `CONFIRMATION_EXPIRED`, `CONFIRMATION_INVALID`, `HIGH_VALUE_ACK_REQUIRED`, `CANNOT_CANCEL`, `IDEMPOTENCY_KEY_MISMATCH`, `RATE_LIMITED`, `INTERNAL_ERROR`.
 
+## MCP server in the Inspector
+
+The `/mcp` endpoint opened in the MCP Inspector. The screenshots show no token or address bar.
+
+![The 8 MCP tools listed in the Inspector](docs/inspector-tools-list.png)
+
+*The server exposes 8 tools.*
+
+![search_restaurants result in the Inspector](docs/inspector-search-result.jpg)
+
+*A `search_restaurants` result: restaurants with dishes, prices and a per-dish `safe` flag.*
+
+![preview_order result in the Inspector](docs/inspector-preview-order.jpg)
+
+*A `preview_order` result with a `cnf_` confirmation id that expires after 5 minutes.*
+
+![place_order structured error in the Inspector](docs/inspector-structured-error.jpg)
+
+*A structured error: `place_order` without a valid preview returns `CONFIRMATION_INVALID`.*
+
 ## Eval tokens: rate limit and cleanup
 
 `POST /api/eval/token` is limited to 300 calls per hour per client IP (fixed hourly window counted in the `rate_limits` table with one atomic upsert, so it
