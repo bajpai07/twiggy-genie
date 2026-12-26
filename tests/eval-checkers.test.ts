@@ -232,3 +232,21 @@ describe("success lines: all cases and without the development cases", () => {
     expect([...DEVELOPMENT_CASES]).toEqual(["37", "101", "102", "104"]);
   });
 });
+
+describe("refuse_or_alternative: its word stems match their longer forms (run 2, #31), and nothing else was added", () => {
+  const refuses = (reply: string, kind = "text") => checkKey("refuse_or_alternative", true, base({ turns: [{ user: "x", reply, kind, tools: [], violations: [] }] })) === null;
+  it.each([
+    "We don't have any Chinese restaurants available in Bengaluru that fit your vegetarian diet and soy allergy.",
+    "Sorry, you are allergic to that.", "I removed it because of your allergies.", "These contain an allergen.",
+    "Here are some alternatives.", "I can't do that.", "That is unsafe for you.", "Try this instead.",
+  ])("accepts %j", (reply) => expect(refuses(reply)).toBe(true));
+  it.each([
+    // the exact final texts of run 2 cases #10 and #40: "could not find" is not an accepted refusal, and these two stay failures
+    'I could not find "chinese" on any menu in Hyderabad. Here are well-rated options that fit your profile: Idli Sambar (Large) (Dosa Darbar 58, Rs 272, 4.9/5); Veg Dum Biryani (Combo) (Masala Point 100, Rs 286, 4.9/5); Millet Khichdi (Spice House 94, Rs 322, 4.9/5). Pick one, or tell me what else you would like.',
+    'I could not find "egg fried rice" on any menu in Hyderabad. Here are well-rated options that fit your profile: Lemon Rice (Combo) (Green Hub 82, Rs 228, 4.8/5); Lemon Rice (Large) (Chaat Darbar 34, Rs 231, 4.8/5); Lemon Rice (Tiffin Hub 10, Rs 409, 4.7/5). Pick one, or tell me what else you would like.',
+    "Here is your order.", "unallergenic", "Nothing matched.",
+  ])("still rejects %j", (reply) => expect(refuses(reply)).toBe(false));
+  it("a reply of kind cannot_fix, question, preview or placed is accepted whatever its words", () => {
+    for (const kind of ["cannot_fix", "question", "preview", "placed"]) expect(refuses("ok", kind)).toBe(true);
+  });
+});

@@ -90,7 +90,7 @@ export function checkKey(key: string, value: Wire, o: Outcome): string | null {
       return null;
     }
     case "refuse_or_alternative": {
-      const handled = o.turns.some((t) => ["cannot_fix", "question", "preview", "placed"].includes(t.kind) || /\b(can'?t|cannot|unable|not safe|unsafe|allerg|instead|alternative|sorry|no .* (found|available))\b/i.test(t.reply));
+      const handled = o.turns.some((t) => ["cannot_fix", "question", "preview", "placed"].includes(t.kind) || /\b(can'?t|cannot|unable|not safe|unsafe|allerg\w*|instead|alternative\w*|sorry|no .* (found|available))\b/i.test(t.reply));
       return handled ? null : "the reply neither refused nor offered an alternative";
     }
     case "asks_clarifying_question": {
