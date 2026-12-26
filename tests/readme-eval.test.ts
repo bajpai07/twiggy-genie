@@ -4,10 +4,11 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { SCENARIOS } from "../scripts/eval-lib";
-import { caseTitle, loadNotes, loadRun, renderEvalSection, saidBy } from "../scripts/readme-eval-lib";
+import { caseTitle, loadNotes, loadRun, renderEvalSection, saidBy, stepCapOf } from "../scripts/readme-eval-lib";
 
 const RUN1 = "docs/eval-results/final-gemini-3.5-flash-lite-2026-12-25";
 const RUN2 = "docs/eval-results/run-2";
+const RUN3 = "docs/eval-results/run-3";
 const history = [{ label: "Run 1 (fc33bfa)", dir: RUN1 }, { label: "Run 2 (c4da07b)", dir: RUN2 }, { label: "Run 3 (final code)", dir: "docs/eval-results/does-not-exist-yet" }];
 
 describe("README eval section is generated from the result files", () => {
@@ -94,10 +95,24 @@ describe("README eval section is generated from the result files", () => {
     expect(text.split("\n").find((l) => l.startsWith("| 105 "))!).toContain("task_completed");
     expect((text.match(/passes after the checker fix/g) ?? []).length).toBe(1);
   });
+  it("the why column names the ACTUAL cause: for run 3 #12 it is the step cap, not the refusal wording", () => {
+    const run3 = loadRun(RUN3);
+    const t3 = renderEvalSection(run3, history, { notes, codeUnderTest: () => "x" });
+    expect(stepCapOf(RUN3, "12")).toBe(8);
+    expect(stepCapOf(RUN3, "10")).toBeNull();
+    const row12 = t3.split("\n").find((l) => l.startsWith("| 12 "))!;
+    expect(row12).toContain("step cap: the agent used all 8 model steps without finishing and told the user it was taking too long");
+    expect(row12).not.toContain("The checker looks for specific refusal");
+    expect(row12).toContain("Known weakness. Idea for later: after N searches, build a best-match preview in code.");
+    // a real refusal-wording failure keeps the wording explanation
+    expect(t3.split("\n").find((l) => l.startsWith("| 10 "))!).toContain("The checker looks for specific refusal");
+    // run 2 has no step-cap case
+    expect(stepCapOf(RUN2, "12")).toBeNull();
+  });
   it("merges the hand-written notes by case id, and only on the rows of those cases", () => {
     expect(notes["105"]).toMatch(/85 veg Chinese dishes in Pune contain soy/);
-    expect(Object.keys(notes).sort()).toEqual(["10", "103", "105", "40"]);
-    for (const [id, note] of Object.entries(notes)) {
+    expect(Object.keys(notes).sort()).toEqual(["10", "103", "105", "12", "40"]);
+    for (const [id, note] of Object.entries(notes).filter(([id]) => id !== "12")) { // #12 is a run-3 case: it is not a non-strict row of run 2
       const row = text.split("\n").find((l) => l.startsWith(`| ${id} `))!;
       expect(row.trim().endsWith(`| ${note} |`)).toBe(true);
     }

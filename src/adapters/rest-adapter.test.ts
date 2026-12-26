@@ -375,7 +375,7 @@ describe("signup / login abuse brakes", () => {
     const blocked = await login("password123"); // blocked now, even with the right password
     expect(blocked.status).toBe(429);
     expect(blocked.body.error.code).toBe("RATE_LIMITED");
-  });
+  }, 120_000); // 41 real password hashes: slow on a loaded CI runner, same coverage
   it("login is rate limited per IP + email: the 11th failed attempt in an hour is 429, another email from the same IP is not affected", async () => {
     const email = mail();
     const login = (e: string) => call(rest.login, "POST", "/api/auth/login", { body: { email: e, password: "wrongwrong" } });

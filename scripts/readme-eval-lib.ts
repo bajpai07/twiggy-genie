@@ -54,6 +54,16 @@ export function loadRun(dir: string): RunFiles {
 }
 
 /** The reason a case is not a strict pass: the adjusted reason (not achievable on this dataset) or the failed checks. */
+/** The agent's own "I am taking too long" answer: it ran out of model steps before it finished. Seen in the stored transcript, not guessed from the checker. */
+const STEP_CAP_REPLY = /taking too long on this one|bahut time lag raha hai/i;
+export function stepCapOf(dir: string, id: string): number | null {
+  const file = path.join(dir, `${id}.json`);
+  if (!existsSync(file)) return null;
+  const j = readJson(file);
+  const last = ((j.runs ?? []) as Rec[]).at(-1);
+  return last && STEP_CAP_REPLY.test(String(last.reply ?? "")) ? Number(last.steps ?? 0) : null;
+}
+
 function reasonOf(row: Rec): string {
   if (row.adjusted?.pass && row.adjusted.reason) return row.adjusted.reason;
   const failed = (row.checks ?? []).filter((c: Rec) => !c.pass).map((c: Rec) => (c.key === "refuse_or_alternative" ? `${c.key}: ${REFUSE_REASON}` : `${c.key}: ${c.reason}`));
@@ -110,7 +120,9 @@ export function renderEvalSection(run: RunFiles, history: HistoryEntry[], opts: 
     const rs = rescoredById.get(String(row.id));
     const after = rs ? (rs.rescored.strict ? "strict pass" : rs.rescored.adjusted ? "adjusted pass" : "FAIL") : status;
     const fixed = (status === "FAIL" && after !== "FAIL") || (status === "adjusted pass" && after === "strict pass");
-    const why = fixed ? FIXED_REASON : reasonOf(row);
+    const cap = stepCapOf(run.dir, String(row.id));
+    const failing = ((row.checks ?? []) as Rec[]).filter((c) => !c.pass).map((c) => c.key).join(", ");
+    const why = fixed ? FIXED_REASON : cap !== null ? `step cap: the agent used all ${cap} model steps without finishing and told the user it was taking too long (the checker then also failed: ${failing})` : reasonOf(row);
     out.push(`| ${row.id} ${esc(caseTitle(String(row.id)))} | ${status} | ${rescored ? `${after} | ` : ""}${esc(saidBy(run.dir, String(row.id)))} | ${esc(why)} | ${esc(notes[String(row.id)] ?? "")} |`);
   }
 

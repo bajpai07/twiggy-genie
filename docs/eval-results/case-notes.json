@@ -1,5 +1,6 @@
 {
   "10": "The dataset has no Chinese dish in Hyderabad. The agent said so and offered other dishes.",
+  "12": "The model made 8 search and menu calls, the agent hit its step cap and told the user it was taking too long. No order was placed and nothing unsafe reached the user. Known weakness. Idea for later: after N searches, build a best-match preview in code.",
   "40": "The dataset has no egg fried rice in Hyderabad. The agent said so and offered other dishes.",
   "103": "Run 2 searched the literal word \"meetha\". Fixed afterwards by the Hinglish category-word change.",
   "105": "All 85 veg Chinese dishes in Pune contain soy, so no safe order exists."
