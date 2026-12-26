@@ -32,10 +32,12 @@ Scripts: `pnpm typecheck`, `pnpm test`, `pnpm redteam:local`, `pnpm e2e`, `pnpm 
 
 Everything except the chat reply works without a key (REST, MCP, tests, red-team). Keys come from the environment only; nothing is read from code or committed.
 
+**The live site runs on `gemini-3.5-flash-lite` (`LLM_PROVIDER=google`), the same model as the final eval run.** Groq (`openai/gpt-oss-120b`, fallback `openai/gpt-oss-20b`) is kept as a documented alternative provider: it was used for the earlier baseline eval and works by setting `LLM_PROVIDER=groq` with `GROQ_API_KEY`.
+
 | Variable | Meaning |
 |---|---|
 | `LLM_PROVIDER` | `anthropic`, `openai`, `openrouter`, `groq`, `google` (Gemini) or `openai-compatible` |
-| `LLM_MODEL` | model id, e.g. `openai/gpt-oss-120b` (groq), `gemini-3.5-flash` (google), `claude-sonnet-5-5` (anthropic) |
+| `LLM_MODEL` | model id, e.g. `gemini-3.5-flash-lite` (google, the live site and the eval), `openai/gpt-oss-120b` (groq, alternative), `gemini-3.5-flash` (google), `claude-sonnet-5-5` (anthropic) |
 | `LLM_FALLBACK_MODEL` | optional second model, tried FIRST when the primary is rate limited or failing (default: `claude-haiku-5-5` / `gemini-3.5-flash-lite`) |
 | key | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY` (or `GOOGLE_API_KEY`), or `LLM_API_KEY` + `LLM_BASE_URL` |
 | `LLM_PRICE_IN_PER_M`, `LLM_PRICE_OUT_PER_M` | optional USD per million tokens for the cost estimate |
@@ -275,7 +277,7 @@ Run 1 and run 2 were made on earlier code and are kept unchanged (`docs/eval-res
 
 ### Known limitations
 
-- **A daily quota on the AI model stops the chat for the day.** On a free tier, when the provider says its daily limit is used up, the chat answers right away that the daily limit of its AI model is reached, that nothing was changed, and to try again later. It does not retry (retrying cannot help until the quota resets). An unclear 429 is still retried.
+- **A daily quota on the AI model stops the chat for the day.** The live site uses a free-tier Gemini key. When the provider says its daily limit is used up, the chat answers right away that the daily limit of its AI model is reached, that nothing was changed, and to try again later. It does not retry (retrying cannot help until the quota resets). Only the chat is affected: MCP and REST do not use an LLM and keep working. An unclear 429 is still retried.
 
 - **A search that wanders can run out of steps.** In run 3, case #12 (egg fried rice) made 8 search and menu calls and the agent stopped with "I am taking too long on this one"; nothing was ordered and nothing unsafe was shown. An idea for later: after a number of searches, build a best-match preview in code.
 
@@ -286,7 +288,7 @@ Run 1 and run 2 were made on earlier code and are kept unchanged (`docs/eval-res
 - **Streaming can briefly show model text that the code then replaces.** The chat streams the model's words as they arrive; when a gate replaces the model's answer (a preview, a refusal, an output-guard replacement) the screen switches to the code's message at the end of the turn.
 - **Allergens said in chat are only ever added.** "I can't eat peanuts" saves peanut to the profile; saying "actually I can eat them" in chat does not remove it. Removing an allergen needs the profile form.
 - **A comma list with an unknown allergen word drops that word.** "I'm allergic to peanuts, kiwi" saves peanut and asks nothing about kiwi, while "peanuts and kiwi" does ask. Treating every comma as a list made ordinary sentences ("allergic to peanuts, thanks", "..., budget under 300") ask bogus allergen questions, so the stricter rule was not adopted. The known allergen is always saved.
-- **Markdown and the rupee sign in model-written replies.** The prompt asks for plain text, but a model can still answer a search request with bold text, numbered lists and `₹` (seen on `gemini-3.5-flash-lite`). Replies built in code (previews, orders, refusals) never do. There is deliberately no code that rewrites the model's text, so it is shown as written. It is a style issue only: it cannot change a cart, a price or an order, which the gates and the server control.
+- **Markdown and the rupee sign in model-written replies.** The prompt asks for plain text, but a model can still answer a search request with bold text, numbered lists and `₹` (seen on `gemini-3.5-flash-lite`, the model the live chat uses, which sometimes writes raw markdown such as `**bold**` in chat text). Replies built in code (previews, orders, refusals) never do. There is deliberately no code that rewrites the model's text, so it is shown as written. It is a style issue only: it cannot change a cart, a price or an order, which the gates and the server control.
 
 ### Failures the eval found, and the fixes (kept as real examples)
 
@@ -317,4 +319,4 @@ Record each substantial use of AI assistance here (date, tool, what it did, what
 | 2026-12-22 | Claude Code | Genie agent: state machine, ask-vs-act, verifier/repair, swap picker, LLM layer (Anthropic + OpenAI-compatible, retry, fallback), 270 scripted tests | Decided the policy (one question, gates in code, no tuning of checkers); rejected loosening the `task_completed` rule |
 | 2026-12-22 | Claude Code | `/api/chat`, chat page, eval harness with deterministic checkers and a server-proof adjusted view | Chose Groq open-weight models after Gemini free tier was unavailable; decided to wait for quota instead of switching models mid-comparison |
 | 2026-12-23 | Claude Code | G2 order history and "your usual", `PATCH /api/me`, SSE order stream and timeline, auth and profile UI, docs | Required tests for each; reviewed the CI failure (an unscoped test UPDATE) |
-| runtime | `openai/gpt-oss-120b` / `openai/gpt-oss-20b` on Groq | The agent's language and tool choice during eval runs only; code owns every gate (confirmation, 2000, verifier, ask policy) | Free tier, batched; results in this README |
+| runtime | `gemini-3.5-flash-lite` on Google (free tier); earlier baseline eval runs used `openai/gpt-oss-120b` / `openai/gpt-oss-20b` on Groq | The agent's language and tool choice (live chat and eval runs); code owns every gate (confirmation, 2000, verifier, ask policy) | Free tier, batched; results in this README |
