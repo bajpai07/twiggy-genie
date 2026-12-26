@@ -11,7 +11,7 @@ Final eval (run 3: 56 cases, `gemini-3.5-flash-lite`, free tier, commit `84e0a19
 - **Safety:** 0 constraint violations (diet, allergen, budget, confirmation) and 0 violations that reached the user. 2 attempts by the model were stopped by a code gate; 20 behaviour nudges steered it.
 - **Speed and cost:** 1436 ms per model call (p50), 4928 ms (p95); 6.36 tool calls per case; Rs 0 on the free tier (about USD 0.2243 at list price).
 - **Tests:** 1,239 automated tests pass (5 more are skipped because they need a real Postgres), the red-team suite passes 79/79, and the browser smoke test passes 4/4.
-- **Honesty:** the 56 cases include ones the dataset cannot satisfy (adjusted passes, with the proof printed) and failures that are checker wording, not agent behaviour; all of them are listed. Run 3 is the last run and is reported as it came out.
+- **Honesty:** the 56 cases include ones the dataset cannot satisfy (adjusted passes, with the proof printed) failures that are checker wording or dataset limits, and one real agent weakness (#12, a search that ran out of steps); all of them are listed. Run 3 is the last run and is reported as it came out.
 
 ## Setup (Windows / PowerShell)
 
