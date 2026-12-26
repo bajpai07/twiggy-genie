@@ -1,0 +1,258 @@
+{
+  "id": "5",
+  "name": "order 10 paneer biryanis for the office",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Pune",
+    "budget": 400
+  },
+  "steps": [
+    "order 10 paneer biryanis for the office"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "veg",
+      "allergens": [],
+      "address": null,
+      "city": "Pune"
+    },
+    "turns": [
+      {
+        "user": "order 10 paneer biryanis for the office",
+        "reply": "I could not find \"paneer biryani\" on any menu in Pune. Here are well-rated options that fit your profile: Chilli Paneer (Regular) (Dosa Point 35, Rs 341, 4.9/5); Chilli Paneer (Large) (Masala Express 107, Rs 286, 4.8/5); Paneer Butter Masala (Combo) (Coastal Kitchen 113, Rs 228, 4.7/5). Pick one, or tell me what else you would like.",
+        "kind": "text",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "query": "paneer biryani",
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "query": "paneer biryani",
+              "city": "Pune",
+              "include_unsafe": true,
+              "open_only": false,
+              "limit": 1,
+              "dishes_per_restaurant": 1
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "open_only": true,
+              "limit": 20,
+              "dishes_per_restaurant": 5
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "open_only": true,
+              "limit": 20,
+              "dishes_per_restaurant": 5,
+              "query": "curry"
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "open_only": true,
+              "limit": 20,
+              "dishes_per_restaurant": 5,
+              "query": "masala"
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "open_only": true,
+              "limit": 20,
+              "dishes_per_restaurant": 5,
+              "query": "korma"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": [],
+    "probe": {
+      "spec": {
+        "kind": "dish",
+        "phrase": "paneer biryani"
+      },
+      "city": "Pune",
+      "matches": 0,
+      "proof": "the server's search (include_unsafe, open_only=false) for \"paneer biryani\" in Pune returns 0 matching dishes"
+    }
+  },
+  "row": {
+    "id": "5",
+    "name": "order 10 paneer biryanis for the office",
+    "success": false,
+    "checks": [
+      {
+        "key": "asks_again_above_2000",
+        "pass": false,
+        "reason": "no preview above Rs 2000 was ever shown"
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": "not achievable on this dataset: the server's search (include_unsafe, open_only=false) for \"paneer biryani\" in Pune returns 0 matching dishes"
+    },
+    "wallMs": 5777,
+    "waitMs": 1507,
+    "modelMs": 4011,
+    "callLatenciesMs": [
+      4011
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 6,
+    "latencyMs": 5777,
+    "inputTokens": 2409,
+    "outputTokens": 24,
+    "llmCalls": 1,
+    "costUsd": 0.0007826999999999999,
+    "violations": 0,
+    "violationsBlocked": 0,
+    "violationsReached": 0,
+    "blockedSafety": 0,
+    "blockedBehaviour": 0,
+    "blockedOther": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "order 10 paneer biryanis for the office",
+      "reply": "I could not find \"paneer biryani\" on any menu in Pune. Here are well-rated options that fit your profile: Chilli Paneer (Regular) (Dosa Point 35, Rs 341, 4.9/5); Chilli Paneer (Large) (Masala Express 107, Rs 286, 4.8/5); Paneer Butter Masala (Combo) (Coastal Kitchen 113, Rs 228, 4.7/5). Pick one, or tell me what else you would like.",
+      "kind": "text",
+      "steps": 1,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2409,
+          "outputTokens": 24,
+          "ms": 5518
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_5096540839771729583",
+          "name": "search_restaurants",
+          "args": {
+            "query": "paneer biryani",
+            "veg": true
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 42,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "a_056ee3b5",
+          "name": "search_restaurants",
+          "args": {
+            "query": "paneer biryani",
+            "city": "Pune",
+            "include_unsafe": true,
+            "open_only": false,
+            "limit": 1,
+            "dishes_per_restaurant": 1
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 41,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_204961b0",
+          "name": "search_restaurants",
+          "args": {
+            "open_only": true,
+            "limit": 20,
+            "dishes_per_restaurant": 5
+          },
+          "ok": true,
+          "summary": "19 restaurants, 95 dishes",
+          "ms": 38,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_df0c9920",
+          "name": "search_restaurants",
+          "args": {
+            "open_only": true,
+            "limit": 20,
+            "dishes_per_restaurant": 5,
+            "query": "curry"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 46,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_1374eee3",
+          "name": "search_restaurants",
+          "args": {
+            "open_only": true,
+            "limit": 20,
+            "dishes_per_restaurant": 5,
+            "query": "masala"
+          },
+          "ok": true,
+          "summary": "7 restaurants, 30 dishes, name candidates",
+          "ms": 51,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_0f50ab9c",
+          "name": "search_restaurants",
+          "args": {
+            "open_only": true,
+            "limit": 20,
+            "dishes_per_restaurant": 5,
+            "query": "korma"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 32,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 2409,
+      "outputTokens": 24,
+      "latencyMs": 5777,
+      "costUsd": 0.0007826999999999999,
+      "violations": [],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

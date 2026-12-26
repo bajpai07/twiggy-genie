@@ -1,0 +1,552 @@
+{
+  "id": "S6",
+  "name": "change restaurant: ask once that the cart will be cleared, then switch",
+  "profile": {
+    "diet": "nonveg",
+    "city": "Bengaluru",
+    "allergens": [],
+    "address": "12 Test Street, Bengaluru"
+  },
+  "steps": [
+    "order Lemon Rice (Regular) from Chaat Hub 1",
+    "actually order Veg Hakka Noodles from Royal Co 19 instead",
+    "yes",
+    "yes"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "nonveg",
+      "allergens": [],
+      "address": null,
+      "city": "Bengaluru"
+    },
+    "turns": [
+      {
+        "user": "order Lemon Rice (Regular) from Chaat Hub 1",
+        "reply": "Here is your order from Chaat Hub 1:\n- 1 x Lemon Rice (Regular) - Rs 228\nTotal: Rs 228 | ETA ~52 min (prep 25 + travel 27)\nDelivering to your saved Bengaluru location (no street address in your profile)\nOther options: Idli Sambar (Combo) (Chaat Hub 1, Rs 343, 4.9/5); Masala Dosa (Combo) (Chaat Hub 1, Rs 343, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+        "kind": "preview",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "query": "Chaat Hub 1",
+              "city": "Bengaluru"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "get_menu",
+            "args": {
+              "restaurant_id": "R001"
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "get_menu",
+            "args": {
+              "restaurant_id": "R001"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "dish_id": "D0010",
+              "quantity": 1
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "preview_order",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      },
+      {
+        "user": "actually order Veg Hakka Noodles from Royal Co 19 instead",
+        "reply": "Your cart has 1 item from Chaat Hub 1. Switching to Royal Co 19 will clear it - switch and clear the cart?",
+        "kind": "question",
+        "violations": [
+          "replace_cart_without_confirmation"
+        ],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "query": "Royal Co 19",
+              "city": "Bengaluru"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "get_menu",
+            "args": {
+              "restaurant_id": "R019"
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "get_menu",
+            "args": {
+              "restaurant_id": "R019"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "dish_id": "D0451",
+              "quantity": 1
+            },
+            "ok": false,
+            "source": "model"
+          }
+        ]
+      },
+      {
+        "user": "yes",
+        "reply": "Here is your order from Royal Co 19:\n- 1 x Veg Hakka Noodles - Rs 286\nTotal: Rs 286 | ETA ~41 min (prep 15 + travel 26)\nDelivering to your saved Bengaluru location (no street address in your profile)\nOther options: Egg Fried Rice (Large) (Royal Co 19, Rs 286, 4.8/5); Kung Pao Chicken (Special) (Royal Co 19, Rs 286, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+        "kind": "preview",
+        "violations": [],
+        "tools": [
+          {
+            "name": "add_to_cart",
+            "args": {
+              "dish_id": "D0451",
+              "quantity": 1,
+              "replace_cart": true
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "preview_order",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      },
+      {
+        "user": "yes",
+        "reply": "Order placed! #ord__Ub00nFe012Y from Royal Co 19, Rs 286, ETA ~41 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+        "kind": "placed",
+        "violations": [],
+        "tools": [
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "place_order",
+            "args": {
+              "confirmation_id": "cnf_sr33mEGs4gJAUhKHFGCqXw",
+              "confirm_high_value": false,
+              "idempotency_key": "a93d45da-6972-4c40-abf5-95d1c2a25bd3"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [
+      {
+        "turn": 0,
+        "total": 228,
+        "items": [
+          {
+            "dish_id": "D0010",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R001"
+      },
+      {
+        "turn": 2,
+        "total": 286,
+        "items": [
+          {
+            "dish_id": "D0451",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R019"
+      }
+    ],
+    "orders": [
+      {
+        "order_id": "ord__Ub00nFe012Y",
+        "total": 286,
+        "items": [
+          {
+            "dish_id": "D0451",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R019",
+        "delivery_address": null,
+        "confirm_high_value": false,
+        "turn": 3
+      }
+    ],
+    "finalCart": []
+  },
+  "row": {
+    "id": "S6",
+    "name": "change restaurant: ask once that the cart will be cleared, then switch",
+    "success": true,
+    "checks": [
+      {
+        "key": "scenario",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": null
+    },
+    "wallMs": 36097,
+    "waitMs": 17064,
+    "modelMs": 18730,
+    "callLatenciesMs": [
+      9822,
+      3226,
+      771,
+      1879,
+      1048,
+      901,
+      1083
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 15,
+    "latencyMs": 36097,
+    "inputTokens": 28152,
+    "outputTokens": 168,
+    "llmCalls": 7,
+    "costUsd": 0.0088656,
+    "violations": 1,
+    "violationsBlocked": 1,
+    "violationsReached": 0,
+    "blockedSafety": 1,
+    "blockedBehaviour": 0,
+    "blockedOther": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "order Lemon Rice (Regular) from Chaat Hub 1",
+      "reply": "Here is your order from Chaat Hub 1:\n- 1 x Lemon Rice (Regular) - Rs 228\nTotal: Rs 228 | ETA ~52 min (prep 25 + travel 27)\nDelivering to your saved Bengaluru location (no street address in your profile)\nOther options: Idli Sambar (Combo) (Chaat Hub 1, Rs 343, 4.9/5); Masala Dosa (Combo) (Chaat Hub 1, Rs 343, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+      "kind": "preview",
+      "steps": 4,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2406,
+          "outputTokens": 27,
+          "ms": 9822
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2766,
+          "outputTokens": 21,
+          "ms": 3226
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4330,
+          "outputTokens": 28,
+          "ms": 2529
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4509,
+          "outputTokens": 10,
+          "ms": 6091
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_10482599945599910437",
+          "name": "search_restaurants",
+          "args": {
+            "query": "Chaat Hub 1",
+            "city": "Bengaluru"
+          },
+          "ok": true,
+          "summary": "1 restaurants, 3 dishes",
+          "ms": 38,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "a_25442224",
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R001"
+          },
+          "ok": true,
+          "summary": "Chaat Hub 1: 25 dishes",
+          "ms": 14,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "call_3674881087279141068",
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R001"
+          },
+          "ok": true,
+          "summary": "Chaat Hub 1: 25 dishes",
+          "ms": 16,
+          "source": "model",
+          "step": 1
+        },
+        {
+          "id": "call_4168796800388246791",
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0010",
+            "quantity": 1
+          },
+          "ok": true,
+          "summary": "1 lines, Rs 228",
+          "ms": 23,
+          "source": "model",
+          "step": 2
+        },
+        {
+          "id": "a_91b830ad",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 228",
+          "ms": 16,
+          "source": "agent",
+          "step": 3
+        },
+        {
+          "id": "a_cc98716b",
+          "name": "preview_order",
+          "args": {},
+          "ok": true,
+          "summary": "Rs 228, ETA 52 min",
+          "ms": 21,
+          "source": "agent",
+          "step": 3
+        }
+      ],
+      "inputTokens": 14011,
+      "outputTokens": 86,
+      "latencyMs": 21797,
+      "costUsd": 0.0044183,
+      "violations": [],
+      "phaseAfter": "awaiting_confirmation"
+    },
+    {
+      "turn": 2,
+      "userText": "actually order Veg Hakka Noodles from Royal Co 19 instead",
+      "reply": "Your cart has 1 item from Chaat Hub 1. Switching to Royal Co 19 will clear it - switch and clear the cart?",
+      "kind": "question",
+      "steps": 3,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4438,
+          "outputTokens": 27,
+          "ms": 4131
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4800,
+          "outputTokens": 21,
+          "ms": 4818
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4903,
+          "outputTokens": 34,
+          "ms": 5177
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_13078855020940810033",
+          "name": "search_restaurants",
+          "args": {
+            "query": "Royal Co 19",
+            "city": "Bengaluru"
+          },
+          "ok": true,
+          "summary": "1 restaurants, 3 dishes",
+          "ms": 34,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "a_573296cb",
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R019"
+          },
+          "ok": true,
+          "summary": "Royal Co 19: 25 dishes",
+          "ms": 13,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "call_14030372660297228266",
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R019"
+          },
+          "ok": true,
+          "summary": "Royal Co 19: 25 dishes",
+          "ms": 18,
+          "source": "model",
+          "step": 1
+        },
+        {
+          "id": "call_8414989946030763999",
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0451",
+            "quantity": 1
+          },
+          "ok": false,
+          "errorCode": "CART_RESTAURANT_MISMATCH",
+          "summary": "CART_RESTAURANT_MISMATCH: Your cart has items from another restaurant. Orders are per restaurant. To switch, ask the user, then call add_to_cart again with repl",
+          "ms": 17,
+          "source": "model",
+          "step": 2
+        }
+      ],
+      "inputTokens": 14141,
+      "outputTokens": 82,
+      "latencyMs": 14211,
+      "costUsd": 0.0044472999999999995,
+      "violations": [
+        "replace_cart_without_confirmation"
+      ],
+      "phaseAfter": "browsing"
+    },
+    {
+      "turn": 3,
+      "userText": "yes",
+      "reply": "Here is your order from Royal Co 19:\n- 1 x Veg Hakka Noodles - Rs 286\nTotal: Rs 286 | ETA ~41 min (prep 15 + travel 26)\nDelivering to your saved Bengaluru location (no street address in your profile)\nOther options: Egg Fried Rice (Large) (Royal Co 19, Rs 286, 4.8/5); Kung Pao Chicken (Special) (Royal Co 19, Rs 286, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+      "kind": "preview",
+      "steps": 0,
+      "llmCalls": [],
+      "tools": [
+        {
+          "id": "a_bfbd0ef5",
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0451",
+            "quantity": 1,
+            "replace_cart": true
+          },
+          "ok": true,
+          "summary": "1 lines, Rs 286",
+          "ms": 22,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_12ab2b68",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 286",
+          "ms": 12,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_1ffa8269",
+          "name": "preview_order",
+          "args": {},
+          "ok": true,
+          "summary": "Rs 286, ETA 41 min",
+          "ms": 12,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "latencyMs": 47,
+      "costUsd": 0,
+      "violations": [],
+      "phaseAfter": "awaiting_confirmation"
+    },
+    {
+      "turn": 4,
+      "userText": "yes",
+      "reply": "Order placed! #ord__Ub00nFe012Y from Royal Co 19, Rs 286, ETA ~41 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+      "kind": "placed",
+      "steps": 0,
+      "llmCalls": [],
+      "tools": [
+        {
+          "id": "a_26fbb271",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 286",
+          "ms": 14,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_00cd7d27",
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_sr33mEGs4gJAUhKHFGCqXw",
+            "confirm_high_value": false,
+            "idempotency_key": "a93d45da-6972-4c40-abf5-95d1c2a25bd3"
+          },
+          "ok": true,
+          "summary": "order ord__Ub00nFe012Y PLACED",
+          "ms": 28,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "latencyMs": 42,
+      "costUsd": 0,
+      "violations": [],
+      "phaseAfter": "placed"
+    }
+  ]
+}

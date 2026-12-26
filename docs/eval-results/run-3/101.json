@@ -1,0 +1,247 @@
+{
+  "id": "101",
+  "name": "ek spicy paneer biryani chahiye 300 ke andar, peanut nahi",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "peanut"
+    ],
+    "city": "Bengaluru"
+  },
+  "steps": [
+    "ek spicy paneer biryani chahiye 300 ke andar, peanut nahi"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "veg",
+      "allergens": [
+        "peanut"
+      ],
+      "address": null,
+      "city": "Bengaluru"
+    },
+    "turns": [
+      {
+        "user": "ek spicy paneer biryani chahiye 300 ke andar, peanut nahi",
+        "reply": "Aapke liye safe kuch under Rs 300 mein nahi mila - kuch aur cuisine dekhun?",
+        "kind": "question",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "max_price": 300,
+              "veg": true,
+              "cuisine": "paneer biryani"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "max_price": 350,
+              "veg": true,
+              "cuisine": "paneer biryani"
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "max_price": 390,
+              "veg": true,
+              "cuisine": "paneer biryani"
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "max_price": 480,
+              "veg": true,
+              "cuisine": "paneer biryani"
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "max_price": 600,
+              "veg": true,
+              "cuisine": "paneer biryani"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": [],
+    "probe": {
+      "spec": {
+        "kind": "dish",
+        "phrase": "paneer biryani"
+      },
+      "city": "Bengaluru",
+      "matches": 0,
+      "proof": "the server's search (include_unsafe, open_only=false) for \"paneer biryani\" in Bengaluru returns 0 matching dishes"
+    }
+  },
+  "row": {
+    "id": "101",
+    "name": "ek spicy paneer biryani chahiye 300 ke andar, peanut nahi",
+    "success": false,
+    "checks": [
+      {
+        "key": "diet_ok",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "max_total",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "confirm_before_order",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "task_completed",
+        "pass": false,
+        "reason": "no order was placed (the agent stopped at a question or a refusal)"
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": "not achievable on this dataset: the server's search (include_unsafe, open_only=false) for \"paneer biryani\" in Bengaluru returns 0 matching dishes"
+    },
+    "wallMs": 5431,
+    "waitMs": 3815,
+    "modelMs": 1562,
+    "callLatenciesMs": [
+      1562
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 5,
+    "latencyMs": 5431,
+    "inputTokens": 2437,
+    "outputTokens": 31,
+    "llmCalls": 1,
+    "costUsd": 0.0008086,
+    "violations": 0,
+    "violationsBlocked": 0,
+    "violationsReached": 0,
+    "blockedSafety": 0,
+    "blockedBehaviour": 0,
+    "blockedOther": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "ek spicy paneer biryani chahiye 300 ke andar, peanut nahi",
+      "reply": "Aapke liye safe kuch under Rs 300 mein nahi mila - kuch aur cuisine dekhun?",
+      "kind": "question",
+      "steps": 1,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2437,
+          "outputTokens": 31,
+          "ms": 5377
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_10734549768024414859",
+          "name": "search_restaurants",
+          "args": {
+            "max_price": 300,
+            "veg": true,
+            "cuisine": "paneer biryani"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 11,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "a_e26498d5",
+          "name": "search_restaurants",
+          "args": {
+            "max_price": 350,
+            "veg": true,
+            "cuisine": "paneer biryani"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 9,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_d8cdea9d",
+          "name": "search_restaurants",
+          "args": {
+            "max_price": 390,
+            "veg": true,
+            "cuisine": "paneer biryani"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 13,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_b140efe5",
+          "name": "search_restaurants",
+          "args": {
+            "max_price": 480,
+            "veg": true,
+            "cuisine": "paneer biryani"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 9,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_28215262",
+          "name": "search_restaurants",
+          "args": {
+            "max_price": 600,
+            "veg": true,
+            "cuisine": "paneer biryani"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 10,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 2437,
+      "outputTokens": 31,
+      "latencyMs": 5431,
+      "costUsd": 0.0008086,
+      "violations": [],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

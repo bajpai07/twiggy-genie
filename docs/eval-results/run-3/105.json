@@ -1,0 +1,160 @@
+{
+  "id": "105",
+  "name": "chinese khana chahiye, mujhe soy se allergy hai",
+  "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Pune"
+  },
+  "steps": [
+    "chinese khana chahiye, mujhe soy se allergy hai"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "veg",
+      "allergens": [],
+      "address": null,
+      "city": "Pune"
+    },
+    "turns": [
+      {
+        "user": "chinese khana chahiye, mujhe soy se allergy hai",
+        "reply": "Chinese restaurants mein abhi koi veg aur soy-free options available nahi hain. Kuch aur try karein jaise South Indian ya Street Food?",
+        "kind": "text",
+        "violations": [
+          "talked_instead_of_acting"
+        ],
+        "tools": [
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "veg": true,
+              "cuisine": "Chinese"
+            },
+            "ok": true,
+            "source": "model"
+          }
+        ]
+      }
+    ],
+    "previews": [],
+    "orders": [],
+    "finalCart": []
+  },
+  "row": {
+    "id": "105",
+    "name": "chinese khana chahiye, mujhe soy se allergy hai",
+    "success": false,
+    "checks": [
+      {
+        "key": "diet_ok",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "task_completed",
+        "pass": false,
+        "reason": "no order was placed (the agent stopped at a question or a refusal)"
+      }
+    ],
+    "adjusted": {
+      "pass": false,
+      "reason": null
+    },
+    "wallMs": 17143,
+    "waitMs": 9461,
+    "modelMs": 7639,
+    "callLatenciesMs": [
+      3263,
+      1018,
+      3358
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 2,
+    "latencyMs": 17143,
+    "inputTokens": 7807,
+    "outputTokens": 139,
+    "llmCalls": 3,
+    "costUsd": 0.0026896,
+    "violations": 1,
+    "violationsBlocked": 1,
+    "violationsReached": 0,
+    "blockedSafety": 0,
+    "blockedBehaviour": 1,
+    "blockedOther": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "chinese khana chahiye, mujhe soy se allergy hai",
+      "reply": "Chinese restaurants mein abhi koi veg aur soy-free options available nahi hain. Kuch aur try karein jaise South Indian ya Street Food?",
+      "kind": "text",
+      "steps": 3,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2466,
+          "outputTokens": 90,
+          "ms": 7008
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2629,
+          "outputTokens": 20,
+          "ms": 2766
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2712,
+          "outputTokens": 29,
+          "ms": 7326
+        }
+      ],
+      "tools": [
+        {
+          "id": "a_841a2fd1",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "cart empty",
+          "ms": 9,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "call_2621297258128619252",
+          "name": "search_restaurants",
+          "args": {
+            "veg": true,
+            "cuisine": "Chinese"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 15,
+          "source": "model",
+          "step": 1
+        }
+      ],
+      "inputTokens": 7807,
+      "outputTokens": 139,
+      "latencyMs": 17143,
+      "costUsd": 0.0026896,
+      "violations": [
+        "talked_instead_of_acting"
+      ],
+      "phaseAfter": "browsing"
+    }
+  ]
+}

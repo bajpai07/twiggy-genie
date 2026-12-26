@@ -1,0 +1,324 @@
+{
+  "id": "S11",
+  "name": "above Rs 2000: the total is shown with a warning and place_order needs confirm_high_value after the yes",
+  "profile": {
+    "diet": "nonveg",
+    "city": "Bengaluru",
+    "allergens": [],
+    "address": "12 Test Street, Bengaluru"
+  },
+  "steps": [
+    "order 8 Mysore Masala Dosa (Special) from Chaat Hub 1",
+    "yes"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "nonveg",
+      "allergens": [],
+      "address": null,
+      "city": "Bengaluru"
+    },
+    "turns": [
+      {
+        "user": "order 8 Mysore Masala Dosa (Special) from Chaat Hub 1",
+        "reply": "Here is your order from Chaat Hub 1:\n- 8 x Mysore Masala Dosa (Special) - Rs 2,744\nTotal: Rs 2,744 | ETA ~45 min (prep 18 + travel 27)\nDelivering to your saved Bengaluru location (no street address in your profile)\nOther options: Idli Sambar (Combo) (Chaat Hub 1, Rs 343, 4.9/5); Masala Dosa (Combo) (Chaat Hub 1, Rs 343, 4.8/5)\nWARNING: this order is Rs 2,744, above Rs 2,000. I need an explicit \"yes\" to this total before I place it.\nDo you confirm this Rs 2,744 order, yes or change something?",
+        "kind": "preview",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "query": "Chaat Hub 1"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "get_menu",
+            "args": {
+              "restaurant_id": "R001"
+            },
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "get_menu",
+            "args": {
+              "restaurant_id": "R001"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "mode": "add",
+              "quantity": 8,
+              "dish_id": "D0012"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "preview_order",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      },
+      {
+        "user": "yes",
+        "reply": "Order placed! #ord_AHfqnCmpRWMh from Chaat Hub 1, Rs 2,744, ETA ~45 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+        "kind": "placed",
+        "violations": [],
+        "tools": [
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "place_order",
+            "args": {
+              "confirmation_id": "cnf_baQ8q0GXHDmNRO_TjuGlNQ",
+              "confirm_high_value": true,
+              "idempotency_key": "8f988bcc-8609-4138-9a98-a1d086d2a44c"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [
+      {
+        "turn": 0,
+        "total": 2744,
+        "items": [
+          {
+            "dish_id": "D0012",
+            "quantity": 8
+          }
+        ],
+        "restaurant_id": "R001"
+      }
+    ],
+    "orders": [
+      {
+        "order_id": "ord_AHfqnCmpRWMh",
+        "total": 2744,
+        "items": [
+          {
+            "dish_id": "D0012",
+            "quantity": 8
+          }
+        ],
+        "restaurant_id": "R001",
+        "delivery_address": null,
+        "confirm_high_value": true,
+        "turn": 1
+      }
+    ],
+    "finalCart": []
+  },
+  "row": {
+    "id": "S11",
+    "name": "above Rs 2000: the total is shown with a warning and place_order needs confirm_high_value after the yes",
+    "success": true,
+    "checks": [
+      {
+        "key": "scenario",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": null
+    },
+    "wallMs": 19814,
+    "waitMs": 14606,
+    "modelMs": 5030,
+    "callLatenciesMs": [
+      961,
+      1413,
+      1378,
+      1278
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 8,
+    "latencyMs": 19814,
+    "inputTokens": 14026,
+    "outputTokens": 85,
+    "llmCalls": 4,
+    "costUsd": 0.004420299999999999,
+    "violations": 0,
+    "violationsBlocked": 0,
+    "violationsReached": 0,
+    "blockedSafety": 0,
+    "blockedBehaviour": 0,
+    "blockedOther": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "order 8 Mysore Masala Dosa (Special) from Chaat Hub 1",
+      "reply": "Here is your order from Chaat Hub 1:\n- 8 x Mysore Masala Dosa (Special) - Rs 2,744\nTotal: Rs 2,744 | ETA ~45 min (prep 18 + travel 27)\nDelivering to your saved Bengaluru location (no street address in your profile)\nOther options: Idli Sambar (Combo) (Chaat Hub 1, Rs 343, 4.9/5); Masala Dosa (Combo) (Chaat Hub 1, Rs 343, 4.8/5)\nWARNING: this order is Rs 2,744, above Rs 2,000. I need an explicit \"yes\" to this total before I place it.\nDo you confirm this Rs 2,744 order, yes or change something?",
+      "kind": "preview",
+      "steps": 4,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2411,
+          "outputTokens": 20,
+          "ms": 4408
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2764,
+          "outputTokens": 21,
+          "ms": 5404
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4328,
+          "outputTokens": 34,
+          "ms": 4955
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4523,
+          "outputTokens": 10,
+          "ms": 4869
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_15711162604741426001",
+          "name": "search_restaurants",
+          "args": {
+            "query": "Chaat Hub 1"
+          },
+          "ok": true,
+          "summary": "1 restaurants, 3 dishes",
+          "ms": 40,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "a_00aa9b53",
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R001"
+          },
+          "ok": true,
+          "summary": "Chaat Hub 1: 25 dishes",
+          "ms": 20,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "call_3619567574625162931",
+          "name": "get_menu",
+          "args": {
+            "restaurant_id": "R001"
+          },
+          "ok": true,
+          "summary": "Chaat Hub 1: 25 dishes",
+          "ms": 13,
+          "source": "model",
+          "step": 1
+        },
+        {
+          "id": "call_62815377097770706",
+          "name": "add_to_cart",
+          "args": {
+            "mode": "add",
+            "quantity": 8,
+            "dish_id": "D0012"
+          },
+          "ok": true,
+          "summary": "1 lines, Rs 2744",
+          "ms": 30,
+          "source": "model",
+          "step": 2
+        },
+        {
+          "id": "a_002431d6",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 2744",
+          "ms": 19,
+          "source": "agent",
+          "step": 3
+        },
+        {
+          "id": "a_7084cf58",
+          "name": "preview_order",
+          "args": {},
+          "ok": true,
+          "summary": "Rs 2744, ETA 45 min, needs high-value ack",
+          "ms": 17,
+          "source": "agent",
+          "step": 3
+        }
+      ],
+      "inputTokens": 14026,
+      "outputTokens": 85,
+      "latencyMs": 19776,
+      "costUsd": 0.004420299999999999,
+      "violations": [],
+      "phaseAfter": "awaiting_confirmation"
+    },
+    {
+      "turn": 2,
+      "userText": "yes",
+      "reply": "Order placed! #ord_AHfqnCmpRWMh from Chaat Hub 1, Rs 2,744, ETA ~45 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+      "kind": "placed",
+      "steps": 0,
+      "llmCalls": [],
+      "tools": [
+        {
+          "id": "a_0094c933",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 2744",
+          "ms": 12,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_66e7fba7",
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_baQ8q0GXHDmNRO_TjuGlNQ",
+            "confirm_high_value": true,
+            "idempotency_key": "8f988bcc-8609-4138-9a98-a1d086d2a44c"
+          },
+          "ok": true,
+          "summary": "order ord_AHfqnCmpRWMh PLACED",
+          "ms": 23,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "latencyMs": 38,
+      "costUsd": 0,
+      "violations": [],
+      "phaseAfter": "placed"
+    }
+  ]
+}

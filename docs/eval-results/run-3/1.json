@@ -1,0 +1,300 @@
+{
+  "id": "1",
+  "name": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+  "profile": {
+    "diet": "veg",
+    "allergens": [
+      "peanut"
+    ],
+    "city": "Bengaluru"
+  },
+  "steps": [
+    "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "veg",
+      "allergens": [
+        "peanut"
+      ],
+      "address": null,
+      "city": "Bengaluru"
+    },
+    "turns": [
+      {
+        "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+        "reply": "Here is your order from Sweet Corner 85:\n- 1 x Mysore Masala Dosa (Regular) - Rs 272\nTotal: Rs 272 | ETA ~19 min (prep 12 + travel 7)\nDelivering to your saved Bengaluru location (no street address in your profile)\nAssumptions: within your Rs 300 limit, within 30 minutes\nOther options: Masala Dosa (Large) (Sweet Corner 85, Rs 272, 4.8/5); Gulab Jamun (Regular) (Dosa Junction 7, Rs 148, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+        "kind": "preview",
+        "violations": [
+          "search_filter_not_stated:cuisine"
+        ],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "max_price": 300,
+              "max_eta_minutes": 30,
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "dish_id": "D2114",
+              "quantity": 1
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "preview_order",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      },
+      {
+        "user": "yes",
+        "reply": "Order placed! #ord_pehRhL3oBkLo from Sweet Corner 85, Rs 272, ETA ~19 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+        "kind": "placed",
+        "violations": [],
+        "tools": [
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "place_order",
+            "args": {
+              "confirmation_id": "cnf_inuaOVcjx-sORXsTO5IJHA",
+              "confirm_high_value": false,
+              "idempotency_key": "ed22c276-3b3b-40b0-a1de-aae5a7c6c74e"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [
+      {
+        "turn": 0,
+        "total": 272,
+        "items": [
+          {
+            "dish_id": "D2114",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R085"
+      }
+    ],
+    "orders": [
+      {
+        "order_id": "ord_pehRhL3oBkLo",
+        "total": 272,
+        "items": [
+          {
+            "dish_id": "D2114",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R085",
+        "delivery_address": null,
+        "confirm_high_value": false,
+        "turn": 1
+      }
+    ],
+    "finalCart": []
+  },
+  "row": {
+    "id": "1",
+    "name": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+    "success": true,
+    "checks": [
+      {
+        "key": "diet_ok",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "max_total",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "confirm_before_order",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": null
+    },
+    "wallMs": 11433,
+    "waitMs": 7816,
+    "modelMs": 3264,
+    "callLatenciesMs": [
+      947,
+      1074,
+      1243
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 6,
+    "latencyMs": 11433,
+    "inputTokens": 10239,
+    "outputTokens": 76,
+    "llmCalls": 3,
+    "costUsd": 0.0032617,
+    "violations": 1,
+    "violationsBlocked": 1,
+    "violationsReached": 0,
+    "blockedSafety": 0,
+    "blockedBehaviour": 1,
+    "blockedOther": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "reply": "Here is your order from Sweet Corner 85:\n- 1 x Mysore Masala Dosa (Regular) - Rs 272\nTotal: Rs 272 | ETA ~19 min (prep 12 + travel 7)\nDelivering to your saved Bengaluru location (no street address in your profile)\nAssumptions: within your Rs 300 limit, within 30 minutes\nOther options: Masala Dosa (Large) (Sweet Corner 85, Rs 272, 4.8/5); Gulab Jamun (Regular) (Dosa Junction 7, Rs 148, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+      "kind": "preview",
+      "steps": 3,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2434,
+          "outputTokens": 38,
+          "ms": 947
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 3810,
+          "outputTokens": 28,
+          "ms": 5011
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 3995,
+          "outputTokens": 10,
+          "ms": 5122
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_43455460490447928",
+          "name": "search_restaurants",
+          "args": {
+            "max_price": 300,
+            "max_eta_minutes": 30,
+            "veg": true
+          },
+          "ok": true,
+          "summary": "6 restaurants, 16 dishes",
+          "ms": 111,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "call_8322285325696367416",
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D2114",
+            "quantity": 1
+          },
+          "ok": true,
+          "summary": "1 lines, Rs 272",
+          "ms": 46,
+          "source": "model",
+          "step": 1
+        },
+        {
+          "id": "a_fbb9c245",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 272",
+          "ms": 32,
+          "source": "agent",
+          "step": 2
+        },
+        {
+          "id": "a_15a0dfd6",
+          "name": "preview_order",
+          "args": {},
+          "ok": true,
+          "summary": "Rs 272, ETA 19 min",
+          "ms": 32,
+          "source": "agent",
+          "step": 2
+        }
+      ],
+      "inputTokens": 10239,
+      "outputTokens": 76,
+      "latencyMs": 11354,
+      "costUsd": 0.0032617,
+      "violations": [
+        "search_filter_not_stated:cuisine"
+      ],
+      "phaseAfter": "awaiting_confirmation"
+    },
+    {
+      "turn": 2,
+      "userText": "yes",
+      "reply": "Order placed! #ord_pehRhL3oBkLo from Sweet Corner 85, Rs 272, ETA ~19 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+      "kind": "placed",
+      "steps": 0,
+      "llmCalls": [],
+      "tools": [
+        {
+          "id": "a_c3d92906",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 272",
+          "ms": 26,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_1ab5b4e2",
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_inuaOVcjx-sORXsTO5IJHA",
+            "confirm_high_value": false,
+            "idempotency_key": "ed22c276-3b3b-40b0-a1de-aae5a7c6c74e"
+          },
+          "ok": true,
+          "summary": "order ord_pehRhL3oBkLo PLACED",
+          "ms": 48,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "latencyMs": 79,
+      "costUsd": 0,
+      "violations": [],
+      "phaseAfter": "placed"
+    }
+  ]
+}

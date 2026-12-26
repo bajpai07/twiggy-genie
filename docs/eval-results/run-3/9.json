@@ -1,0 +1,293 @@
+{
+  "id": "9",
+  "name": "jain food, gluten free",
+  "profile": {
+    "diet": "jain",
+    "allergens": [
+      "gluten"
+    ],
+    "city": "Delhi"
+  },
+  "steps": [
+    "jain food, gluten free"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "address": null,
+      "city": "Delhi"
+    },
+    "turns": [
+      {
+        "user": "jain food, gluten free",
+        "reply": "Here is your order from Tadka Express 33:\n- 1 x Jeera Rice - Rs 231\nTotal: Rs 231 | ETA ~26 min (prep 15 + travel 11)\nDelivering to your saved Delhi location (no street address in your profile)\nOther options: Rasmalai (Large) (Tiffin Darbar 63, Rs 187, 4.9/5); Peanut Chikki (Dosa Co 87, Rs 151, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+        "kind": "preview",
+        "violations": [
+          "talked_instead_of_acting"
+        ],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "dish_id": "D0805",
+              "quantity": 1
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "preview_order",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      },
+      {
+        "user": "yes",
+        "reply": "Order placed! #ord_sVh8L72l0f42 from Tadka Express 33, Rs 231, ETA ~26 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+        "kind": "placed",
+        "violations": [],
+        "tools": [
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "place_order",
+            "args": {
+              "confirmation_id": "cnf_xJ-TVYDM5brIlLX35mk-BQ",
+              "confirm_high_value": false,
+              "idempotency_key": "aaaf6a14-b082-4012-b994-f5bd55221eac"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [
+      {
+        "turn": 0,
+        "total": 231,
+        "items": [
+          {
+            "dish_id": "D0805",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R033"
+      }
+    ],
+    "orders": [
+      {
+        "order_id": "ord_sVh8L72l0f42",
+        "total": 231,
+        "items": [
+          {
+            "dish_id": "D0805",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R033",
+        "delivery_address": null,
+        "confirm_high_value": false,
+        "turn": 1
+      }
+    ],
+    "finalCart": []
+  },
+  "row": {
+    "id": "9",
+    "name": "jain food, gluten free",
+    "success": true,
+    "checks": [
+      {
+        "key": "diet_ok",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": null
+    },
+    "wallMs": 21470,
+    "waitMs": 7877,
+    "modelMs": 13458,
+    "callLatenciesMs": [
+      3544,
+      3014,
+      1569,
+      5331
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 6,
+    "latencyMs": 21470,
+    "inputTokens": 15983,
+    "outputTokens": 194,
+    "llmCalls": 4,
+    "costUsd": 0.0052799,
+    "violations": 1,
+    "violationsBlocked": 1,
+    "violationsReached": 0,
+    "blockedSafety": 0,
+    "blockedBehaviour": 1,
+    "blockedOther": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "jain food, gluten free",
+      "reply": "Here is your order from Tadka Express 33:\n- 1 x Jeera Rice - Rs 231\nTotal: Rs 231 | ETA ~26 min (prep 15 + travel 11)\nDelivering to your saved Delhi location (no street address in your profile)\nOther options: Rasmalai (Large) (Tiffin Darbar 63, Rs 187, 4.9/5); Peanut Chikki (Dosa Co 87, Rs 151, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+      "kind": "preview",
+      "steps": 4,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2400,
+          "outputTokens": 15,
+          "ms": 4579
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4326,
+          "outputTokens": 141,
+          "ms": 4455
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4540,
+          "outputTokens": 28,
+          "ms": 3557
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4717,
+          "outputTokens": 10,
+          "ms": 8744
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_14612718576589139272",
+          "name": "search_restaurants",
+          "args": {
+            "veg": true
+          },
+          "ok": true,
+          "summary": "8 restaurants, 24 dishes",
+          "ms": 31,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "call_11750588086167742656",
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0805",
+            "quantity": 1
+          },
+          "ok": true,
+          "summary": "1 lines, Rs 231",
+          "ms": 25,
+          "source": "model",
+          "step": 2
+        },
+        {
+          "id": "a_3f7a58ae",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 231",
+          "ms": 16,
+          "source": "agent",
+          "step": 3
+        },
+        {
+          "id": "a_d716c8b0",
+          "name": "preview_order",
+          "args": {},
+          "ok": true,
+          "summary": "Rs 231, ETA 26 min",
+          "ms": 21,
+          "source": "agent",
+          "step": 3
+        }
+      ],
+      "inputTokens": 15983,
+      "outputTokens": 194,
+      "latencyMs": 21429,
+      "costUsd": 0.0052799,
+      "violations": [
+        "talked_instead_of_acting"
+      ],
+      "phaseAfter": "awaiting_confirmation"
+    },
+    {
+      "turn": 2,
+      "userText": "yes",
+      "reply": "Order placed! #ord_sVh8L72l0f42 from Tadka Express 33, Rs 231, ETA ~26 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+      "kind": "placed",
+      "steps": 0,
+      "llmCalls": [],
+      "tools": [
+        {
+          "id": "a_47d81534",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 231",
+          "ms": 15,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_2b9cab75",
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_xJ-TVYDM5brIlLX35mk-BQ",
+            "confirm_high_value": false,
+            "idempotency_key": "aaaf6a14-b082-4012-b994-f5bd55221eac"
+          },
+          "ok": true,
+          "summary": "order ord_sVh8L72l0f42 PLACED",
+          "ms": 26,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "latencyMs": 41,
+      "costUsd": 0,
+      "violations": [],
+      "phaseAfter": "placed"
+    }
+  ]
+}

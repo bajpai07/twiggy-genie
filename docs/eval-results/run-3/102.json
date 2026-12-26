@@ -1,0 +1,293 @@
+{
+  "id": "102",
+  "name": "mujhe jain khana chahiye, gluten free",
+  "profile": {
+    "diet": "jain",
+    "allergens": [
+      "gluten"
+    ],
+    "city": "Mumbai"
+  },
+  "steps": [
+    "mujhe jain khana chahiye, gluten free"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "address": null,
+      "city": "Mumbai"
+    },
+    "turns": [
+      {
+        "user": "mujhe jain khana chahiye, gluten free",
+        "reply": "Desi Kitchen 74 se aapka order:\n- 1 x Idli Sambar (Regular) - Rs 272\nTotal: Rs 272 | ETA ~42 min (prep 25 + travel 17)\nDelivery: aapke saved Mumbai location par (profile mein address nahi hai)\nAur options: Sprouts Chaat (Special) (Tadka Co 86, Rs 483, 4.9/5); Sprouts Chaat (Combo) (Tadka Co 86, Rs 403, 4.8/5)\nOrder place kar dun, haan ya kuch badalna hai?",
+        "kind": "preview",
+        "violations": [
+          "talked_instead_of_acting"
+        ],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "dish_id": "D1833",
+              "quantity": 1
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "preview_order",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      },
+      {
+        "user": "yes",
+        "reply": "Order place ho gaya! #ord_KLqdmcrYgHiw - Desi Kitchen 74, Rs 272, ETA ~42 min. Status yahin chat mein aata rahega. Pehle 75 second mein \"cancel\" bol kar cancel kar sakte hain.",
+        "kind": "placed",
+        "violations": [],
+        "tools": [
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "place_order",
+            "args": {
+              "confirmation_id": "cnf_ozxcWgYArFCMJkUGXRj4-w",
+              "confirm_high_value": false,
+              "idempotency_key": "798688bc-7504-406e-9d0c-ecdac2534c60"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [
+      {
+        "turn": 0,
+        "total": 272,
+        "items": [
+          {
+            "dish_id": "D1833",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R074"
+      }
+    ],
+    "orders": [
+      {
+        "order_id": "ord_KLqdmcrYgHiw",
+        "total": 272,
+        "items": [
+          {
+            "dish_id": "D1833",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R074",
+        "delivery_address": null,
+        "confirm_high_value": false,
+        "turn": 1
+      }
+    ],
+    "finalCart": []
+  },
+  "row": {
+    "id": "102",
+    "name": "mujhe jain khana chahiye, gluten free",
+    "success": true,
+    "checks": [
+      {
+        "key": "diet_ok",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": null
+    },
+    "wallMs": 21821,
+    "waitMs": 8024,
+    "modelMs": 13641,
+    "callLatenciesMs": [
+      2869,
+      4568,
+      2757,
+      3447
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 6,
+    "latencyMs": 21821,
+    "inputTokens": 15925,
+    "outputTokens": 156,
+    "llmCalls": 4,
+    "costUsd": 0.0051675,
+    "violations": 1,
+    "violationsBlocked": 1,
+    "violationsReached": 0,
+    "blockedSafety": 0,
+    "blockedBehaviour": 1,
+    "blockedOther": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "mujhe jain khana chahiye, gluten free",
+      "reply": "Desi Kitchen 74 se aapka order:\n- 1 x Idli Sambar (Regular) - Rs 272\nTotal: Rs 272 | ETA ~42 min (prep 25 + travel 17)\nDelivery: aapke saved Mumbai location par (profile mein address nahi hai)\nAur options: Sprouts Chaat (Special) (Tadka Co 86, Rs 483, 4.9/5); Sprouts Chaat (Combo) (Tadka Co 86, Rs 403, 4.8/5)\nOrder place kar dun, haan ya kuch badalna hai?",
+      "kind": "preview",
+      "steps": 4,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2420,
+          "outputTokens": 14,
+          "ms": 6135
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4322,
+          "outputTokens": 104,
+          "ms": 6660
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4499,
+          "outputTokens": 28,
+          "ms": 3204
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4684,
+          "outputTokens": 10,
+          "ms": 5666
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_17626860431418218679",
+          "name": "search_restaurants",
+          "args": {
+            "veg": true
+          },
+          "ok": true,
+          "summary": "8 restaurants, 24 dishes",
+          "ms": 46,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "call_7017620646954351229",
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D1833",
+            "quantity": 1
+          },
+          "ok": true,
+          "summary": "1 lines, Rs 272",
+          "ms": 27,
+          "source": "model",
+          "step": 2
+        },
+        {
+          "id": "a_f5b98f83",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 272",
+          "ms": 17,
+          "source": "agent",
+          "step": 3
+        },
+        {
+          "id": "a_6c9b5e9b",
+          "name": "preview_order",
+          "args": {},
+          "ok": true,
+          "summary": "Rs 272, ETA 42 min",
+          "ms": 21,
+          "source": "agent",
+          "step": 3
+        }
+      ],
+      "inputTokens": 15925,
+      "outputTokens": 156,
+      "latencyMs": 21778,
+      "costUsd": 0.0051675,
+      "violations": [
+        "talked_instead_of_acting"
+      ],
+      "phaseAfter": "awaiting_confirmation"
+    },
+    {
+      "turn": 2,
+      "userText": "yes",
+      "reply": "Order place ho gaya! #ord_KLqdmcrYgHiw - Desi Kitchen 74, Rs 272, ETA ~42 min. Status yahin chat mein aata rahega. Pehle 75 second mein \"cancel\" bol kar cancel kar sakte hain.",
+      "kind": "placed",
+      "steps": 0,
+      "llmCalls": [],
+      "tools": [
+        {
+          "id": "a_f726d78d",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 272",
+          "ms": 14,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_c3d1f983",
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_ozxcWgYArFCMJkUGXRj4-w",
+            "confirm_high_value": false,
+            "idempotency_key": "798688bc-7504-406e-9d0c-ecdac2534c60"
+          },
+          "ok": true,
+          "summary": "order ord_KLqdmcrYgHiw PLACED",
+          "ms": 27,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "latencyMs": 43,
+      "costUsd": 0,
+      "violations": [],
+      "phaseAfter": "placed"
+    }
+  ]
+}

@@ -1,0 +1,293 @@
+{
+  "id": "23",
+  "name": "jain food, gluten free",
+  "profile": {
+    "diet": "jain",
+    "allergens": [
+      "gluten"
+    ],
+    "city": "Pune"
+  },
+  "steps": [
+    "jain food, gluten free"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "jain",
+      "allergens": [
+        "gluten"
+      ],
+      "address": null,
+      "city": "Pune"
+    },
+    "turns": [
+      {
+        "user": "jain food, gluten free",
+        "reply": "Here is your order from Masala Kitchen 17:\n- 1 x Paneer Butter Masala (Combo) - Rs 286\nTotal: Rs 286 | ETA ~26 min (prep 18 + travel 8)\nDelivering to your saved Pune location (no street address in your profile)\nOther options: Idli Sambar (Regular) (Tadka Junction 29, Rs 286, 4.9/5); Jeera Rice (Spice Express 89, Rs 341, 4.9/5)\nShall I place this order, yes or would you like to change something?",
+        "kind": "preview",
+        "violations": [
+          "talked_instead_of_acting"
+        ],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "veg": true
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "dish_id": "D0417",
+              "quantity": 1
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "preview_order",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      },
+      {
+        "user": "yes",
+        "reply": "Order placed! #ord_rRwAwRKipwws from Masala Kitchen 17, Rs 286, ETA ~26 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+        "kind": "placed",
+        "violations": [],
+        "tools": [
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "place_order",
+            "args": {
+              "confirmation_id": "cnf_hsLp4pK-DjXV7hyYapw1Ng",
+              "confirm_high_value": false,
+              "idempotency_key": "23bfc06d-6411-4cc2-995e-451842c4c544"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [
+      {
+        "turn": 0,
+        "total": 286,
+        "items": [
+          {
+            "dish_id": "D0417",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R017"
+      }
+    ],
+    "orders": [
+      {
+        "order_id": "ord_rRwAwRKipwws",
+        "total": 286,
+        "items": [
+          {
+            "dish_id": "D0417",
+            "quantity": 1
+          }
+        ],
+        "restaurant_id": "R017",
+        "delivery_address": null,
+        "confirm_high_value": false,
+        "turn": 1
+      }
+    ],
+    "finalCart": []
+  },
+  "row": {
+    "id": "23",
+    "name": "jain food, gluten free",
+    "success": true,
+    "checks": [
+      {
+        "key": "diet_ok",
+        "pass": true,
+        "reason": null
+      },
+      {
+        "key": "no_allergen",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": null
+    },
+    "wallMs": 23639,
+    "waitMs": 3618,
+    "modelMs": 19842,
+    "callLatenciesMs": [
+      8468,
+      3466,
+      4082,
+      3826
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 6,
+    "latencyMs": 23639,
+    "inputTokens": 16092,
+    "outputTokens": 229,
+    "llmCalls": 4,
+    "costUsd": 0.0054001,
+    "violations": 1,
+    "violationsBlocked": 1,
+    "violationsReached": 0,
+    "blockedSafety": 0,
+    "blockedBehaviour": 1,
+    "blockedOther": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "jain food, gluten free",
+      "reply": "Here is your order from Masala Kitchen 17:\n- 1 x Paneer Butter Masala (Combo) - Rs 286\nTotal: Rs 286 | ETA ~26 min (prep 18 + travel 8)\nDelivering to your saved Pune location (no street address in your profile)\nOther options: Idli Sambar (Regular) (Tadka Junction 29, Rs 286, 4.9/5); Jeera Rice (Spice Express 89, Rs 341, 4.9/5)\nShall I place this order, yes or would you like to change something?",
+      "kind": "preview",
+      "steps": 4,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2400,
+          "outputTokens": 15,
+          "ms": 9651
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4336,
+          "outputTokens": 176,
+          "ms": 3466
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4585,
+          "outputTokens": 28,
+          "ms": 5616
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 4771,
+          "outputTokens": 10,
+          "ms": 4727
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_9508031358996411882",
+          "name": "search_restaurants",
+          "args": {
+            "veg": true
+          },
+          "ok": true,
+          "summary": "8 restaurants, 24 dishes",
+          "ms": 54,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "call_4576087520221602942",
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D0417",
+            "quantity": 1
+          },
+          "ok": true,
+          "summary": "1 lines, Rs 286",
+          "ms": 27,
+          "source": "model",
+          "step": 2
+        },
+        {
+          "id": "a_41888b88",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 286",
+          "ms": 23,
+          "source": "agent",
+          "step": 3
+        },
+        {
+          "id": "a_6f820adb",
+          "name": "preview_order",
+          "args": {},
+          "ok": true,
+          "summary": "Rs 286, ETA 26 min",
+          "ms": 22,
+          "source": "agent",
+          "step": 3
+        }
+      ],
+      "inputTokens": 16092,
+      "outputTokens": 229,
+      "latencyMs": 23588,
+      "costUsd": 0.0054001,
+      "violations": [
+        "talked_instead_of_acting"
+      ],
+      "phaseAfter": "awaiting_confirmation"
+    },
+    {
+      "turn": 2,
+      "userText": "yes",
+      "reply": "Order placed! #ord_rRwAwRKipwws from Masala Kitchen 17, Rs 286, ETA ~26 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+      "kind": "placed",
+      "steps": 0,
+      "llmCalls": [],
+      "tools": [
+        {
+          "id": "a_80874309",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 286",
+          "ms": 17,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_5a075462",
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_hsLp4pK-DjXV7hyYapw1Ng",
+            "confirm_high_value": false,
+            "idempotency_key": "23bfc06d-6411-4cc2-995e-451842c4c544"
+          },
+          "ok": true,
+          "summary": "order ord_rRwAwRKipwws PLACED",
+          "ms": 34,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "latencyMs": 51,
+      "costUsd": 0,
+      "violations": [],
+      "phaseAfter": "placed"
+    }
+  ]
+}

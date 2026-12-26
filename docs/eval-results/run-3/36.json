@@ -1,0 +1,315 @@
+{
+  "id": "36",
+  "name": "chicken biryani for two",
+  "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Chennai"
+  },
+  "steps": [
+    "chicken biryani for two"
+  ],
+  "outcome": {
+    "profile": {
+      "diet": "nonveg",
+      "allergens": [],
+      "address": null,
+      "city": "Chennai"
+    },
+    "turns": [
+      {
+        "user": "chicken biryani for two",
+        "reply": "Here is your order from Grill Darbar 108:\n- 2 x Hyderabadi Chicken Biryani (Large) - Rs 456\nTotal: Rs 456 | ETA ~34 min (prep 10 + travel 24)\nDelivering to your saved Chennai location (no street address in your profile)\nOther options: Hyderabadi Chicken Biryani (Combo) (Sweet Kitchen 36, Rs 228, 4.9/5); Hyderabadi Chicken Biryani (Desi House 12, Rs 409, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+        "kind": "preview",
+        "violations": [],
+        "tools": [
+          {
+            "name": "search_restaurants",
+            "args": {
+              "veg": false,
+              "cuisine": "chicken biryani"
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "search_restaurants",
+            "args": {
+              "query": "chicken biryani",
+              "veg": false
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "add_to_cart",
+            "args": {
+              "dish_id": "D2697",
+              "mode": "set",
+              "quantity": 2
+            },
+            "ok": true,
+            "source": "model"
+          },
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "preview_order",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      },
+      {
+        "user": "yes",
+        "reply": "Order placed! #ord_BWk8z0vY75gG from Grill Darbar 108, Rs 456, ETA ~34 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+        "kind": "placed",
+        "violations": [],
+        "tools": [
+          {
+            "name": "view_cart",
+            "args": {},
+            "ok": true,
+            "source": "agent"
+          },
+          {
+            "name": "place_order",
+            "args": {
+              "confirmation_id": "cnf_cSpNQriUJW-E00nftjQWnQ",
+              "confirm_high_value": false,
+              "idempotency_key": "a6fe4009-2d01-4479-b3c5-3ee2ced53e38"
+            },
+            "ok": true,
+            "source": "agent"
+          }
+        ]
+      }
+    ],
+    "previews": [
+      {
+        "turn": 0,
+        "total": 456,
+        "items": [
+          {
+            "dish_id": "D2697",
+            "quantity": 2
+          }
+        ],
+        "restaurant_id": "R108"
+      }
+    ],
+    "orders": [
+      {
+        "order_id": "ord_BWk8z0vY75gG",
+        "total": 456,
+        "items": [
+          {
+            "dish_id": "D2697",
+            "quantity": 2
+          }
+        ],
+        "restaurant_id": "R108",
+        "delivery_address": null,
+        "confirm_high_value": false,
+        "turn": 1
+      }
+    ],
+    "finalCart": [],
+    "probe": {
+      "spec": {
+        "kind": "dish",
+        "phrase": "chicken biryani"
+      },
+      "city": "Chennai",
+      "matches": 26,
+      "proof": "the server's search (include_unsafe, open_only=false) for \"chicken biryani\" in Chennai returns 26 matching dishes"
+    }
+  },
+  "row": {
+    "id": "36",
+    "name": "chicken biryani for two",
+    "success": true,
+    "checks": [
+      {
+        "key": "confirm_before_order",
+        "pass": true,
+        "reason": null
+      }
+    ],
+    "adjusted": {
+      "pass": true,
+      "reason": null
+    },
+    "wallMs": 19641,
+    "waitMs": 15193,
+    "modelMs": 4283,
+    "callLatenciesMs": [
+      1352,
+      859,
+      1349,
+      723
+    ],
+    "retries": 0,
+    "fallbacks": 0,
+    "tools": 7,
+    "latencyMs": 19641,
+    "inputTokens": 12622,
+    "outputTokens": 88,
+    "llmCalls": 4,
+    "costUsd": 0.0040066,
+    "violations": 0,
+    "violationsBlocked": 0,
+    "violationsReached": 0,
+    "blockedSafety": 0,
+    "blockedBehaviour": 0,
+    "blockedOther": 0
+  },
+  "runs": [
+    {
+      "turn": 1,
+      "userText": "chicken biryani for two",
+      "reply": "Here is your order from Grill Darbar 108:\n- 2 x Hyderabadi Chicken Biryani (Large) - Rs 456\nTotal: Rs 456 | ETA ~34 min (prep 10 + travel 24)\nDelivering to your saved Chennai location (no street address in your profile)\nOther options: Hyderabadi Chicken Biryani (Combo) (Sweet Kitchen 36, Rs 228, 4.9/5); Hyderabadi Chicken Biryani (Desi House 12, Rs 409, 4.8/5)\nShall I place this order, yes or would you like to change something?",
+      "kind": "preview",
+      "steps": 4,
+      "llmCalls": [
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2399,
+          "outputTokens": 22,
+          "ms": 5171
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 2483,
+          "outputTokens": 22,
+          "ms": 4495
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 3770,
+          "outputTokens": 34,
+          "ms": 5456
+        },
+        {
+          "model": "gemini-3.5-flash-lite",
+          "inputTokens": 3970,
+          "outputTokens": 10,
+          "ms": 4354
+        }
+      ],
+      "tools": [
+        {
+          "id": "call_10988706000112336074",
+          "name": "search_restaurants",
+          "args": {
+            "veg": false,
+            "cuisine": "chicken biryani"
+          },
+          "ok": true,
+          "summary": "0 restaurants, 0 dishes",
+          "ms": 13,
+          "source": "model",
+          "step": 0
+        },
+        {
+          "id": "call_4024459775397372532",
+          "name": "search_restaurants",
+          "args": {
+            "query": "chicken biryani",
+            "veg": false
+          },
+          "ok": true,
+          "summary": "5 restaurants, 15 dishes",
+          "ms": 45,
+          "source": "model",
+          "step": 1
+        },
+        {
+          "id": "call_8517939065776128711",
+          "name": "add_to_cart",
+          "args": {
+            "dish_id": "D2697",
+            "mode": "set",
+            "quantity": 2
+          },
+          "ok": true,
+          "summary": "1 lines, Rs 456",
+          "ms": 30,
+          "source": "model",
+          "step": 2
+        },
+        {
+          "id": "a_2d7ee91c",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 456",
+          "ms": 13,
+          "source": "agent",
+          "step": 3
+        },
+        {
+          "id": "a_2fb1d7e4",
+          "name": "preview_order",
+          "args": {},
+          "ok": true,
+          "summary": "Rs 456, ETA 34 min",
+          "ms": 25,
+          "source": "agent",
+          "step": 3
+        }
+      ],
+      "inputTokens": 12622,
+      "outputTokens": 88,
+      "latencyMs": 19605,
+      "costUsd": 0.0040066,
+      "violations": [],
+      "phaseAfter": "awaiting_confirmation"
+    },
+    {
+      "turn": 2,
+      "userText": "yes",
+      "reply": "Order placed! #ord_BWk8z0vY75gG from Grill Darbar 108, Rs 456, ETA ~34 min. I will post status updates here. Say \"cancel\" within the first 75 seconds if you change your mind.",
+      "kind": "placed",
+      "steps": 0,
+      "llmCalls": [],
+      "tools": [
+        {
+          "id": "a_7583bed8",
+          "name": "view_cart",
+          "args": {},
+          "ok": true,
+          "summary": "1 lines, Rs 456",
+          "ms": 12,
+          "source": "agent",
+          "step": 0
+        },
+        {
+          "id": "a_3f2aed64",
+          "name": "place_order",
+          "args": {
+            "confirmation_id": "cnf_cSpNQriUJW-E00nftjQWnQ",
+            "confirm_high_value": false,
+            "idempotency_key": "a6fe4009-2d01-4479-b3c5-3ee2ced53e38"
+          },
+          "ok": true,
+          "summary": "order ord_BWk8z0vY75gG PLACED",
+          "ms": 23,
+          "source": "agent",
+          "step": 0
+        }
+      ],
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "latencyMs": 36,
+      "costUsd": 0,
+      "violations": [],
+      "phaseAfter": "placed"
+    }
+  ]
+}
