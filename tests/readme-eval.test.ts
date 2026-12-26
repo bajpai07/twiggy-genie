@@ -84,6 +84,16 @@ describe("README eval section is generated from the result files", () => {
     // the as-scored verdicts are unchanged
     expect(text).toMatch(/\| 40 egg fried rice please \| FAIL \| FAIL \|/);
   });
+  it("a case that passes after the checker fix says so in the why column, and the as-scored verdict stays in the status column", () => {
+    const row31 = text.split("\n").find((l) => l.startsWith("| 31 "))!;
+    expect(row31).toContain("| FAIL | strict pass |");
+    expect(row31).toContain("passes after the checker fix; the original rejection came from the checker bug");
+    expect(row31).not.toContain("refuse_or_alternative");
+    // cases that still fail keep their real reason
+    expect(text.split("\n").find((l) => l.startsWith("| 10 "))!).toContain("refuse_or_alternative: The checker looks for");
+    expect(text.split("\n").find((l) => l.startsWith("| 105 "))!).toContain("task_completed");
+    expect((text.match(/passes after the checker fix/g) ?? []).length).toBe(1);
+  });
   it("merges the hand-written notes by case id, and only on the rows of those cases", () => {
     expect(notes["105"]).toMatch(/85 veg Chinese dishes in Pune contain soy/);
     expect(Object.keys(notes).sort()).toEqual(["10", "103", "105", "40"]);

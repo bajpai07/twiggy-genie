@@ -11,6 +11,7 @@ type Rec = Record<string, any>; // eslint-disable-line @typescript-eslint/no-exp
 export type HistoryEntry = { label: string; dir: string };
 export const RESCORED_FILE = "rescored-with-checker-fix.json";
 export const NOTES_FILE = "docs/eval-results/case-notes.json";
+const FIXED_REASON = "passes after the checker fix; the original rejection came from the checker bug";
 const REFUSE_REASON = "The checker looks for specific refusal or alternative words; this reply did not contain any of them.";
 
 /** Case titles come from the definitions (data/intents*.json and the scenarios), never from a result file. */
@@ -108,7 +109,9 @@ export function renderEvalSection(run: RunFiles, history: HistoryEntry[], opts: 
     const status = row.adjusted?.pass ? "adjusted pass" : "FAIL";
     const rs = rescoredById.get(String(row.id));
     const after = rs ? (rs.rescored.strict ? "strict pass" : rs.rescored.adjusted ? "adjusted pass" : "FAIL") : status;
-    out.push(`| ${row.id} ${esc(caseTitle(String(row.id)))} | ${status} | ${rescored ? `${after} | ` : ""}${esc(saidBy(run.dir, String(row.id)))} | ${esc(reasonOf(row))} | ${esc(notes[String(row.id)] ?? "")} |`);
+    const fixed = (status === "FAIL" && after !== "FAIL") || (status === "adjusted pass" && after === "strict pass");
+    const why = fixed ? FIXED_REASON : reasonOf(row);
+    out.push(`| ${row.id} ${esc(caseTitle(String(row.id)))} | ${status} | ${rescored ? `${after} | ` : ""}${esc(saidBy(run.dir, String(row.id)))} | ${esc(why)} | ${esc(notes[String(row.id)] ?? "")} |`);
   }
 
   // run history: as originally scored and as re-scored
