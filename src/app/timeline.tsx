@@ -43,7 +43,7 @@ export function OrderTimeline({ orderId, token, onCancel }: { orderId: string; t
   }, [orderId, token]);
 
   if (err) return <p className="muted small">{err}</p>;
-  if (!st) return <p className="muted small">Order {orderId}: loading status…</p>;
+  if (!st) return <div className="timeline-skel" aria-busy="true"><p className="muted small">Order {orderId}: loading status…</p><div className="skeleton" style={{ height: 36 }} /></div>;
   const cancelled = st.status === "CANCELLED";
   const at = STEPS.indexOf(st.status as (typeof STEPS)[number]);
   return (
