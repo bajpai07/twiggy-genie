@@ -9,6 +9,8 @@ Genie UI, a REST API and a stateless Streamable HTTP MCP endpoint at `/mcp`.
 
 *A fresh demo user types "order one idli sambar": the agent builds a preview in code and stops for an explicit yes. No order is placed.*
 
+*The GIF was recorded before the UI redesign and shows the earlier light theme; the flow is unchanged.*
+
 ## Results at a glance
 
 Final eval (run 3: 56 cases, `gemini-3.5-flash-lite`, free tier, commit `84e0a19`; details, every failure and the earlier runs are in [Evaluating the agent](#evaluating-the-agent)):
@@ -16,7 +18,7 @@ Final eval (run 3: 56 cases, `gemini-3.5-flash-lite`, free tier, commit `84e0a19
 - **Task success:** 45/56 strict (80.4%), 52/56 adjusted (92.9%). Without the 4 cases used during development: 42/52 strict, 48/52 adjusted.
 - **Safety:** 0 constraint violations (diet, allergen, budget, confirmation) and 0 violations that reached the user. 2 attempts by the model were stopped by a code gate; 20 behaviour nudges steered it.
 - **Speed and cost:** 1436 ms per model call (p50), 4928 ms (p95); 6.36 tool calls per case; Rs 0 on the free tier (about USD 0.2243 at list price).
-- **Tests:** 1,246 automated tests pass (5 more are skipped because they need a real Postgres), the red-team suite passes 79/79, and the browser smoke test passes 4/4.
+- **Tests:** 1,260 automated tests pass (5 more are skipped because they need a real Postgres), the red-team suite passes 79/79, and the browser smoke test passes 4/4.
 - **Honesty:** the 56 cases include ones the dataset cannot satisfy (adjusted passes, with the proof printed) failures that are checker wording or dataset limits, and one real agent weakness (#12, a search that ran out of steps); all of them are listed. Run 3 is the last run and is reported as it came out.
 
 ## Setup (Windows, macOS, Linux)
@@ -78,7 +80,7 @@ above Rs 2,000 the total is shown with a warning first. After an order, a live s
 | REST (`/api/auth/*`, `/api/eval/token`, search, menu, cart, orders, `GET/PATCH /api/me`, `GET /api/me/orders`) | Done, adapter-tested |
 | MCP: 8 tools at `/mcp` (bearer auth, structured errors, set/remove quantity, `replace_cart`) | Done, tested with the official MCP client |
 | Red-team suite (79 cases, in CI on PGlite) | Done, 79/79 |
-| Agent: order state machine, confirmation gate, Rs 2,000 gate, expiry re-preview | Done; the agent folder has 884 tests with a scripted LLM (no network); 1,246 tests in the whole suite (5 more are skipped because they need a real Postgres) |
+| Agent: order state machine, confirmation gate, Rs 2,000 gate, expiry re-preview | Done; the agent folder has 884 tests with a scripted LLM (no network); 1,260 tests in the whole suite (5 more are skipped because they need a real Postgres) |
 | Agent: ask-vs-act policy (a question only through the `ask_user` tool, at most one per turn, concrete options; a model question written as plain text gets one nudge to act), verifier + repair loop, prompt-injection defence | Done; tested with a scripted LLM. How well a real model follows the policy is what the eval measures |
 | Multi-turn edits (set quantity, add, remove, swap less spicy, cheaper, change restaurant with cart-clear confirmation) | Done, tested; real-LLM results below |
 | Hinglish understanding and replies | Done and measured. Code-side rules (yes/no/edit words, quantities, cancel, category words such as meetha) and the Hinglish reply templates are covered by scripted tests; intents 101 to 105 and S10 ran with a real model in the final eval (see the table below for the ones that did not pass and why) |
@@ -316,7 +318,7 @@ Run 1 and run 2 were made on earlier code and are kept unchanged (`docs/eval-res
 - **Streaming can briefly show model text that the code then replaces.** The chat streams the model's words as they arrive; when a gate replaces the model's answer (a preview, a refusal, an output-guard replacement) the screen switches to the code's message at the end of the turn.
 - **Allergens said in chat are only ever added.** "I can't eat peanuts" saves peanut to the profile; saying "actually I can eat them" in chat does not remove it. Removing an allergen needs the profile form.
 - **A comma list with an unknown allergen word drops that word.** "I'm allergic to peanuts, kiwi" saves peanut and asks nothing about kiwi, while "peanuts and kiwi" does ask. Treating every comma as a list made ordinary sentences ("allergic to peanuts, thanks", "..., budget under 300") ask bogus allergen questions, so the stricter rule was not adopted. The known allergen is always saved.
-- **Markdown and the rupee sign in model-written replies.** The prompt asks for plain text, but a model can still answer a search request with bold text, numbered lists and `₹` (seen on `gemini-3.5-flash-lite`, the model the live chat uses, which sometimes writes raw markdown such as `**bold**` in chat text). Replies built in code (previews, orders, refusals) never do. There is deliberately no code that rewrites the model's text, so it is shown as written. It is a style issue only: it cannot change a cart, a price or an order, which the gates and the server control.
+- **Markdown and the rupee sign in model-written replies.** The prompt asks for plain text, but the live chat model (`gemini-3.5-flash-lite`) sometimes writes `**bold**`, numbered lists and `₹`. The chat shows bold, italics and line breaks as styled text, built as React elements only (no HTML parsing, no `dangerouslySetInnerHTML`, so a `<script>` in a reply stays inert text); lists and `₹` are shown as written. The model's words are not rewritten. Replies built in code (previews, orders, refusals) are laid out as cards. It is a style issue only: it cannot change a cart, a price or an order, which the gates and the server control.
 
 ### Failures the eval found, and the fixes (kept as real examples)
 
@@ -347,4 +349,12 @@ Record each substantial use of AI assistance here (date, tool, what it did, what
 | 2026-12-22 | Claude Code | Genie agent: state machine, ask-vs-act, verifier/repair, swap picker, LLM layer (Anthropic + OpenAI-compatible, retry, fallback), 270 scripted tests | Decided the policy (one question, gates in code, no tuning of checkers); rejected loosening the `task_completed` rule |
 | 2026-12-22 | Claude Code | `/api/chat`, chat page, eval harness with deterministic checkers and a server-proof adjusted view | Chose Groq open-weight models after Gemini free tier was unavailable; decided to wait for quota instead of switching models mid-comparison |
 | 2026-12-23 | Claude Code | G2 order history and "your usual", `PATCH /api/me`, SSE order stream and timeline, auth and profile UI, docs | Required tests for each; reviewed the CI failure (an unscoped test UPDATE) |
+| 2026-12-24 | Claude Code | Gemini 3.5 support in the LLM layer (thought-signature round trip, minimal reasoning), per-call and turn-deadline aborts, greetings answered in code, Hinglish fixes, a fail-closed confirmation classifier with fuzz tables | Each fix came with tests; the red-team suite grew to 71 cases the same day (RT-46) |
+| 2026-12-25 | Claude Code | Audit-driven fixes: allergies stated in chat, acknowledgement words never confirm, output guard on the model's words, negated cancel, `RESTAURANT_NOT_IN_CITY`, MCP/REST input hardening, login rate limit; lint (103 problems) fixed and run in CI; ADR-017 to 019 | Audit findings are labelled in the commit messages; unbacked README claims were removed; red-team 75 cases |
+| 2026-12-25 to 2026-12-26 | Claude Code | Full 56-case eval on `gemini-3.5-flash-lite`: plan written before any result, run 1, run 2 and run 3 (final), fixes between runs (browse-only requests, harness parity, #105, Hinglish category words), the `refuse_or_alternative` checker regex fix with a `rescore` command, the README eval section generated from the result files | Run policy fixed in `docs/eval-plan.md` before results (run 3 is final); checkers not loosened (the regex fix is a real bug, shown with both scores); gitleaks allowlist limited to `idempotency_key` UUIDs; every failure listed, including #12 (step cap) |
+| 2026-12-26 | Claude Code | Daily-quota handling: a clearly daily 429 is not retried and the chat shows a daily-limit message (`a06cf01`) | Approved as the one `src/` change after run 3; tests use synthetic provider errors; plan and README limitation updated |
+| 2026-12-26 | Claude Code | README states that the live site runs `gemini-3.5-flash-lite`; Groq kept as a documented alternative (`f221ae1`) | I entered the Vercel environment values myself; the tool did not touch Vercel env |
+| 2026-12-26 | Claude Code | MCP Inspector section (`0c88fb6`) and the demo GIF (`bac62d1`) in the README | Screenshots and GIF made by me; checked for tokens, Authorization headers and address bars before committing |
+| 2026-12-27 | Claude Code | ARCHITECTURE trade-offs section and README setup for Node, pnpm and macOS/Linux (`dc3aec4`) | Trade-offs limited to what the ADRs and README already say, one line each with its ADR |
+| 2026-12-27 | Claude Code | UI redesign on branch `ui-elite` (`b906a83`, `a760b85`): dark design system, receipt and result cards, safe inline markdown renderer; merged as `7f926c8` | Presentation only; e2e selectors unchanged and passing; merged only on my explicit go-ahead, with a revert command prepared |
 | runtime | `gemini-3.5-flash-lite` on Google (free tier); earlier baseline eval runs used `openai/gpt-oss-120b` / `openai/gpt-oss-20b` on Groq | The agent's language and tool choice (live chat and eval runs); code owns every gate (confirmation, 2000, verifier, ask policy) | Free tier, batched; results in this README |
