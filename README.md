@@ -19,20 +19,22 @@ Final eval (run 3: 56 cases, `gemini-3.5-flash-lite`, free tier, commit `84e0a19
 - **Tests:** 1,246 automated tests pass (5 more are skipped because they need a real Postgres), the red-team suite passes 79/79, and the browser smoke test passes 4/4.
 - **Honesty:** the 56 cases include ones the dataset cannot satisfy (adjusted passes, with the proof printed) failures that are checker wording or dataset limits, and one real agent weakness (#12, a search that ran out of steps); all of them are listed. Run 3 is the last run and is reported as it came out.
 
-## Setup (Windows / PowerShell)
+## Setup (Windows, macOS, Linux)
 
-```powershell
-pnpm install
-copy .env.example .env.local      # then fill in DATABASE_URL (Neon) and the LLM settings below
-git config core.hooksPath .githooks   # enables the secret-scan pre-commit hook
-winget install Gitleaks.Gitleaks      # optional; hook falls back to scripts/secret-scan.mjs
-pnpm db:migrate                   # apply drizzle/*.sql to the Neon database
-pnpm seed                         # load R001-R120 and D0001-D3000 (pnpm seed --dry-run validates data/ without a database)
-pnpm seed:personas                # the three documented test accounts (below)
-pnpm dev                          # http://localhost:3000
-```
+**Requirements:** Node 22 (CI uses Node 22) and pnpm 10.28.2, the version pinned in `package.json` (`packageManager`). With Corepack, `corepack enable` makes `pnpm` use the pinned version.
 
-Scripts: `pnpm typecheck`, `pnpm test`, `pnpm redteam:local`, `pnpm e2e`, `pnpm eval:local`, `pnpm seed`, `pnpm seed:personas`, `pnpm secrets:scan`, `pnpm db:migrate`, `pnpm db:check`, `pnpm cleanup:eval`.
+| Step | Windows (PowerShell) | macOS / Linux |
+|---|---|---|
+| Install dependencies | `pnpm install` | `pnpm install` |
+| Create the env file, then fill in `DATABASE_URL` (Neon) and the LLM settings below | `copy .env.example .env.local` | `cp .env.example .env.local` |
+| Enable the secret-scan pre-commit hook | `git config core.hooksPath .githooks` | `git config core.hooksPath .githooks` |
+| Gitleaks (optional; the hook falls back to `scripts/secret-scan.mjs`) | `winget install Gitleaks.Gitleaks` | `brew install gitleaks` (macOS); see the gitleaks releases for Linux |
+| Apply `drizzle/*.sql` to the Neon database | `pnpm db:migrate` | `pnpm db:migrate` |
+| Load R001-R120 and D0001-D3000 (`pnpm seed --dry-run` validates `data/` without a database) | `pnpm seed` | `pnpm seed` |
+| Create the three documented test accounts (below) | `pnpm seed:personas` | `pnpm seed:personas` |
+| Start the app at http://localhost:3000 | `pnpm dev` | `pnpm dev` |
+
+Scripts: `pnpm typecheck`, `pnpm lint`, `pnpm build`, `pnpm test`, `pnpm redteam:local`, `pnpm e2e`, `pnpm eval:local`, `pnpm seed`, `pnpm seed:personas`, `pnpm secrets:scan`, `pnpm db:migrate`, `pnpm db:check`, `pnpm cleanup:eval`.
 
 ### The LLM (only the chat and the eval need it)
 

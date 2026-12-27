@@ -120,6 +120,19 @@ Plain-language notes on the lines of code that look odd until you know why they 
 
 **Model text the code does not trust (`output-guard.ts`).** Free text from the model that names an order id the tools never returned this turn (and that is not the session's last order or in the history), or says an order was placed or confirmed when no `place_order` succeeded, is replaced with a safe message, and the turn records `model_text_blocked`. This guard checks order claims only; it does not check dishes, prices or allergen wording in free text.
 
+## Trade-offs
+
+Each line is a choice we made on purpose and what it costs; the ADR (or the README's [Known limitations](README.md#known-limitations)) has the detail.
+
+- **Consent is enforced by our client, not by the server.** The server cannot know that a human said yes: `confirm_high_value` is set by whoever calls the tool, and a different MCP client is held to the server rules only (ADR-004).
+- **Order status is derived from time, not advanced by a worker.** No worker or cron to run, but it is a simulation with fixed step lengths (ADR-002, ADR-015).
+- **Opening hours are not enforced.** Only `is_open` decides; using the wall clock would make search, red-team and eval results depend on the time they run at (ADR-017).
+- **Tokens do not expire.** A bearer token is valid until it is revoked in the database; cookie sessions for the browser are the planned upgrade (ADR-007).
+- **The LLM runs on a free tier.** A daily quota can stop the chat for the day, while MCP and REST, which do not use an LLM, keep working (ADR-014; README Known limitations).
+- **Prompt-injection defence is soft in the model and hard in code.** The sanitizer and the prompt are advisory, and the model can still be wrong; the guarantees are the code gates, which turn a model mistake into a retry, not a wrong order (ADR-010, ADR-011).
+- **Allergens said in chat are only ever added.** "Actually I can eat them" in chat does not remove one; removing it needs the profile form (README Known limitations).
+- **The city check runs on add and preview only.** The `place_order` transaction is deliberately untouched because the check already ran on the preview that issued the confirmation (ADR-018).
+
 ## ADRs
 
 Status values: Accepted, Proposed (to be confirmed when implemented).
